@@ -1141,6 +1141,8 @@
   "MultimodalGuider": "ComfyUI-LTXVideo@runpod-snapshot.json",
   "NABLA_AttentionKJ": "ComfyUI-KJNodes@runpod-snapshot.json",
   "NAGuidance": "comfy_core@object_info_comfyui_0.24.0.1.json",
+  "NKDEventCurveAudio": "ComfyUI-NKD-Basic-Tools@cpu-runtime.json",
+  "NKDMiniMaxGuides": "ComfyUI-NKD-Basic-Tools@cpu-runtime.json",
   "NLFPredict": "ComfyUI-WanVideoWrapper@runpod-snapshot.json",
   "NormalizeAudioLoudness": "ComfyUI-WanVideoWrapper@runpod-snapshot.json",
   "NormalizeImages": "comfy_core@object_info_comfyui_0.24.0.1.json",
@@ -1989,6 +1991,9 @@
     ],
     "[\"ComfyUI-MelBandRoformer\",\"legacy\",\"ComfyUI-MelBandRoformer@stub.json\"]": [
       "ComfyUI-MelBandRoformer@stub.json"
+    ],
+    "[\"ComfyUI-NKD-Basic-Tools\",\"git_commit\",\"c157722a2b484d80dee6b6d3f166c90d9ec197b8\"]": [
+      "ComfyUI-NKD-Basic-Tools@cpu-runtime.json"
     ],
     "[\"ComfyUI-Qwen3-TTS\",\"git_commit\",\"17c22adb80a63c1c51bf74549e71a5cf218f4e1b\"]": [
       "ComfyUI-Qwen3-TTS@on_demand_import-17c22ad.json"
