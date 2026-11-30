@@ -1647,8 +1647,8 @@ def test_sfx_template_preparation_declares_every_pinned_manifest_asset() -> None
     manifest = json.loads(Path(
         "ready_templates/sources/custom_nodes/hunyuan_foley/bobrandomnumber/assets.json"
     ).read_text())["assets"]
-    workflow = workflow_from_template_fixture("audio/hunyuan_foley_v2a")
-    planned = build_plan(workflow, reference="audio/hunyuan_foley_v2a").models
+    workflow = workflow_from_template_fixture("audio/hunyuan_video_foley")
+    planned = build_plan(workflow, reference="audio/hunyuan_video_foley").models
     actual = {(row["subdir"], row["name"]): row for row in planned}
     assert len(planned) == len(actual) == len(manifest) == 10
     for row in manifest:

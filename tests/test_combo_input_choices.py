@@ -21,7 +21,7 @@ from vibecomfy.workflow_bundle import WorkflowBundleError, load_bundle
      'hunyuan_foley/vae_128d_48k.pth', 'other/vae_128d_48k.pth'),
 ])
 def test_foley_combo_approval_requires_advertised_value(tmp_path, long_inventory, shape, class_type, field, value, other):
-    workflow = workflow_from_ready('audio/hunyuan_foley_v2a')
+    workflow = workflow_from_ready('audio/hunyuan_video_foley')
     data = _target_info(workflow)
     spec = (['COMBO', {'multiselect': False, 'options': [value]}] if shape == 'v3' else [[value], {}])
     data[class_type]['input']['required'][field] = spec
