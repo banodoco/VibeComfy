@@ -22,7 +22,7 @@ def test_nkd_capture_reproduces_shipped_cache(tmp_path):
     assert hashlib.sha256(RAW.read_bytes()).hexdigest() == RAW_SHA
     source = json.loads(RAW.read_bytes())
     assert set(source) == CLASSES
-    assert build_cache(RAW, cache_dir=tmp_path, identity=CacheIdentity(
+    assert build_cache(RAW, version="cpu-runtime", cache_dir=tmp_path, identity=CacheIdentity(
         pack_slug=SLUG, pack_version="cpu-runtime", git_commit=PIN,
         source_kind="runtime_object_info",
     )) == (2, 1)
