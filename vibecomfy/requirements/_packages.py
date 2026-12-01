@@ -111,19 +111,23 @@ def _package_options(value: str) -> tuple[tuple[str, ...], bool]:
     return tuple(hashes), supported
 
 
-def parse_package_declaration(value: str) -> _PackageDeclaration:
+def parse_package_declaration(value: str, *, individual_argument: bool = False) -> _PackageDeclaration:
     """Return one validated interpretation without changing the public bytes.
 
     Unsupported named syntax refuses instead of falling through to an identity
     search. A bare URI is parsed as a direct requirement with a private dummy
     name, so its marker syntax receives the same validation. Unsupported options
-    or unrepresentable hash constraints leave identity unresolved.
+    or unrepresentable hash constraints leave identity unresolved in a
+    requirements file. An individual pip argv element cannot carry per-line
+    options, so refuse them without changing or splitting the declaration.
     """
     reject_credential_text(value)
     requirement, options = _split_package_line(value)
     # Inspect every original and decoded option before syntax/port errors can
     # downgrade a credential refusal into an unavailable-source gap.
     hashes, supported = _package_options(options)
+    if individual_argument and options:
+        raise ValueError("individual pip requirement cannot include requirements-file options")
     bare_source = False
     try:
         parsed = Requirement(requirement)
