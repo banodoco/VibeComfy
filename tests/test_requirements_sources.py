@@ -487,3 +487,161 @@ def test_package_line_options_scan_credentials_in_all_real_file_metadata(tmp_pat
     assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+def _package_identity_world(tmp_path, declaration):
+    import json
+    content = declaration + "\n"
+    upstream, commit = _commit(tmp_path, {"requirements.txt": content,
+        "__init__.py": "raise AssertionError('source must not execute')\nNODE_CLASS_MAPPINGS = {'PackageIdentityFixture': object}\n",
+        "install.py": "raise AssertionError('installer must not execute')\n"})
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "PackageIdentityFixture", "inputs": {}}}))
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit,
+           "requirements_txt": "requirements.txt", "pip_no_deps": []}
+    return source, ref, LocalGit(upstream), content
+
+
+@pytest.mark.parametrize("declaration,commit,digest", [
+    pytest.param("sample>=1 --config-settings=build_endpoint='http://127.0.0.1:8188' "
+                 "--config-settings=generator_source=git+https://example.test/other.git@" + "b" * 40,
+                 None, None, id="reported-build-metadata-commit"),
+    pytest.param("sample>=1 --config-settings=build_endpoint='http://127.0.0.1:8188' "
+                 "--config-settings=generator_source=https://example.test/other.whl#sha256=" + "b" * 64,
+                 None, None, id="reported-build-metadata-hash"),
+    pytest.param("sample>=1 --config-settings=build_endpoint='http://127.0.0.1:8188' "
+                 "--config-settings=generator_source=https://example.test/other.whl",
+                 None, None, id="unhashed-metadata-control"),
+    pytest.param("sample>=1 ; platform_release != 'git+https://example.test/other.git@" + "b" * 40 + " metadata'",
+                 None, None, id="marker-commit-is-not-source"),
+    pytest.param("sample>=1 ; platform_release != 'https://example.test/other.whl#sha256=" + "b" * 64 + " metadata'",
+                 None, None, id="marker-hash-is-not-source"),
+    pytest.param('sample>=1 --config-settings "generator_source=--hash=sha256:' + "b" * 64 + ' metadata"',
+                 None, None, id="hash-option-text-inside-setting"),
+    pytest.param("sample>=1 --config-settings generator_source=git+https://example.test/other.git@" + "b" * 40,
+                 None, None, id="separate-build-setting"),
+    pytest.param("sample>=1 -Cgenerator_source=https://example.test/other.whl#sha256=" + "b" * 64,
+                 None, None, id="short-build-setting"),
+    pytest.param("sample>=1 --config-settings=generator_source=git+https://example.test/other.git@" + "b" * 40
+                 + " --hash=sha256:" + "a" * 64, None, "a" * 64, id="own-hash-with-metadata-commit"),
+    pytest.param("sample>=1 --config-settings=generator_source=https://example.test/other.whl#sha256=" + "b" * 64
+                 + " --hash=sha256:" + "a" * 64, None, "a" * 64, id="own-hash-after-metadata-hash"),
+    pytest.param("sample==1 --config-settings=mode=quiet --hash sha256:" + "a" * 64,
+                 None, "a" * 64, id="own-separate-hash-option"),
+    pytest.param('sample==1 --hash="sha256:' + "a" * 64 + '"',
+                 None, "a" * 64, id="own-quoted-hash-option"),
+    pytest.param("sample @ https://example.test/sample.whl#sha256=" + "a" * 64
+                 + " --config-settings=generator_source=https://example.test/other.whl#sha256=" + "b" * 64,
+                 None, "a" * 64, id="own-source-fragment"),
+    pytest.param("sample @ git+https://example.test/sample.git@" + "a" * 40
+                 + " --config-settings=generator_source=https://example.test/other.whl#sha256=" + "b" * 64,
+                 "a" * 40, None, id="own-named-commit"),
+    pytest.param("git+https://example.test/sample.git@" + "a" * 40
+                 + " --config-settings=generator_source=https://example.test/other.whl#sha256=" + "b" * 64,
+                 "a" * 40, None, id="own-bare-commit"),
+    pytest.param("sample @ https://example.test/sample.whl?generator=git+https://example.test/other.git@" + "b" * 40,
+                 None, None, id="query-url-is-not-source-commit"),
+    pytest.param("sample @ https://example.test/sample.whl#generator=git+https://example.test/other.git@" + "b" * 40,
+                 None, None, id="fragment-url-is-not-source-commit"),
+    pytest.param("sample==1 --hash=sha256:" + "a" * 64 + " --hash=sha256:" + "a" * 64,
+                 None, "a" * 64, id="repeated-same-own-hash"),
+    pytest.param("sample==1 --hash=sha256:" + "a" * 64 + " --hash=sha256:" + "b" * 64,
+                 None, None, id="multiple-artifacts-remain-unresolved"),
+    pytest.param("sample==1 --unknown-option=opaque --hash=sha256:" + "a" * 64,
+                 None, None, id="unsupported-option-cannot-gain-identity"),
+    pytest.param("sample==1 --hash=sha512:" + "a" * 128,
+                 None, None, id="unrepresented-hash-algorithm-remains-unresolved"),
+    pytest.param("sample @ https://example.test/sample.whl#sha256=" + "a" * 64 + "&sha256=" + "b" * 64,
+                 None, None, id="multiple-source-hashes-remain-unresolved"),
+    pytest.param("sample @ git+https://example.test/sample.git@main --hash=sha256:" + "a" * 64,
+                 None, None, id="artifact-hash-cannot-pin-floating-git"),
+    pytest.param("sample @ git+https://example.test/sample.git@" + "a" * 40 + " --hash=sha256:" + "b" * 64,
+                 "a" * 40, None, id="pinned-git-is-not-a-wheel-hash-claim"),
+])
+def test_package_identity_uses_own_parsed_source_and_hash_in_real_file(tmp_path, monkeypatch,
+                                                                    declaration, commit, digest):
+    import json
+    from vibecomfy.requirements import plan, plan_digest
+    source, ref, runner, content = _package_identity_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    package, = node["packages"]
+    assert package == {"requirement": declaration, "origin": "requirements", "commit": commit,
+                       "sha256": digest, "immutable": bool(commit or digest), "size_bytes": None,
+                       "observed": "unknown"}
+    assert ("package_resolution_unknown" in codes) is not bool(commit or digest)
+    assert "package_observation_unknown" in codes
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+    record, = node["source_tree"]["files"]
+    assert record["content"] == content
+    assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+    assert record["git_blob"] == subprocess.check_output(
+        ["git", "-C", str(runner.source), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+    assert node["source_tree"]["commit"] == ref["commit"]
+    assert node["source_tree"]["packages"] == [declaration]
+    assert node["source_tree"]["install_py"]["run"] is False
+    assert node["action"]["install_py"] == "never"
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port", ["443", "70000", "not-a-port"])
+@pytest.mark.parametrize("marker", ["python_version >= '3.11'", "python_version => '3.11'"],
+                         ids=["valid-marker", "unsupported-marker"])
+@pytest.mark.parametrize("named", [True, False], ids=["named", "bare"])
+def test_package_identity_unsupported_real_declaration_never_becomes_immutable(tmp_path, port, marker, named):
+    from vibecomfy.requirements import plan, plan_digest
+    declaration = (("sample @ " if named else "") + "https://example.test:" + port + "/sample.whl ; "
+                   + marker + " --hash=sha256:" + "a" * 64)
+    source, ref, runner, content = _package_identity_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    if port == "443" and ">=" in marker:
+        assert node["packages"][0]["requirement"] == declaration
+        assert node["packages"][0]["sha256"] == "a" * 64
+        assert node["packages"][0]["immutable"] is True
+        assert node["source_tree"]["files"][0]["content"] == content
+        assert not {"source_tree_unavailable", "dependency_tree_incomplete", "package_resolution_unknown"} & codes
+    else:
+        assert {"source_tree_unavailable", "dependency_tree_incomplete"} <= codes
+        assert node["source_tree"] is None
+        assert node["packages"] == []
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert plan_digest(result) == result["digest"]
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("malformed", [False, True], ids=["valid", "unsupported-marker"])
+@pytest.mark.parametrize("setting", [
+    "generator_source=https://example.test/other.whl?token=EXAMPLE_SECRET",
+    "generator_source=https://example.test/other.whl?to''ken=EXAMPLE_SECRET",
+    "api_key=EXAMPLE_SECRET",
+], ids=["url-credential", "quoted-option-credential", "named-setting-credential"])
+def test_package_identity_complete_real_declaration_credential_refusal(tmp_path, malformed, setting):
+    import traceback
+    from vibecomfy.requirements import plan
+    declaration = ("sample @ https://example.test:70000/sample.whl ; python_version "
+                   + ("=>" if malformed else ">=") + " '3.11' --config-settings=" + setting
+                   + " --hash=sha256:" + "a" * 64)
+    source, ref, runner, _ = _package_identity_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert caught.value.args == ("requirements plan data must not contain inline credentials",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

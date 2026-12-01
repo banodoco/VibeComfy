@@ -15,7 +15,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 from vibecomfy.node_recipes import canonical_recipe, recipe_sha256
 
-from ._credentials import UnsafePlanData, public_errors, reject_inline_credentials, validate_package_urls
+from ._credentials import UnsafePlanData, public_errors, reject_inline_credentials
+from ._packages import parse_package_declaration
 
 _SCHEMA = "vibecomfy.requirements-plan.v1"
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -234,7 +235,7 @@ def _validate_recipe_packages(recipe):
     if isinstance(recipe, Mapping) and isinstance(recipe.get("pip_no_deps"), (list, tuple)):
         for value in recipe["pip_no_deps"]:
             if isinstance(value, str):
-                validate_package_urls(value)
+                parse_package_declaration(value)
 
 
 def _source_evidence(reader, repo, commit, *, ref):
@@ -246,7 +247,7 @@ def _source_evidence(reader, repo, commit, *, ref):
     # workflow text stay on the prose path, including quoted URLs in comments.
     for field in ("packages", "constraints", "pyproject_packages"):
         for value in evidence.get(field, ()):
-            validate_package_urls(value)
+            parse_package_declaration(value)
     _validate_recipe_packages(evidence.get("recipe"))
     if evidence.get("repo") != repo or evidence.get("commit") != commit:
         raise ValueError("source inspection returned a different repository or commit")
@@ -376,12 +377,10 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
 def _package(value, origin):
     # A declaration stays a declaration. A floating version/range or index
     # version alone does not identify immutable downloadable package bytes.
-    validate_package_urls(value)
-    git_pin = re.search(r"git\+https://[^\s@]+(?:@[^\s@]+)*@([0-9a-f]{40})(?:[#;\s]|$)", value)
-    artifact_hash = re.search(r"(?:#sha256=|--hash=sha256:)([0-9a-f]{64})(?:\s|$)", value)
-    return {"requirement": value, "origin": origin, "immutable": bool(git_pin or artifact_hash),
-            "commit": git_pin.group(1) if git_pin else None,
-            "sha256": artifact_hash.group(1) if artifact_hash else None,
+    declaration = parse_package_declaration(value)
+    commit, digest = declaration.immutable_identity()
+    return {"requirement": declaration.original, "origin": origin, "immutable": bool(commit or digest),
+            "commit": commit, "sha256": digest,
             "size_bytes": None, "observed": "unknown"}
 
 

@@ -16,9 +16,6 @@ from pathlib import PurePath
 from typing import Any
 from urllib.parse import unquote_plus, urlsplit
 
-from packaging.requirements import InvalidRequirement, Requirement
-
-
 _CREDENTIAL_NAMES = frozenset({
     "apikey", "auth", "authorization", "proxyauthorization", "authheader",
     "password", "passwd", "pwd", "secret", "clientsecret", "providersecret",
@@ -33,7 +30,6 @@ _URL_CREDENTIAL_NAMES = frozenset({
     "xgoogcredential", "xgoogsignature",
 })
 _URI = re.compile(r"[a-z][a-z0-9+.-]*://[^\s<>\"]+", re.IGNORECASE)
-_PACKAGE_URI = re.compile(r"[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 _URL_FIELDS = frozenset({"url", "repo", "endpoint"})
 _AUTH_HEADER = re.compile(r"\b(?:proxy-)?authorization\s*:\s*\S+", re.IGNORECASE)
 _REFUSAL = "requirements plan data must not contain inline credentials"
@@ -85,60 +81,6 @@ def reject_credential_text(value: str) -> None:
         # port. Inspect the entire capture for credentials without treating it
         # as a declared endpoint or truncating apostrophes inside valid paths.
         reject_url_credentials(match.group(), validate_port=False)
-
-
-def _package_requirement(value: str) -> str:
-    """Separate trailing pip options without unquoting the requirement.
-
-    A whitespace-delimited option starts outside quoted PEP 508 markers. URI
-    tokens before the marker stay whole: their apostrophes and semicolons are
-    source characters, not marker syntax. This inspection-only slice is never
-    used to replace the original declaration in the plan or consent identity.
-    """
-    marker, quote, index = False, None, 0
-    while index < len(value):
-        char = value[index]
-        if quote is not None:
-            if char == quote:
-                quote = None
-            index += 1
-            continue
-        if not marker and (index == 0 or value[index - 1].isspace() or value[index - 1] in "@'\""):
-            uri = _PACKAGE_URI.match(value, index)
-            if uri:
-                index = uri.end()
-                continue
-        if char == "-" and (index == 0 or value[index - 1].isspace()):
-            return value[:index].rstrip()
-        elif char == ";":
-            marker = True
-        elif marker and char in "'\"":
-            quote = char
-        index += 1
-    return value
-
-
-def validate_package_urls(value: str) -> None:
-    """Inspect the actual direct source, retaining all declaration bytes.
-
-    PEP 508 identifies named direct references after pip options are separated.
-    A bare artifact/VCS source must begin the requirement itself; a URI in a
-    marker or build setting is not a dependency source. No options are applied,
-    markers evaluated or packages resolved here.
-    """
-    # Credential refusal must take precedence over a malformed port so source
-    # evidence cannot downgrade an inline credential to an unavailable gap.
-    reject_credential_text(value)
-    requirement = _package_requirement(value)
-    try:
-        url = Requirement(requirement).url
-    except InvalidRequirement:
-        match = _PACKAGE_URI.match(requirement.lstrip())
-        url = match.group() if match else None
-    if url is not None:
-        match = _PACKAGE_URI.search(url)
-        if match:
-            reject_url_credentials(match.group())
 
 
 def _reject_structured_sources(name: str, value: Any) -> None:

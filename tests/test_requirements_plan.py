@@ -1140,3 +1140,60 @@ def test_package_line_options_inside_quoted_recipe_markers_are_not_options(node_
         assert caught.value.__cause__ is caught.value.__context__ is None
         assert not calls
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port", ["443", "70000"])
+@pytest.mark.parametrize("named", [True, False], ids=["named", "bare"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_package_identity_unsupported_recipe_refuses_before_either_return(node_world, tmp_path,
+                                                                         port, named, unadmitted):
+    source, target, ref = node_world
+    declaration = (("sample @ " if named else "") + "https://example.test:" + port
+                   + "/sample.whl#sha256=" + SHA + " ; python_version => '3.11'")
+    ref = {**ref, "requirements_txt": None, "pip_no_deps": [declaration]}
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    calls = []
+    def evidence(*args, **kwargs):
+        calls.append((args, kwargs))
+        return _source_evidence(*args, **kwargs)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target=target, added_node_refs=[ref], source_inspector=evidence)
+    assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert not calls
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("metadata", [
+    "git+https://example.test/other.git@" + "b" * 40 + " metadata",
+    "https://example.test/other.whl#sha256=" + "b" * 64 + " metadata",
+], ids=["marker-commit", "marker-hash"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_package_identity_recipe_metadata_keeps_bytes_digest_and_consent(node_world, tmp_path,
+                                                                       metadata, unadmitted):
+    source, target, ref = node_world
+    declaration = "sample>=1 ; platform_release != '" + metadata + "'"
+    ref = {**ref, "requirements_txt": None, "pip_no_deps": [declaration, declaration]}
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    before = _snapshot(tmp_path)
+    result = plan(source, target=target, added_node_refs=[ref],
+                  source_inspector=lambda *a, **k: {**_source_evidence(*a, **k), "packages": []})
+    assert result["inputs"]["added_node_refs"] == [ref]
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    if unadmitted:
+        assert result["requirements"] == result["actions"] == []
+    else:
+        node, = result["requirements"]
+        assert node["recipe"]["pip_no_deps"] == [declaration, declaration]
+        assert len(node["packages"]) == 2
+        assert all(row["requirement"] == declaration and row["immutable"] is False
+                   and row["sha256"] is None and row["commit"] is None for row in node["packages"])
+        assert "package_resolution_unknown" in {gap["code"] for gap in result["gaps"]}
+        assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+        assert node["approval"]["runtime_grant"] == "not_observed"
+    assert _snapshot(tmp_path) == before

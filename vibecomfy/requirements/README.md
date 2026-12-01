@@ -103,6 +103,18 @@ or build setting is not a package source. Bare artifact/VCS detection requires
 the URL at the beginning of the requirement. The credential scan still covers
 the complete original line, including all option values; the plan retains that
 line unchanged. No option is applied or marker evaluated during preview.
+One internal parsed declaration now supplies both source validation and package
+identity. Only its actual Git source revision, actual artifact fragment and own
+`--hash` options can identify that package. Pins in markers, build settings or
+nested metadata URLs do not transfer to it. Git sources need their own complete
+commit; an artifact hash cannot pin a floating Git revision. Hash options are
+tokenized separately from the requirement, and decoded option values and named
+build-setting credential fields receive the credential checks too.
+Unsupported named or bare-marker syntax refuses before acquiring an identity.
+Unknown options, unrepresented hash algorithms and multiple distinct artifact
+hashes retain their declarations with unresolved identity rather than selecting
+an arbitrary hash for the existing scalar field. This adds no public schema or
+package-resolution/install behavior.
 An invalid supplied recipe refuses before source inspection, including on the
 unadmitted-Python path. Invalid ports in inspected dependency evidence retain
 the existing `source_tree_unavailable` and `dependency_tree_incomplete` gaps;
@@ -332,6 +344,13 @@ source controls retain strict port checks; metadata credentials still refuse
 the whole plan. Quoted option-like marker text and source-path apostrophes also
 exercise recipe validation on normal and unadmitted-Python paths. These checks
 preserve declaration/file bytes, source identity and all earlier assertions.
+
+The combined parsing/identity return adds `-k package_identity` in the same test
+modules. Real pinned files reproduce floating packages borrowing generator
+commits/hashes and malformed named markers acquiring hash identities. Controls
+cover actual package pins, source/marker/build metadata, hash option ownership,
+unsupported syntax/options, multiple artifact hashes, credential precedence,
+normal/early-return recipes, and exact byte/digest/consent preservation.
 
 Run from the complete checkout with the pinned Dev runner:
 
