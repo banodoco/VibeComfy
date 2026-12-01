@@ -113,8 +113,14 @@ build-setting credential fields receive the credential checks too.
 Unsupported named or bare-marker syntax refuses before acquiring an identity.
 Unknown options, unrepresented hash algorithms and multiple distinct artifact
 hashes retain their declarations with unresolved identity rather than selecting
-an arbitrary hash for the existing scalar field. This adds no public schema or
-package-resolution/install behavior.
+an arbitrary hash for the existing scalar field. Source fragments containing
+another pip-recognized hash algorithm also remain unresolved, including both
+SHA-512/SHA-256 orders: pip selects the first recognized link hash. The original
+declaration and source evidence remain available; a single SHA-256 with unrelated
+fragment metadata remains supported. The check respects pip's literal `#`/`&`
+hash boundaries on the actual source link, including within metadata or a query;
+an algorithm name in an unrelated key or value is not itself a hash constraint.
+This adds no public schema or package-resolution/install behavior.
 An invalid supplied recipe refuses before source inspection, including on the
 unadmitted-Python path. Invalid ports in inspected dependency evidence retain
 the existing `source_tree_unavailable` and `dependency_tree_incomplete` gaps;
@@ -351,6 +357,14 @@ commits/hashes and malformed named markers acquiring hash identities. Controls
 cover actual package pins, source/marker/build metadata, hash option ownership,
 unsupported syntax/options, multiple artifact hashes, credential precedence,
 normal/early-return recipes, and exact byte/digest/consent preservation.
+
+The source-test selector `-k package_fragment_hashes` exercises both mixed-hash
+orders in real pinned files, single hashes, unrelated fragment metadata and
+credential refusal. It compares with the installed pip `Link.as_hashes()` and
+`InstallRequirement.hashes(trust_internet=True)` without downloading or installing
+anything. These oracle checks require pip, supplied by the pinned Dev setup
+below; pip is not imported by the production producer. Record its actual version
+with the proof rather than attributing the result to another pip environment.
 
 Run from the complete checkout with the pinned Dev runner:
 

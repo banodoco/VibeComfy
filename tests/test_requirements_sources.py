@@ -645,3 +645,109 @@ def test_package_identity_complete_real_declaration_credential_refusal(tmp_path,
     assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("suffix,pip_algorithm,represented", [
+    *[pytest.param("#" + algorithm + "={" + algorithm + "}&sha256={sha256}", algorithm, False,
+                   id=algorithm + "-before-sha256")
+      for algorithm in ("sha512", "sha384", "sha224", "sha1", "md5")],
+    *[pytest.param("#sha256={sha256}&" + algorithm + "={" + algorithm + "}", "sha256", False,
+                   id="sha256-before-" + algorithm)
+      for algorithm in ("sha512", "sha384", "sha224", "sha1", "md5")],
+    pytest.param("#context=metadata#sha512={sha512}&sha256={sha256}", "sha512", False,
+                 id="nested-hash-separator-before-sha256"),
+    pytest.param("#sha256={sha256}&context=metadata#sha512={sha512}", "sha256", False,
+                 id="nested-hash-separator-after-sha256"),
+    pytest.param("?context=metadata&sha512={sha512}&trace=quiet#sha256={sha256}", "sha512", False,
+                 id="pip-recognized-query-sha512-before-fragment-sha256"),
+    pytest.param("?context=metadata&sha256={sha256}&trace=quiet#sha512={sha512}", "sha256", False,
+                 id="pip-recognized-query-sha256-before-fragment-sha512"),
+    pytest.param("#sha256={sha256}", "sha256", True, id="single-sha256"),
+    pytest.param("#sha512={sha512}", "sha512", False, id="single-sha512"),
+    pytest.param("#subdirectory=src&sha256={sha256}&build=release", "sha256", True,
+                 id="unrelated-metadata-before-and-after"),
+    pytest.param("#generator_sha512={sha512}&sha256={sha256}", "sha256", True,
+                 id="unrelated-key-containing-algorithm"),
+    pytest.param("#sha256={sha256}&note=sha512={sha512}", "sha256", True,
+                 id="unrelated-value-containing-algorithm"),
+    pytest.param("#subdirectory=src&build=release", None, False, id="metadata-without-hash"),
+])
+@pytest.mark.parametrize("named", [True, False], ids=["named", "bare"])
+def test_package_fragment_hashes_match_pip_and_retain_real_source(tmp_path, monkeypatch,
+                                                                suffix, pip_algorithm, represented, named):
+    import json
+    # The pinned Dev proof environment supplies pip. These are actual consumer
+    # parsers, used only as an offline oracle; production never imports pip.
+    from pip._internal.models.link import Link
+    from pip._internal.req.constructors import install_req_from_line
+    from vibecomfy.node_approvals import approval_record, consent_token
+    from vibecomfy.requirements import plan, plan_digest
+    payload = b"WS2 mixed-fragment source-binding witness\n"
+    digests = {name: hashlib.new(name, payload).hexdigest()
+               for name in ("sha512", "sha384", "sha256", "sha224", "sha1", "md5")}
+    url = "https://example.test/sample-1.0-py3-none-any.whl" + suffix.format(**digests)
+    declaration = ("sample @ " if named else "") + url
+    source, ref, runner, content = _package_identity_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    expected_pip = {} if pip_algorithm is None else {pip_algorithm: [digests[pip_algorithm]]}
+    assert Link(url).as_hashes()._allowed == expected_pip
+    pip_requirement = install_req_from_line(declaration, user_supplied=True)
+    assert pip_requirement.link.url == url
+    assert pip_requirement.hashes(trust_internet=True)._allowed == expected_pip
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    package, = node["packages"]
+    assert package == {"requirement": declaration, "origin": "requirements", "commit": None,
+                       "sha256": digests["sha256"] if represented else None,
+                       "immutable": represented, "size_bytes": None, "observed": "unknown"}
+    assert ("package_resolution_unknown" in codes) is not represented
+    assert "package_observation_unknown" in codes
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+    record, = node["source_tree"]["files"]
+    assert record["content"] == content
+    assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+    assert record["git_blob"] == subprocess.check_output(
+        ["git", "-C", str(runner.source), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+    assert node["source_tree"]["commit"] == ref["commit"]
+    assert node["source_tree"]["packages"] == [declaration]
+    assert result["inputs"]["added_node_refs"] == [ref]
+    approval = approval_record({"repo": ref["url"], "commit": ref["commit"],
+                                "requirements_txt": "requirements.txt", "pip_no_deps": []},
+                               placement_class="local")
+    assert node["approval"]["record"] == approval
+    assert node["approval"]["consent_code"] == consent_token(approval)
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert node["source_tree"]["install_py"]["run"] is False
+    assert node["action"]["install_py"] == "never"
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("sha256_first", [False, True], ids=["sha512-first", "sha256-first"])
+@pytest.mark.parametrize("credential_first", [False, True], ids=["credential-after", "credential-before"])
+def test_package_fragment_hashes_still_refuse_credentials_in_real_file(tmp_path, sha256_first, credential_first):
+    import traceback
+    from vibecomfy.requirements import plan
+    digests = ["sha512=" + hashlib.sha512(b"same harmless bytes").hexdigest(),
+               "sha256=" + hashlib.sha256(b"same harmless bytes").hexdigest()]
+    if sha256_first:
+        digests.reverse()
+    credential = "access_token=EXAMPLE_SECRET"
+    fragment = "&".join([credential, *digests] if credential_first else [*digests, credential])
+    declaration = "sample @ https://example.test/sample-1.0-py3-none-any.whl#" + fragment
+    source, ref, runner, _ = _package_identity_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert caught.value.args == ("requirements plan data must not contain inline credentials",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

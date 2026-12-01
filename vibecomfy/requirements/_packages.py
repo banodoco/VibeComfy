@@ -18,6 +18,7 @@ from ._credentials import reject_credential_field, reject_credential_text, rejec
 _URI = re.compile(r"[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
+_UNREPRESENTED_LINK_HASH = re.compile(r"[#&](?:sha512|sha384|sha224|sha1|md5)=")
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,12 @@ def parse_package_declaration(value: str) -> _PackageDeclaration:
         reject_url_credentials(parsed.url)
         source = urlsplit(parsed.url)
         supported = supported and source.scheme in {"http", "https", "file", "git+https"}
+        # Pip recognizes literal '#' and '&' hash boundaries on the source link,
+        # including inside metadata. Its first recognized hash is not a set of
+        # simultaneous constraints. Keep other algorithms unresolved in either
+        # mixed order; the public SHA-256 scalar cannot represent them.
+        if _UNREPRESENTED_LINK_HASH.search(parsed.url):
+            supported = False
         for field in source.fragment.split("&"):
             name, separator, digest = field.partition("=")
             if name == "sha256":
