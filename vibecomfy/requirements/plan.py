@@ -21,6 +21,11 @@ target roots; symlinks, availability, capacity and identity are not observed.
 ``target_bound`` means a descriptor was supplied, never ready or authorized.
 An absent target is explicitly ``not_applicable`` with a ``target_absent`` gap.
 There is no consent field: existing approval records remain separately owned.
+Recognizable inline credentials are refused, including URL query/fragment
+carriers and named credential fields anywhere in supplied JSON. Accepted data
+is never redacted or rewritten for this check. Arbitrary strings are not proven
+secret-free: callers still need a non-secret workflow/gap projection, including
+an agreed credential-reference contract, before consumers display or save it.
 
 The digest is SHA-256 of ``b'vibecomfy.requirements.plan.v1\\0'`` followed by the
 UTF-8 canonical JSON of every field except ``digest``. JSON uses sorted keys,
@@ -45,6 +50,8 @@ from vibecomfy.model_assets import canonical_model_requirement
 from vibecomfy.node_approvals import PLACEMENT_CLASSES
 from vibecomfy.node_recipes import RECIPE_FIELDS, canonical_recipe
 
+from ._credentials import reject_credential_field, reject_credential_text, reject_url_credentials
+
 
 PLAN_VERSION = 1
 _CONTEXT = b"vibecomfy.requirements.plan.v1\0"
@@ -58,7 +65,10 @@ def _json(value: Any) -> str:
 
 def _copy_json(value: Any, ancestors: frozenset[int] = frozenset()) -> Any:
     """Copy JSON without coercing keys, nonfinite numbers or arbitrary objects."""
-    if value is None or type(value) in (str, bool, int):
+    if type(value) is str:
+        reject_credential_text(value)
+        return value
+    if value is None or type(value) in (bool, int):
         return value
     if type(value) is float and math.isfinite(value):
         return value
@@ -68,6 +78,9 @@ def _copy_json(value: Any, ancestors: frozenset[int] = frozenset()) -> Any:
     if isinstance(value, Mapping):
         if any(not isinstance(key, str) for key in value):
             raise ValueError("plan JSON object keys must be strings")
+        for key, item in value.items():
+            reject_credential_text(key)
+            reject_credential_field(key, item)
         return {key: _copy_json(item, parents) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_copy_json(item, parents) for item in value]
@@ -96,11 +109,15 @@ def _hash(value: Any, length: int, label: str) -> str:
 
 def _source(value: Any, label: str) -> str:
     value = _text(value, label)
-    parsed = urlsplit(value)
-    if not parsed.scheme or parsed.username is not None or parsed.password is not None:
+    reject_url_credentials(value)
+    try:
+        parsed = urlsplit(value)
+        # Validate a supplied port without resolving or rewriting the URI.
+        _ = parsed.port
+    except ValueError:
+        raise ValueError(f"{label} must be a valid absolute source URI") from None
+    if not parsed.scheme:
         raise ValueError(f"{label} must be an absolute source URI without embedded credentials")
-    # Validate a supplied port without resolving, requesting, or rewriting the URI.
-    _ = parsed.port
     return value
 
 
@@ -238,12 +255,16 @@ class Plan:
                  gaps: list[Mapping[str, Any]] | tuple = ()):
         if not isinstance(workflow, Mapping):
             raise ValueError("workflow must be a supplied normalized JSON object")
-        selected = _target(target)
-        rows = _requirements(requirements, selected)
-        missing = _gaps(gaps, selected)
+        # Refuse known credential carriers before a downstream path/URI
+        # validator can include supplied text in its own error message.
+        supplied = _copy_json({"workflow": workflow, "target": target,
+                               "requirements": requirements, "gaps": gaps})
+        selected = _target(supplied["target"])
+        rows = _requirements(supplied["requirements"], selected)
+        missing = _gaps(supplied["gaps"], selected)
         known_sizes = all(row["kind"] == "model" and row["size_bytes"] is not None for row in rows)
         known_sizes = known_sizes and all(row == {"code": "target_absent"} for row in missing)
-        body = {"version": PLAN_VERSION, "workflow": _copy_json(workflow), "target": selected,
+        body = {"version": PLAN_VERSION, "workflow": supplied["workflow"], "target": selected,
                 "requirements": rows, "gaps": missing,
                 "bytes": sum(row["size_bytes"] for row in rows) if known_sizes else None,
                 "applicability": "not_applicable" if selected is None else "target_bound"}

@@ -351,3 +351,118 @@ def test_plan_and_roundtrip_perform_no_external_io_or_environment_mutation(suppl
         result = plan(**supplied)
         assert Plan.from_dict(result.to_dict()) == result
         assert Plan.from_json(result.to_json()) == result
+
+
+@pytest.mark.parametrize("suffix", [
+    "?token=EXAMPLE_SECRET", "?download=true&API_KEY=EXAMPLE_SECRET",
+    "?%61ccess%5Ftoken=EXAMPLE_SECRET", "?x=1;password=EXAMPLE_SECRET",
+    "?X-Amz-Credential=EXAMPLE_SECRET", "?X-Amz-Signature=EXAMPLE_SECRET",
+    "?X-Goog-Signature=EXAMPLE_SECRET", "?sv=2026-01-01&sig=EXAMPLE_SECRET",
+    "#token=EXAMPLE_SECRET", "#access_token=EXAMPLE_SECRET&token_type=bearer",
+    "#route?client_secret=EXAMPLE_SECRET", "#api%2Dkey=EXAMPLE_SECRET",
+    "#access_token%3DEXAMPLE_SECRET",
+    "?redirect=https%3A%2F%2Fexample.test%2Fasset%3Ftoken%3DEXAMPLE_SECRET",
+    "?redirect=https%3A%2F%2Fuser%3AEXAMPLE_SECRET%40example.test%2Fasset",
+])
+@pytest.mark.parametrize("template,field", [(PACK, "repo"), (MODEL, "url")], ids=["pack", "model"])
+def test_credential_source_queries_and_fragments_are_refused_without_echo(template, field, suffix):
+    source = "https://example.test/asset" + suffix
+    declaration = {**template, field: source}
+    before = copy.deepcopy(declaration)
+    with pytest.raises(ValueError, match="credential") as caught:
+        plan(workflow={}, target=TARGET, requirements=[declaration])
+    assert declaration == before
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+    assert source not in str(caught.value)
+
+
+@pytest.mark.parametrize("source", [
+    "https://example.test/asset",
+    "https://example.test/asset?download=true&x=1",
+    "https://example.test/asset?x=1&x=2&name=a%2Fb",
+    "https://example.test/asset?tokenizer=public&token_count=12",
+    "https://example.test/asset#weights",
+    "https://example.test/asset#sha256=" + "1" * 64,
+    "https://example.test/asset?download=true#subdirectory=models",
+])
+@pytest.mark.parametrize("template,field", [(PACK, "repo"), (MODEL, "url")], ids=["pack", "model"])
+def test_nonsecret_source_query_and_fragment_identity_is_unchanged(template, field, source):
+    result = plan(workflow={}, target=TARGET, requirements=[{**template, field: source}])
+    assert result.requirements[0][field] == source
+    assert Plan.from_json(result.to_json()) == result
+    assert plan(workflow={}, target=TARGET,
+                requirements=[{**template, field: source + "-changed"}]).digest != result.digest
+
+
+@pytest.mark.parametrize("payload", [
+    {"url": "https://example.test/asset?token=EXAMPLE_SECRET"},
+    {"nested": [{"message": "Fetch https://example.test/asset#access_token=EXAMPLE_SECRET after approval"}]},
+    {"https://example.test/asset?api_key=EXAMPLE_SECRET": "source used as a key"},
+    {"inputs": {"OPENAI_API_KEY": "EXAMPLE_SECRET"}},
+    {"headers": {"Authorization": "Bearer EXAMPLE_SECRET"}},
+    {"credentials": {"provider": "EXAMPLE_SECRET"}},
+    {"detail": "Request failed with Authorization: Bearer EXAMPLE_SECRET"},
+])
+@pytest.mark.parametrize("field", ["workflow", "gaps"])
+def test_recognizable_credentials_in_workflow_or_gaps_are_refused(field, payload):
+    supplied = {"workflow": {}, "target": TARGET, "requirements": [], "gaps": []}
+    supplied[field] = payload if field == "workflow" else [{"code": "source_unknown", **payload}]
+    before = copy.deepcopy(supplied)
+    with pytest.raises(ValueError, match="credential") as caught:
+        plan(**supplied)
+    assert supplied == before
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+
+
+def test_recipe_direct_reference_cannot_hide_credential_url():
+    row = {**PACK, "pip_no_deps": ["package @ https://example.test/package.whl?token=EXAMPLE_SECRET"]}
+    with pytest.raises(ValueError, match="credential") as caught:
+        plan(workflow={}, target=TARGET, requirements=[row])
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+
+
+def test_nonsecret_metadata_and_credential_references_are_preserved():
+    workflow = {"inputs": {"tokenizer": "public/tokenizer", "max_tokens": 12,
+                           "token_count": 4, "signature": "model(inputs)",
+                           "credential_ref": "provider/account-1", "credential_scope": "model-read"},
+                "note": "See https://example.test/model?download=true&x=1#weights"}
+    gaps = [{"code": "source_unknown", "credential_ref": "provider/account-1",
+             "detail": "No source selected; https://example.test/docs#token"}]
+    result = plan(workflow=workflow, target=None, requirements=[], gaps=gaps)
+    assert result.workflow == workflow
+    assert gaps[0] in result.gaps
+    assert Plan.from_json(result.to_json()) == result
+
+
+@pytest.mark.parametrize("field", ["source", "workflow", "gaps"])
+def test_deserialization_rejects_credentials_even_with_matching_digest(field):
+    payload = plan(workflow={}, target=TARGET, requirements=[MODEL]).to_dict()
+    credential_url = "https://example.test/model?token=EXAMPLE_SECRET"
+    if field == "source":
+        payload["requirements"][0]["url"] = credential_url
+    elif field == "workflow":
+        payload["workflow"] = {"inputs": {"url": credential_url}}
+    else:
+        payload["gaps"] = [{"code": "source_unknown", "detail": credential_url}]
+        payload["bytes"] = None
+    body = {key: value for key, value in payload.items() if key != "digest"}
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    payload["digest"] = hashlib.sha256(b"vibecomfy.requirements.plan.v1\0" + encoded).hexdigest()
+    for read, value in ((Plan.from_dict, payload), (Plan.from_json, json.dumps(payload))):
+        with pytest.raises(ValueError, match="credential") as caught:
+            read(value)
+        assert "EXAMPLE_SECRET" not in str(caught.value)
+
+
+def test_credential_check_precedes_path_validation_that_could_echo_input():
+    row = {**MODEL, "name": "https://example.test/model?token=EXAMPLE_SECRET"}
+    with pytest.raises(ValueError, match="credential") as caught:
+        plan(workflow={}, target=TARGET, requirements=[row])
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+
+
+def test_invalid_source_port_does_not_echo_opaque_input():
+    row = {**PACK, "repo": "https://example.test:EXAMPLE_SECRET/pack.git"}
+    with pytest.raises(ValueError) as caught:
+        plan(workflow={}, target=TARGET, requirements=[row])
+    assert "EXAMPLE_SECRET" not in str(caught.value)
