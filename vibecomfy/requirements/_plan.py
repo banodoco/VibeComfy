@@ -15,6 +15,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 from vibecomfy.node_recipes import canonical_recipe, recipe_sha256
 
+from ._credentials import UnsafePlanData, public_errors, reject_inline_credentials
+
 _SCHEMA = "vibecomfy.requirements-plan.v1"
 _SHA = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -24,12 +26,14 @@ def _json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
 
 
+@public_errors
 def plan_digest(plan: Mapping[str, Any]) -> str:
     """Hash every inspectable bound field except the digest itself.
 
     This is a plan identity, not a capability or proof of current approval.
     Apply must recompute from current source/target/approval observations.
     """
+    reject_inline_credentials(plan)
     body = {key: value for key, value in plan.items() if key != "digest"}
     return hashlib.sha256((_SCHEMA + "\0" + _json(body)).encode("utf-8")).hexdigest()
 
@@ -54,6 +58,7 @@ def _error_state(exc):
     return "timeout" if isinstance(exc, subprocess.TimeoutExpired) or isinstance(exc.__cause__, subprocess.TimeoutExpired) else "unknown"
 
 
+@public_errors
 def plan(
     source,
     *,
@@ -86,6 +91,12 @@ def plan(
     from vibecomfy.node_packs import CustomNodePack
     from vibecomfy.node_packs._install import missing_packs_for_workflow, _batch_restore_entry
 
+    # Inspect original data before normalization, lookup, or the Python early
+    # return can discard a carrier or copy it into a public plan/error.
+    target = target.as_dict() if hasattr(target, "as_dict") else target
+    reject_inline_credentials({"source": source, "workflow": workflow, "target": target,
+                               "add": add, "add_models": add_models,
+                               "added_node_refs": added_node_refs, "approvals": approvals})
     selected = normalize_target(target)
     gaps: list[dict[str, Any]] = []
     requirements: list[dict[str, Any]] = []
@@ -122,8 +133,9 @@ def plan(
     # No normalizer/installer lock is written here.
     try:
         apply_added_node_refs(built, additions)
-    except (TypeError, ValueError) as exc:
-        _gap(gaps, "conflicting_node_refs", state="blocked", detail=str(exc))
+    except (TypeError, ValueError):
+        _gap(gaps, "conflicting_node_refs", state="blocked",
+             detail="source declarations conflict or are invalid")
         additions = []
 
     refs = copy.deepcopy(list(built.requirements.custom_node_refs))
@@ -146,6 +158,8 @@ def plan(
             inspected[key] = evidence
             resolved_packs.append(CustomNodePack(name=ref["slug"], repo=ref["url"],
                                                  classes=frozenset(evidence["class_names"])))
+        except UnsafePlanData:
+            raise
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             _gap(gaps, "source_tree_unavailable", ref.get("slug"), state=_error_state(exc))
 
@@ -181,6 +195,8 @@ def plan(
         if evidence is None and repo and _COMMIT.fullmatch(str(commit or "")):
             try:
                 evidence = inspected[key] = _source_evidence(read_source, repo, commit, ref=ref)
+            except UnsafePlanData:
+                raise
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 _gap(gaps, "source_tree_unavailable", name, state=_error_state(exc))
         requirements.append(_node_requirement(name, ref, evidence, selected, records, gaps, restore_entry=restore_entry))
@@ -193,14 +209,7 @@ def plan(
         _gap(gaps, "remote_apply_out_of_scope", state="blocked", who="human")
     target_observed = _observe_target(selected, gaps)
     requirements.sort(key=lambda item: item["id"])
-    destinations: dict[str, str] = {}
-    for item in requirements:
-        destination = item.get("destination")
-        if destination is not None and destination in destinations:
-            _gap(gaps, "conflicting_destination", item["id"], state="blocked",
-                 detail={"destination": destination, "other": destinations[destination]})
-        elif destination is not None:
-            destinations[destination] = item["id"]
+    _conflicts(requirements, gaps)
     totals = _bytes(requirements, selected, gaps)
     actions = [item["action"] for item in requirements if item["action"]["kind"] != "none"]
     result = {
@@ -222,6 +231,7 @@ def plan(
 def _source_evidence(reader, repo, commit, *, ref):
     options = {"requirements_txt": ref["requirements_txt"]} if "requirements_txt" in ref else {}
     evidence = copy.deepcopy(dict(reader(repo, commit, **options)))
+    reject_inline_credentials(evidence)
     if evidence.get("repo") != repo or evidence.get("commit") != commit:
         raise ValueError("source inspection returned a different repository or commit")
     if not _COMMIT.fullmatch(str(evidence.get("tree", ""))):
@@ -230,6 +240,30 @@ def _source_evidence(reader, repo, commit, *, ref):
         raise ValueError("source inspection needs explicit class evidence")
     _json(evidence)
     return evidence
+
+
+def _conflicts(requirements, gaps):
+    """Keep every competing identity visible while blocking incompatible plans."""
+    destinations = []
+    model_sources = {}
+    for item in requirements:
+        destination = item.get("destination")
+        if destination is not None:
+            path = Path(destination)
+            for other, other_path in destinations:
+                if (path == other_path
+                        or item["kind"] == "model" and path in other_path.parents
+                        or other["kind"] == "model" and other_path in path.parents):
+                    _gap(gaps, "conflicting_destination", item["id"], state="blocked",
+                         detail={"destination": destination, "other": other["id"]})
+            destinations.append((item, path))
+        if item["kind"] == "model" and item["source"]["url"]:
+            model = item["model"]
+            pin = tuple(model.get(field) for field in ("sha256", "size_bytes", "revision", "hf_revision"))
+            prior = model_sources.setdefault(item["source"]["url"], (pin, item["id"]))
+            if prior[0] != pin:
+                _gap(gaps, "conflicting_model_source", item["id"], state="blocked",
+                     detail={"other": prior[1]})
 
 
 def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_entry=None):
@@ -452,8 +486,9 @@ def _model_requirements(workflow, additions, target, gaps):
                     relative = (_relative_asset_path(model["subdir"], field="subdir") /
                                 _relative_asset_path(model["name"], field="name"))
                     destination = str(_authorized_destination(Path(target["models_root"]), relative, field="subdir/name")[1])
-            except (KeyError, ValueError, OSError) as exc:
-                _gap(gaps, "model_destination_invalid", identity, state="blocked", who="human", detail=str(exc))
+            except (KeyError, ValueError, OSError):
+                _gap(gaps, "model_destination_invalid", identity, state="blocked", who="human",
+                     detail="destination is not valid within the selected roots")
         if destination is None:
             _gap(gaps, "model_destination_unknown", identity, who="human")
         observed = observe_model(destination, expected_sha256=digest, size_bytes=size, local=_local(target))

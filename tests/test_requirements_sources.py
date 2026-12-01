@@ -252,3 +252,27 @@ def test_invalid_selected_recipe_refuses_before_transport(selected):
 
     with pytest.raises(ValueError, match="requirements_txt"):
         inspect_source(REPO, "a" * 40, requirements_txt=selected, runner=forbidden)
+
+
+@pytest.mark.parametrize("filename,content", [
+    ("requirements.txt", "package @ https://example.test/package.whl?token=EXAMPLE_SECRET\n"),
+    ("pyproject.toml", '[project]\ndependencies = ["package @ https://example.test/package.whl#access_token=EXAMPLE_SECRET"]\n'),
+])
+def test_public_producer_refuses_credentials_from_actual_pinned_dependency_files(tmp_path, filename, content):
+    import json
+    from vibecomfy.requirements import plan
+    upstream, commit = _commit(tmp_path, {filename: content,
+        "__init__.py": "NODE_CLASS_MAPPINGS = {'CredentialFixture': object}\n"})
+    runner = LocalGit(upstream)
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "CredentialFixture", "inputs": {}}}))
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit}
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError, match="inline credentials") as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert any("fetch" in argv for argv in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

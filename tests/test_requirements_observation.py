@@ -366,3 +366,27 @@ def test_unverified_gitlinks_never_become_a_clean_target(checkout, gitlink_locat
     assert result["state"] == "unknown" and result["reason"] == "git_submodules_unverified"
     assert result["dirty"] is None
     assert tree_bytes(path.parent) == before
+
+
+def test_public_preview_refuses_credentials_in_actual_observed_origin(checkout, tmp_path, monkeypatch):
+    from vibecomfy.requirements import plan
+    from vibecomfy.node_packs import _install
+    path, repo, commit = checkout
+    git(path, "remote", "set-url", "origin", repo + "?token=EXAMPLE_SECRET")
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "FixtureNode", "inputs": {}}}))
+    target = {"placement_class": "local", "root": str(path.parent), "python": None,
+              "custom_nodes_root": str(path.parent), "owner": "human"}
+    ref = {"slug": path.name, "source": "git", "url": repo, "commit": commit,
+           "requirements_txt": None, "pip_no_deps": []}
+    evidence = {"repo": repo, "commit": commit, "tree": git(path, "rev-parse", "HEAD^{tree}"),
+                "class_names": ["FixtureNode"], "recipe": {"requirements_txt": None, "pip_no_deps": []},
+                "files": [], "packages": [], "dynamic_dependencies": [], "submodules": []}
+    monkeypatch.setattr(_install, "resolve_node_packs", lambda *a, **k: [])
+    monkeypatch.setattr(_install, "get_known_node_packs", lambda *a, **k: [])
+    before = tree_bytes(tmp_path)
+    with pytest.raises(ValueError, match="inline credentials") as caught:
+        plan(source, target=target, added_node_refs=[ref], source_inspector=lambda *a, **k: evidence)
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert tree_bytes(tmp_path) == before

@@ -66,6 +66,54 @@ a file under `custom_nodes/<pack>/...` relative to the selected ComfyUI root.
 It is not an alias for a path under the models root. Invalid or conflicting
 destinations are explicit blocked gaps.
 
+## Public data and credential refusal
+
+The producer accepts public, non-secret planning data. It refuses recognized
+inline credentials before normalization or source resolution, including on the
+unadmitted-Python early return. The guard checks supplied options, selected
+target data, workflow IR, raw workflow/entry JSON before import, source-tree
+evidence, and the complete result before its digest is made. The final check
+also covers derived observations, such as a checkout's Git origin, and gaps.
+`plan_digest` applies the same check to a supplied plan; a matching hash does
+not exempt unsafe data.
+
+Recognized carriers include URL userinfo, conventional credential query or
+fragment names (case and percent-encoded variants, signed URL fields and nested
+source URLs), named credential fields and authorization headers. Dictionary
+keys and recipe/dependency strings are inspected too. Refusal raises a
+`ValueError` with the fixed message `requirements plan data must not contain
+inline credentials`. No partial plan is returned, and unsafe source evidence
+is not converted into a successful plan with an unavailable-source gap.
+Other producer failures have a fixed value-free `ValueError`; raw parser
+documents, file paths, validator diagnostics, transport stderr and exception
+chains are not public error payloads. Existing typed observation/timeout gaps
+remain available.
+
+The check never redacts or rewrites an accepted source, recomputes consent to
+fit redacted data, or permits a previously unsupported URL. Node sources still
+require the existing HTTPS repository form without queries/fragments. Supported
+HTTP(S) model query selectors retain their exact spelling, order, duplicate
+parameters and escapes. The existing `--add-model` SHA-256 fragment remains an
+explicit hash binding; non-secret dependency artifact/hash references are
+preserved. Existing P56 records, `consent_code` computation and Runtime grant
+distinctions are unchanged. Agent credential redaction is still required and
+has no new exception.
+
+**Bounded guarantee:** conventional-carrier checks cannot classify every
+arbitrary string. Workflow inputs, metadata and source declarations can contain
+opaque prose, custom URL/path tokens or encoded payloads that this check cannot
+identify as secrets. A regression deliberately retains an unclassified opaque
+value so this limitation is not mistaken for secrecy proof. Callers must supply
+non-secret data before display or persistence; this producer does not silently
+project or redact arbitrary workflow semantics. Python/companion source bytes
+are hashed, not exported as source text.
+
+An ordinary non-secret `credential_ref` label is retained and bound when it is
+part of exported semantics. That is not a new credential-reference schema,
+lookup, authorization or promise that the referenced value is safe. An agreed
+workflow/export projection and credential-reference contract remain with RS1
+and the Agent consumer. Do not pass an actual credential as an opaque reference.
+
 ## Returned JSON
 
 The required keys are `requirements`, `gaps`, `bytes`, and `digest`. Additional
@@ -92,6 +140,14 @@ be offered as executable. This producer does not introduce a package solver.
 affected requirement. They are not successful readiness states. `actions`
 describe intent for the existing consumer; their presence never authorizes
 execution or means a public apply command has landed.
+
+Competing model declarations remain inspectable. Different pins (hash, size or
+revision) for the same source URL produce `conflicting_model_source`; exact
+destination collisions and a model file used as another destination's parent
+produce `conflicting_destination`. Separate roots are compared after selection,
+so cross-root aliases cannot hide a collision. A pack directory may still
+contain a declared model file. Exact duplicate model requirements retain the
+existing deduplication behavior, while original input multiplicity stays bound.
 
 `bytes.download` is null if any pending requirement has unknown transfer size;
 `known_download` is only a subtotal. `checkout_bytes` is source blob bytes,
@@ -150,6 +206,24 @@ digests. The latter are not real-target apply tokens. `source_inspector` is an
 injected read seam used by recorded tests; its callable accepts `repo`, full
 `commit` and optional keyword `requirements_txt`. Production uses the real
 exact-tree reader.
+
+The credential continuation adapts defensive work from WS-2a
+`53fdfb9cd42eda7b7dd1789354ffb1a45bec1fe2` to this producer:
+
+| WS-2a case or contract | Disposition in this producer |
+| --- | --- |
+| Credential query/fragment/userinfo, named fields, headers, keys, nested URLs, recipe references and validation ordering | Carried into real `plan(...)` regressions for normal and early-return paths; extended to raw FILE/ENTRY data, actual pinned dependency blobs, actual observed Git origins and public errors. |
+| Non-secret source identity and credential-reference labels | Carried for supported model, pinned-node and package URL forms; bytes and digest identity are retained. The opaque-data/reference limit remains explicit. |
+| Canonical JSON roundtrip, bound-field sensitivity, detached inputs and recipe order/multiplicity | Carried using returned dictionaries and the existing digest/P56 functions. Complete SAM/local golden assertions remain unchanged. |
+| Duplicate/source/destination conflicts | Carried as explicit blocked gaps that preserve declarations, adding incompatible same-URL model pins and file-ancestor/cross-root collisions. Exact duplicate deduplication and same pinned model at distinct destinations remain supported. Existing node conflict assertions are retained. |
+| Missing target never defaults to the host | Carried with the existing selected descriptor and explicit unknown-path gaps. The alternate `target=None`/`not_applicable` schema is declined; this API requires explicit placement. |
+| Immutable `Plan`, alternate version/digest, `from_json`/`from_dict`, forged derived-field checks and closed field sets | Declined as a second public API. This producer returns ordinary mutable JSON and binds its full existing field set; credential-bearing rehashed data is refused by `plan_digest`. It does not add a general deserializer or an approval verifier. |
+| Broad URI acceptance and globally forbidden I/O | Declined because the source contracts differ: this producer keeps its existing URL rules and performs read-only source/target observation. Existing no-execution/no-mutation regressions remain, including the RS1 child-filter cases. |
+
+Focused continuation selectors are the existing eight-file selection below.
+Within the three changed test modules, `-k 'credential or public_plan_error or
+ws2a'` selects the additional defensive cases. Local author results are candidate
+evidence; current-base integration, hosted proof and review remain separate.
 
 Run from the complete checkout with the pinned Dev runner:
 

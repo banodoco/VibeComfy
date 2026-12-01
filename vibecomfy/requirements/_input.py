@@ -9,6 +9,8 @@ from typing import Any
 
 from vibecomfy.workflow import VibeWorkflow
 
+from ._credentials import reject_inline_credentials
+
 
 class WorkflowNotAdmitted(ValueError):
     def __init__(self, binding):
@@ -42,8 +44,10 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
             path = path / "entry.json"
         if path.name == "entry.json":
             from vibecomfy.entries import load_entry
-            entry = load_entry(path)
             manifest_bytes = path.read_bytes()
+            reject_inline_credentials(json.loads(manifest_bytes))
+            entry = load_entry(path)
+            reject_inline_credentials(entry)
             members.append(_member("entry.json", manifest_bytes))
             path = Path(entry["bundle"]) / "workflow.py"
             kind = "entry"
@@ -63,6 +67,7 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
             from vibecomfy.ingest.normalize import _named_import
             from vibecomfy.porting.import_service import _conversion_provider
             raw = json.loads(payload)
+            reject_inline_credentials(raw)
             if not isinstance(raw, dict):
                 raise ValueError("workflow file must contain a JSON object")
             selected = _named_import(raw, workflow_id="requirements-" + hashlib.sha256(payload).hexdigest(),
@@ -75,6 +80,7 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
     if not isinstance(selected, VibeWorkflow):
         raise TypeError("workflow must be a VibeWorkflow")
     detached = copy.deepcopy(selected)
+    reject_inline_credentials(detached)
     # Canonical semantics bind inputs/outputs and ordered recipe declarations;
     # source bytes additionally bind edits which leave those semantics intact.
     binding = {"kind": kind, "members": members, "semantic": detached.semantic_projection()}

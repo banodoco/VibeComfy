@@ -440,3 +440,317 @@ def test_shipped_core_audio_class_needs_no_custom_pack_or_authoring_schema(world
     result = plan(source, target=target)
     assert result["requirements"] == result["actions"] == []
     assert not any(gap["code"] == "node_class_unresolved" for gap in result["gaps"])
+
+
+def _credential_refusal(call):
+    import traceback
+    with pytest.raises(ValueError, match="inline credentials") as caught:
+        call()
+    error = caught.value
+    assert "EXAMPLE_SECRET" not in str(error)
+    assert "EXAMPLE_SECRET" not in repr(error.args)
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(error))
+    assert error.__cause__ is error.__context__ is None
+
+
+@pytest.mark.parametrize("suffix", [
+    "?token=EXAMPLE_SECRET", "?download=true&API_KEY=EXAMPLE_SECRET",
+    "?%61ccess%5Ftoken=EXAMPLE_SECRET", "?x=1;password=EXAMPLE_SECRET",
+    "?X-Amz-Credential=EXAMPLE_SECRET", "?X-Amz-Signature=EXAMPLE_SECRET",
+    "?X-Goog-Signature=EXAMPLE_SECRET", "?sv=2026-01-01&sig=EXAMPLE_SECRET",
+    "#token=EXAMPLE_SECRET", "#access_token=EXAMPLE_SECRET&token_type=bearer",
+    "#route?client_secret=EXAMPLE_SECRET", "#api%2Dkey=EXAMPLE_SECRET",
+    "#access_token%3DEXAMPLE_SECRET",
+    "?redirect=https%3A%2F%2Fexample.test%2Fasset%3Ftoken%3DEXAMPLE_SECRET",
+    "?redirect=https%3A%2F%2Fuser%3AEXAMPLE_SECRET%40example.test%2Fasset",
+])
+@pytest.mark.parametrize("carrier", ["add", "add_models"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_credential_source_refusal_on_normal_and_early_return_paths(
+    world, tmp_path, suffix, carrier, unadmitted,
+):
+    source, target, model = world
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('preview must not execute this file')\n")
+    url = "https://example.test/pack.git" + suffix
+    supplied = {carrier: [url] if carrier == "add" else [{**model, "url": url}]}
+    before_inputs, before_files = copy.deepcopy(supplied), _snapshot(tmp_path)
+    _credential_refusal(lambda: plan(source, target=target, **supplied))
+    assert supplied == before_inputs
+    assert _snapshot(tmp_path) == before_files
+
+
+@pytest.mark.parametrize("carrier", ["add", "add_models_cli", "added_node_refs", "approvals", "target"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_credential_guard_covers_all_supplied_input_carriers(world, tmp_path, carrier, unadmitted):
+    source, target, _ = world
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('not admitted')\n")
+    url = "https://user:EXAMPLE_SECRET@example.test/pack.git"
+    options = {}
+    if carrier == "add":
+        options["add"] = [url]
+    elif carrier == "add_models_cli":
+        options["add_models"] = ["checkpoints/m.bin=" + url + "#" + SHA]
+    elif carrier == "added_node_refs":
+        options[carrier] = [{"slug": "pack", "source": "git", "url": url, "commit": COMMIT}]
+    elif carrier == "approvals":
+        options[carrier] = [{"repo": url, "commit": COMMIT}]
+    else:
+        target = {**target, "facts": {"headers": {"Authorization": "Bearer EXAMPLE_SECRET"}}}
+    _credential_refusal(lambda: plan(source, target=target, **options))
+
+
+@pytest.mark.parametrize("payload", [
+    {"url": "https://example.test/asset?token=EXAMPLE_SECRET"},
+    {"nested": [{"message": "Fetch https://example.test/asset#access_token=EXAMPLE_SECRET after approval"}]},
+    {"https://example.test/asset?api_key=EXAMPLE_SECRET": "source used as a key"},
+    {"OPENAI_API_KEY": "EXAMPLE_SECRET"},
+    {"headers": {"Authorization": "Bearer EXAMPLE_SECRET"}},
+    {"credentials": {"provider": "EXAMPLE_SECRET"}},
+    {"detail": "Request failed with Authorization: Bearer EXAMPLE_SECRET"},
+])
+@pytest.mark.parametrize("carrier", ["json", "admitted-workflow", "entry"])
+def test_credential_workflow_data_refuses_before_import_or_semantic_projection(
+    world, tmp_path, payload, carrier,
+):
+    source, target, _ = world
+    if carrier == "json":
+        source.write_text(json.dumps({"1": {"class_type": "CheckpointLoaderSimple", "inputs": payload}}))
+    elif carrier == "admitted-workflow":
+        from vibecomfy.requirements._input import read_workflow
+        source, _ = read_workflow(source)
+        # Metadata is inspected even when semantic_projection would omit it.
+        source.metadata["export_note"] = copy.deepcopy(payload)
+    else:
+        source = tmp_path / "entry.json"
+        source.write_text(json.dumps({"id": "example", "kind": "image", "modes": ["t2i"],
+                                     "bundle": "absent-bundle", "needs": [], "binds": {}, "defaults": payload}))
+    before = _snapshot(tmp_path)
+    _credential_refusal(lambda: plan(source, target=target))
+    assert _snapshot(tmp_path) == before
+
+
+def test_credential_checks_precede_normalization_and_other_errors(world, tmp_path):
+    source, target, model = world
+    secret_url = "https://example.test/model?token=EXAMPLE_SECRET"
+    for options in (
+        {"target": target, "add_models": [{**model, "name": secret_url}]},
+        {"target": {**target, "root": str(tmp_path) + "/" + secret_url}},
+        {"target": {**target, "capacity_bytes": -1}, "add": [secret_url]},
+    ):
+        _credential_refusal(lambda: plan(source, **options))
+    class SelectedTarget:
+        def as_dict(self):
+            return {**target, "recipe": {"provider_secret": "EXAMPLE_SECRET"}}
+    _credential_refusal(lambda: plan(source, target=SelectedTarget()))
+
+
+@pytest.mark.parametrize("field", ["pip_no_deps", "source_evidence"])
+def test_credential_recipe_and_inspected_dependency_data_are_not_downgraded_to_gaps(node_world, field):
+    source, target, ref = node_world
+    package = "package @ https://example.test/package.whl?token=EXAMPLE_SECRET"
+    evidence = _source_evidence()
+    if field == "pip_no_deps":
+        ref["pip_no_deps"] = [package]
+    else:
+        # Even evidence not selected for installation is bound/exported.
+        evidence["files"][0]["content"] += "# " + package + "\n"
+    _credential_refusal(lambda: plan(source, target=target, added_node_refs=[ref],
+                                    source_inspector=lambda *a, **k: evidence))
+
+
+@pytest.mark.parametrize("field", ["source", "workflow", "gaps"])
+def test_credential_digest_boundary_refuses_even_an_already_matching_digest(world, field):
+    source, target, model = world
+    result = plan(source, target=target, add_models=[model])
+    url = "https://example.test/model?token=EXAMPLE_SECRET"
+    if field == "source":
+        result["requirements"][0]["source"]["url"] = url
+    elif field == "workflow":
+        result["workflow"]["semantic"]["nodes"][0]["inputs"]["url"] = url
+    else:
+        result["gaps"].append({"code": "source_unknown", "detail": url})
+    body = {key: value for key, value in result.items() if key != "digest"}
+    result["digest"] = hashlib.sha256(("vibecomfy.requirements-plan.v1\0" + json.dumps(
+        body, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)).encode()).hexdigest()
+    _credential_refusal(lambda: plan_digest(result))
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.test/asset", "http://example.test:8080/asset?download=true&x=1",
+    "https://example.test/asset?x=1&x=2&name=a%2Fb",
+    "https://example.test/asset?tokenizer=public&token_count=12",
+    "https://example.test/asset?redirect=https%3A%2F%2Fexample.test%2Fpublic%3Fx%3D1",
+])
+def test_credential_guard_preserves_supported_nonsecret_model_urls_and_cli_hashes(world, url):
+    source, target, model = world
+    original = plan(source, target=target, add_models=[{**model, "url": url}])
+    assert _model(original)["model"]["url"] == _model(original)["source"]["url"] == url
+    assert original["inputs"]["add_models"][0]["url"] == url
+    assert plan(source, target=target, add_models=[{**model, "url": url + "-changed"}])["digest"] != original["digest"]
+    command = "checkpoints/fixture.safetensors=" + url + "#sha256=" + SHA
+    cli = plan(source, target=target, add_models=[command])
+    assert _model(cli)["source"]["url"] == url
+    assert _model(cli)["source"]["sha256"] == SHA
+    assert cli["inputs"]["add_models"] == [command]
+    assert json.loads(json.dumps(cli)) == cli
+    assert plan_digest(json.loads(json.dumps(cli))) == cli["digest"]
+
+
+def test_credential_guard_preserves_supported_pinned_node_and_recipe_urls(node_world):
+    source, target, ref = node_world
+    package = "package @ https://example.test/package.whl?download=true#sha256=" + SHA
+    ref["pip_no_deps"] = [package]
+    result = plan(source, target=target, add=[REPO + "@" + COMMIT],
+                  added_node_refs=[ref], source_inspector=_source_evidence)
+    node, = result["requirements"]
+    assert node["node"]["repo"] == REPO
+    assert node["recipe"]["pip_no_deps"] == [package]
+    assert result["inputs"]["add"] == [REPO + "@" + COMMIT]
+    assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+    assert node["approval"]["runtime_grant"] == "not_observed"
+
+
+def test_credential_guard_does_not_make_unsupported_node_queries_valid(world):
+    source, target, _ = world
+    url = REPO + "?download=true"
+    result = plan(source, target=target, add=[url])
+    assert result["inputs"]["add"] == [url]
+    assert any(gap["code"] == "source_ref_unresolved" for gap in result["gaps"])
+
+
+def test_credential_reference_and_opaque_workflow_limit_remain_explicit(world):
+    source, target, _ = world
+    public = {"tokenizer": "public/tokenizer", "max_tokens": 12, "token_count": 4,
+              "signature": "model(inputs)", "credential_ref": "provider/account-1",
+              "credential_scope": "model-read", "note": "UNCLASSIFIED_OPAQUE_VALUE",
+              "docs": "https://example.test/docs?download=true#weights"}
+    source.write_text(json.dumps({"1": {"class_type": "CheckpointLoaderSimple", "inputs": public}}))
+    result = plan(source, target=target)
+    assert result["workflow"]["semantic"]["nodes"][0]["inputs"] == public
+    changed = copy.deepcopy(public)
+    changed["credential_ref"] = "provider/account-2"
+    source.write_text(json.dumps({"1": {"class_type": "CheckpointLoaderSimple", "inputs": changed}}))
+    assert plan(source, target=target)["digest"] != result["digest"]
+
+
+@pytest.mark.parametrize("carrier", ["invalid-port", "missing-source", "invalid-json", "projection"])
+def test_public_plan_errors_never_echo_supplied_opaque_values(world, tmp_path, carrier):
+    import traceback
+    source, target, model = world
+    options = {}
+    if carrier == "invalid-port":
+        options["add_models"] = [{**model, "url": "https://example.test:EXAMPLE_SECRET/model"}]
+    elif carrier == "missing-source":
+        source = tmp_path / "EXAMPLE_SECRET.json"
+    elif carrier == "invalid-json":
+        source.write_bytes(b'{"note": "EXAMPLE_SECRET", invalid}')
+    else:
+        from vibecomfy.requirements._input import read_workflow
+        source, _ = read_workflow(source)
+        source.default_variant = "EXAMPLE_SECRET"
+    with pytest.raises(ValueError) as caught:
+        plan(source, target=target, **options)
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+    assert "EXAMPLE_SECRET" not in repr(caught.value.args)
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert caught.value.__cause__ is caught.value.__context__ is None
+
+
+def test_ws2a_roundtrip_digest_field_boundaries_and_detached_inputs(world):
+    source, target, model = world
+    supplied = copy.deepcopy(model)
+    result = plan(source, target=target, add_models=[supplied])
+    snapshot = json.loads(json.dumps(result))
+    assert result == snapshot
+    assert plan_digest(snapshot) == result["digest"]
+    for field in ("workflow", "target", "inputs", "requirements", "gaps", "bytes", "actions", "target_observed"):
+        changed = copy.deepcopy(snapshot)
+        changed[field] = {"changed": True}
+        assert plan_digest(changed) != result["digest"]
+    supplied["url"] = "https://example.test/changed"
+    target["owner"] = "human"
+    assert result == snapshot
+    result["requirements"].clear()
+    assert snapshot["requirements"]
+
+
+def test_ws2a_recipe_order_and_multiplicity_keep_p56_identity(node_world):
+    source, target, ref = node_world
+    ref["pip_no_deps"] = ["z-last==2", "a-first==1", "z-last==2"]
+    first = plan(source, target=target, added_node_refs=[ref], source_inspector=_source_evidence)
+    node, = first["requirements"]
+    assert node["recipe"]["pip_no_deps"] == ref["pip_no_deps"]
+    original_approval = node["approval"]["record"]
+    for packages in (["a-first==1", "z-last==2", "z-last==2"], ["z-last==2", "a-first==1"]):
+        changed = plan(source, target=target, added_node_refs=[{**ref, "pip_no_deps": packages}],
+                       approvals=[original_approval], source_inspector=_source_evidence)
+        assert changed["digest"] != first["digest"]
+        assert changed["requirements"][0]["approval"]["state"] == "needs_approval"
+        assert changed["requirements"][0]["approval"]["runtime_grant"] == "not_observed"
+
+
+@pytest.mark.parametrize("change", [{"sha256": "2" * 64}, {"size_bytes": 8}, {"hf_revision": "c" * 40}])
+def test_ws2a_same_model_source_incompatible_pins_stay_visible_and_blocked(world, change):
+    source, target, model = world
+    rows = [model, {**model, "name": "other.bin", **change}]
+    for ordered in (rows, list(reversed(rows))):
+        result = plan(source, target=target, add_models=ordered)
+        assert len(result["requirements"]) == 2
+        assert any(gap["code"] == "conflicting_model_source" and gap["state"] == "blocked" for gap in result["gaps"])
+
+
+def test_ws2a_duplicate_and_distinct_model_destinations_preserve_producer_semantics(world):
+    source, target, model = world
+    single = plan(source, target=target, add_models=[model])
+    duplicate = plan(source, target=target, add_models=[model, model])
+    assert len(duplicate["requirements"]) == 1
+    assert duplicate["inputs"]["add_models"] == [model, model]
+    assert duplicate["digest"] != single["digest"]
+    distinct = plan(source, target=target, add_models=[model, {**model, "name": "other.bin"}])
+    assert len(distinct["requirements"]) == 2
+    assert distinct["bytes"]["download"] == 2 * len(PAYLOAD)
+    assert not any(gap["code"].startswith("conflicting_") for gap in distinct["gaps"])
+
+
+def test_ws2a_model_file_ancestor_and_cross_root_collisions_are_blocked(world):
+    source, target, model = world
+    for changed, selected in (
+        ({**model, "name": model["name"] + "/child"}, target),
+        ({**model, "name": "embedded.bin", "subdir": "aux", "target_path": "custom_nodes/checkpoints/" + model["name"]},
+         {**target, "models_root": target["custom_nodes_root"]}),
+    ):
+        result = plan(source, target=selected, add_models=[model, changed])
+        assert len(result["requirements"]) == 2
+        assert any(gap["code"] == "conflicting_destination" and gap["state"] == "blocked" for gap in result["gaps"])
+
+
+def test_ws2a_missing_target_paths_remain_unknown_without_host_defaults(world, monkeypatch):
+    source, _, model = world
+    monkeypatch.setenv("COMFYUI_PATH", "/not/the/selected/target")
+    monkeypatch.setenv("VIBECOMFY_MODELS_DIR", "/not/the/selected/models")
+    result = plan(source, target={"placement_class": "local"}, add_models=[model])
+    assert result["target"] == {"placement_class": "local"}
+    assert _model(result)["destination"] is None
+    assert _model(result)["action"]["kind"] == "manual"
+    assert {"target_root_unknown", "target_python_unknown", "model_destination_unknown"} <= {gap["code"] for gap in result["gaps"]}
+    assert "/not/the/selected" not in json.dumps(result)
+    with pytest.raises(ValueError):
+        plan(source, target=None)
+
+
+@pytest.mark.parametrize("boundary,code", [
+    ("vibecomfy.custom_node_refs.apply_added_node_refs", "conflicting_node_refs"),
+    ("vibecomfy.fetch._authorized_destination", "model_destination_invalid"),
+])
+def test_public_plan_error_gaps_do_not_export_raw_validator_diagnostics(world, monkeypatch, boundary, code):
+    source, target, model = world
+    def private_failure(*args, **kwargs):
+        raise ValueError("private diagnostic EXAMPLE_SECRET")
+    monkeypatch.setattr(boundary, private_failure)
+    result = plan(source, target=target, add_models=[model])
+    assert any(gap["code"] == code and gap["state"] == "blocked" for gap in result["gaps"])
+    assert "EXAMPLE_SECRET" not in json.dumps(result)
