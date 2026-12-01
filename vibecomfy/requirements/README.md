@@ -311,6 +311,18 @@ status can execute them. Gitlinks in either HEAD or the index return
 `git_submodules_unverified` with unknown state, including staged, deleted or
 unpopulated children. Status never recurses into child repositories; ignoring
 recursion is not accepted as evidence that a pack with gitlinks is clean.
+Release 17 limits for selected local node checkouts (RS1.1): before status,
+the observer refuses any assume-unchanged index entry
+(`git_assume_unchanged_unverified`), any skip-worktree index entry
+(`git_skip_worktree_unverified`, including sparse/combined flags), and any
+`git replace` ref (`git_replace_refs_unverified`, loose or packed, even if
+disabled or unrelated). Replacement objects are disabled for observation
+commands, and an unreadable metadata listing is unknown, never clean.
+These forms remain unverified even if the actual bytes happen to match;
+the plan reports unknown with a manual action rather than present/none.
+Preview does not clear flags, alter refs, rewrite or refresh the index, run
+node code or remove human work. Safe positive verification of each of these
+three forms is deferred to Release 17.
 Installer sentinels are bound without cleanup.
 
 `tests/fixtures/requirements/README.md` identifies the canonical SAM and local

@@ -227,7 +227,9 @@ def observe_node(destination: str | None, *, repo: str | None, commit: str | Non
     if not stat.S_ISDIR(git_info.st_mode):
         return {**result, "state": "conflict", "reason": "not_plain_git_checkout"}
     deadline = time.monotonic() + _TIMEOUT_SECONDS
-    prefix = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false",
+    # Never let replacement objects supply the tree for the approved HEAD,
+    # even while checking for replacement refs themselves.
+    prefix = ["git", "--no-optional-locks", "--no-replace-objects", "-c", "core.fsmonitor=false",
               "-c", "core.untrackedCache=false", "-c", f"core.hooksPath={os.devnull}",
               "-c", "status.submoduleSummary=false", "-C", str(path)]
     operations = (
@@ -235,6 +237,8 @@ def observe_node(destination: str | None, *, repo: str | None, commit: str | Non
         ("filters", ["config", "--includes", "--get-regexp", r"^filter\..*\.(clean|process)$"]),
         ("repo", ["config", "--get", "remote.origin.url"]),
         ("commit", ["rev-parse", "HEAD"]),
+        ("replace_refs", ["for-each-ref", "--format=%(refname)", "refs/replace/"]),
+        ("index_flags", ["ls-files", "-v", "-z"]),
         ("index_entries", ["ls-files", "--stage", "-z"]),
         ("head_entries", ["ls-tree", "-r", "-z", "HEAD"]),
         # Never enter a child's independently configured repository. The
@@ -261,6 +265,10 @@ def observe_node(destination: str | None, *, repo: str | None, commit: str | Non
         if completed.returncode != 0:
             return {**result, "reason": "git_read_failed", "operation": field,
                     "exit_code": completed.returncode}
+        # Git may warn about unreadable refs while returning success. A
+        # partial metadata listing must not establish an unflagged checkout.
+        if field in {"replace_refs", "index_flags"} and completed.stderr:
+            return {**result, "reason": "git_metadata_unreadable", "operation": field}
         if field == "worktree":
             result["worktree"] = completed.stdout.rstrip("\r\n")
             try:
@@ -276,6 +284,20 @@ def observe_node(destination: str | None, *, repo: str | None, commit: str | Non
             result["filters_configured"] = True
             result["filter_config_sha256"] = hashlib.sha256(completed.stdout.encode("utf-8")).hexdigest()
             return {**result, "reason": "git_filters_configured"}
+        elif field == "replace_refs":
+            # Refuse even unrelated or disabled replacement refs. The Git
+            # ref iterator covers packed as well as loose refs without writes.
+            if completed.stdout:
+                return {**result, "reason": "git_replace_refs_unverified"}
+        elif field == "index_flags":
+            # ls-files -v uses S for skip-worktree and lowercase tags for
+            # assume-unchanged (s when both apply). These bits can hide local
+            # edits from porcelain. Do not clear them or refresh the index.
+            entries = completed.stdout.split("\0")
+            if any(entry.startswith(("S ", "s ")) for entry in entries):
+                return {**result, "reason": "git_skip_worktree_unverified"}
+            if any(entry[:1].islower() for entry in entries):
+                return {**result, "reason": "git_assume_unchanged_unverified"}
         elif field in {"index_entries", "head_entries"}:
             # These plumbing reads do not inspect child worktrees or run
             # content filters. A parent's filter config says nothing about
