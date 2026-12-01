@@ -30,7 +30,8 @@ _URL_CREDENTIAL_NAMES = frozenset({
     "key", "sig", "signature", "xamzcredential", "xamzsignature",
     "xgoogcredential", "xgoogsignature",
 })
-_URI = re.compile(r"[a-z][a-z0-9+.-]*://[^\s<>\"']+", re.IGNORECASE)
+_URI = re.compile(r"[a-z][a-z0-9+.-]*://[^\s<>\"]+", re.IGNORECASE)
+_URL_FIELDS = frozenset({"url", "repo", "endpoint"})
 _AUTH_HEADER = re.compile(r"\b(?:proxy-)?authorization\s*:\s*\S+", re.IGNORECASE)
 _REFUSAL = "requirements plan data must not contain inline credentials"
 
@@ -77,6 +78,22 @@ def reject_credential_text(value: str) -> None:
         raise UnsafePlanData()
     for match in _URI.finditer(value):
         reject_url_credentials(match.group())
+
+
+def _reject_structured_sources(name: str, value: Any) -> None:
+    """Inspect whole declared URLs; prose-token boundaries are not URL bounds."""
+    if name in _URL_FIELDS and isinstance(value, str):
+        reject_url_credentials(value)
+    elif name in {"add", "add_models"} and isinstance(value, (list, tuple)):
+        for declaration in value:
+            if not isinstance(declaration, str):
+                continue  # Mapping model records are visited by the recursive walk.
+            if name == "add":
+                reject_url_credentials(declaration)
+            else:
+                _, separator, url = declaration.partition("=")
+                if separator:
+                    reject_url_credentials(url)
 
 
 class UnsafePlanData(ValueError):
@@ -130,4 +147,5 @@ def reject_inline_credentials(value: Any, ancestors: frozenset[int] = frozenset(
         if isinstance(key, str):
             reject_credential_text(key)
             reject_credential_field(key, item)
+            _reject_structured_sources(key, item)
         reject_inline_credentials(item, parents)

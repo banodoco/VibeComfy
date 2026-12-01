@@ -37,8 +37,13 @@ null. The planner never substitutes its own model directory, interpreter or
 `COMFYUI_PATH`. The final Python symlink is retained, so a venv remains distinct
 from the system interpreter; executable bytes are observed separately.
 
-FILE accepts JSON or an already built `VibeWorkflow`. ENTRY accepts an entry
-directory, `entry.json`, or an existing entry ID. **The planner never executes
+FILE accepts JSON or an already built `VibeWorkflow`. A JSON FILE is parsed from
+its captured bytes and refuses an additional `workflow=` IR; it cannot bind one
+file's hash to another workflow's requirements or skip the raw-JSON credential
+check. ENTRY accepts an entry directory, `entry.json`, or an existing entry ID.
+Its manifest is read once: validation, the resolved descriptor, bundle selection
+and the manifest hash all use that same capture. A later manifest publication
+cannot switch the bundle within that plan. **The planner never executes
 Python workflow code.** For Python files and Python-backed entries, a consumer
 that has already admitted and built that exact bundle through the existing
 workflow authority passes `workflow=that_workflow`. The plan binds both its
@@ -79,8 +84,12 @@ not exempt unsafe data.
 
 Recognized carriers include URL userinfo, conventional credential query or
 fragment names (case and percent-encoded variants, signed URL fields and nested
-source URLs), named credential fields and authorization headers. Dictionary
-keys and recipe/dependency strings are inspected too. Refusal raises a
+source URLs), named credential fields and authorization headers. Structured
+`url`, `repo` and `endpoint` values and CLI `add`/`add_models` declarations are
+inspected as complete URLs, including on early returns and in `plan_digest`.
+An apostrophe in a supported HTTP path cannot end the credential inspection;
+benign apostrophe URLs retain their exact identity. Dictionary keys and
+recipe/dependency strings are inspected too. Refusal raises a
 `ValueError` with the fixed message `requirements plan data must not contain
 inline credentials`. No partial plan is returned, and unsafe source evidence
 is not converted into a successful plan with an unavailable-source gap.
@@ -88,6 +97,14 @@ Other producer failures have a fixed value-free `ValueError`; raw parser
 documents, file paths, validator diagnostics, transport stderr and exception
 chains are not public error payloads. Existing typed observation/timeout gaps
 remain available.
+
+This fixed-error boundary also hides the distinction between an invalid input,
+an unavailable import and an implementation defect. Focused producer tests
+demonstrate the same safe error for `ImportError`, `RuntimeError` and
+`AssertionError`. Keep that confidentiality behavior for this bounded API;
+WS9's future typed-error contract should agree finite, value-free categories
+and fixed messages for invalid input, unavailable producer and internal failure.
+Restoring raw causes, parser payloads or stderr would undo the error guarantee.
 
 The check never redacts or rewrites an accepted source, recomputes consent to
 fit redacted data, or permits a previously unsupported URL. Node sources still
@@ -113,6 +130,47 @@ part of exported semantics. That is not a new credential-reference schema,
 lookup, authorization or promise that the referenced value is safe. An agreed
 workflow/export projection and credential-reference contract remain with RS1
 and the Agent consumer. Do not pass an actual credential as an opaque reference.
+
+### Open Agent projection contract
+
+The actual Agent redactor also matches ordinary input names such as `tokenizer`,
+`max_tokens`, `token_count`, `credential_ref` and `credential_scope`. The producer
+preserves these non-secret inputs, but the WS9 donor's `_public_plan` and
+`preview_envelope` refuse the resulting plan because redaction would change it.
+Passing that plan directly to the common blocked-error serializer changes its
+content and invalidates its digest. Neither preservation of these inputs by the
+producer nor passing the two golden fixtures establishes the wider WS9 join.
+
+`tests/fixtures/requirements/replay_agent_public_fields.py` reproduces this
+boundary with the complete real Agent donor at
+`5c0bb641d0ec6320e0306657d09798fa7fff6e19`. Under the orchestrator's scoped
+finding-5 ruling it also demonstrates a **proposal only**, for JSON FILE inputs:
+replace `workflow.semantic` with a versioned typed summary. Its only public
+input values are `max_tokens` and `token_count`, admitted as nonnegative JSON-safe
+integers and represented by fixed name/kind/value records. Other workflow
+semantics, including tokenizer strings, credential references, prose, widgets
+and unclassified metadata, are omitted from this public summary. Original
+source members remain unchanged; a domain-separated semantic hash additionally
+binds the omitted semantics. All other plan fields, including P56 records and
+codes, stay equal. The existing producer digest function computes a distinct
+digest before transport. The fixture README enumerates every proposed field.
+
+This demonstration first validates the original data and replays normal and
+blocked serializers without modifying Agent or rehashing its output. Named
+credentials still refuse; the general redactor and its refusal stay intact.
+It does not expose a production projection option or change either golden.
+
+The recommended adjacent decision is an agreed opt-in projection on the existing
+producer API plus explicit selection/interpretation by the WS9 caller. Replacing
+`workflow.semantic` removes its current full node/input/metadata representation;
+this needs a separate RS1/WS9 contract decision even though the actual opaque
+transport accepts the proposal unchanged. The Agent WS9 consumer owner must
+select the agreed representation on both producer calls in
+`astrid/core/generation/requirements.py:main`, including the consent retry.
+Keep the current default and both golden contracts, and agree additional typed
+fields, credential-reference semantics and non-JSON input treatment before
+claiming broader support. The actual CLI join stays open. No redactor exception,
+Agent pin change or second public plan API is introduced here.
 
 ## Returned JSON
 
@@ -141,8 +199,12 @@ affected requirement. They are not successful readiness states. `actions`
 describe intent for the existing consumer; their presence never authorizes
 execution or means a public apply command has landed.
 
-Competing model declarations remain inspectable. Different pins (hash, size or
-revision) for the same source URL produce `conflicting_model_source`; exact
+Competing model declarations remain inspectable. Two different concrete facts
+(hash, size or revision) for the same source URL produce
+`conflicting_model_source`. An omitted fact does not contradict a known one:
+a record with size 36 and a same-source CLI declaration with unknown size retain
+their separate values and destinations. The planner neither fills the unknown
+fact nor lets it hide a contradiction between other concrete declarations. Exact
 destination collisions and a model file used as another destination's parent
 produce `conflicting_destination`. Separate roots are compared after selection,
 so cross-root aliases cannot hide a collision. A pack directory may still
@@ -224,6 +286,15 @@ Focused continuation selectors are the existing eight-file selection below.
 Within the three changed test modules, `-k 'credential or public_plan_error or
 ws2a'` selects the additional defensive cases. Local author results are candidate
 evidence; current-base integration, hosted proof and review remain separate.
+
+The independent HOLD return adds `test_requirements_plan.py -k
+'hold_r2 or ws2a_same_model_source'`: complete structured URL refusal and benign
+identity, JSON FILE/IR binding, concurrent entry publication, mixed model-size
+declarations, concrete contradictions and the fixed-error tradeoff. All prior
+assertions and golden JSON remain. The prior revision-conflict case now supplies
+two concrete revisions in its setup; its assertions still require visible,
+blocked conflicting declarations. Unknown-versus-known revisions have their own
+positive regression.
 
 Run from the complete checkout with the pinned Dev runner:
 

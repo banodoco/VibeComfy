@@ -43,10 +43,15 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
         if path.is_dir() and (path / "entry.json").is_file():
             path = path / "entry.json"
         if path.name == "entry.json":
-            from vibecomfy.entries import load_entry
+            from vibecomfy.entries import _validate
+            # Hash, validate and resolve the same captured publication. Calling
+            # load_entry(path) here would read a possibly newer manifest again.
             manifest_bytes = path.read_bytes()
-            reject_inline_credentials(json.loads(manifest_bytes))
-            entry = load_entry(path)
+            captured = json.loads(manifest_bytes.decode("utf-8"))
+            reject_inline_credentials(captured)
+            entry = _validate(captured).copy()
+            bundle = Path(entry["bundle"]).expanduser()
+            entry["bundle"] = str((path.parent / bundle).resolve())
             reject_inline_credentials(entry)
             members.append(_member("entry.json", manifest_bytes))
             path = Path(entry["bundle"]) / "workflow.py"
@@ -61,17 +66,19 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
             companion = path.with_suffix(".vibe.json")
             if companion.is_file():
                 members.append(_member("workflow.vibe.json", companion.read_bytes()))
-        if workflow is not None:
-            selected = workflow
-        elif path.suffix.lower() == ".json":
+        if path.suffix.lower() == ".json":
             from vibecomfy.ingest.normalize import _named_import
             from vibecomfy.porting.import_service import _conversion_provider
             raw = json.loads(payload)
             reject_inline_credentials(raw)
+            if workflow is not None:
+                raise ValueError("JSON workflow semantics must come from the selected file, not supplied IR")
             if not isinstance(raw, dict):
                 raise ValueError("workflow file must contain a JSON object")
             selected = _named_import(raw, workflow_id="requirements-" + hashlib.sha256(payload).hexdigest(),
                                      schema_provider=_conversion_provider(), use_comfy_converter=False)
+        elif workflow is not None:
+            selected = workflow
         else:
             binding = {"kind": kind, "members": members, "semantic": None}
             if entry is not None:

@@ -696,6 +696,9 @@ def test_ws2a_recipe_order_and_multiplicity_keep_p56_identity(node_world):
 @pytest.mark.parametrize("change", [{"sha256": "2" * 64}, {"size_bytes": 8}, {"hf_revision": "c" * 40}])
 def test_ws2a_same_model_source_incompatible_pins_stay_visible_and_blocked(world, change):
     source, target, model = world
+    # A revision conflict needs two concrete claims; omission is unknown.
+    if "hf_revision" in change:
+        model = {**model, "hf_revision": "b" * 40}
     rows = [model, {**model, "name": "other.bin", **change}]
     for ordered in (rows, list(reversed(rows))):
         result = plan(source, target=target, add_models=ordered)
@@ -754,3 +757,208 @@ def test_public_plan_error_gaps_do_not_export_raw_validator_diagnostics(world, m
     result = plan(source, target=target, add_models=[model])
     assert any(gap["code"] == code and gap["state"] == "blocked" for gap in result["gaps"])
     assert "EXAMPLE_SECRET" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("suffix", [
+    "?token=EXAMPLE_SECRET", "#access_token=EXAMPLE_SECRET",
+    "?redirect=https%3A%2F%2Fexample.test%2Fbooks%2FO%27Reilly%3Ftoken%3DEXAMPLE_SECRET",
+])
+@pytest.mark.parametrize("carrier", ["record", "cli", "add"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_hold_r2_complete_apostrophe_urls_refuse_credentials(world, tmp_path, suffix, carrier, unadmitted):
+    source, target, model = world
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    url = "https://example.test/books/O'Reilly.bin" + suffix
+    options = ({"add": [url]} if carrier == "add" else
+               {"add_models": [{**model, "url": url}] if carrier == "record" else
+                ["checkpoints/fixture.safetensors=" + url + "#sha256=" + SHA]})
+    before = _snapshot(tmp_path)
+    _credential_refusal(lambda: plan(source, target=target, **options))
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("carrier", ["record", "cli"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_hold_r2_benign_apostrophe_url_identity_is_preserved(world, tmp_path, carrier, unadmitted):
+    source, target, model = world
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    url = "https://example.test/books/O'Reilly.bin?download=true&name=a%2Fb"
+    declarations = [{**model, "url": url}] if carrier == "record" else [
+        "checkpoints/fixture.safetensors=" + url + "#sha256=" + SHA]
+    result = plan(source, target=target, add_models=declarations)
+    assert result["inputs"]["add_models"] == declarations
+    assert result["digest"] == plan_digest(result)
+    if unadmitted:
+        assert result["requirements"] == result["actions"] == []
+        assert any(gap["code"] == "workflow_code_not_admitted" for gap in result["gaps"])
+    else:
+        assert _model(result)["source"]["url"] == url
+
+
+@pytest.mark.parametrize("path", [
+    ("requirements", 0, "source", "url"), ("target", "endpoint"),
+    ("inputs", "add_models"), ("inputs", "add"),
+])
+def test_hold_r2_digest_checks_complete_structured_source_values(world, path):
+    source, target, model = world
+    result = plan(source, target=target, add_models=[model])
+    url = "https://example.test/books/O'Reilly.bin?token=EXAMPLE_SECRET"
+    parent = result
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = (["checkpoints/m.bin=" + url + "#" + SHA] if path[-1] == "add_models"
+                       else [url] if path[-1] == "add" else url)
+    _credential_refusal(lambda: plan_digest(result))
+
+
+def test_hold_r2_json_file_refuses_another_files_supplied_ir(world, tmp_path):
+    from vibecomfy.requirements._input import read_workflow
+    source, target, _ = world
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({"1": {"class_type": "CheckpointLoaderSimple",
+                                      "inputs": {"ckpt_name": "other.safetensors"}}}))
+    built, _ = read_workflow(other)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError):
+        plan(source, target=target, workflow=built)
+    selected = plan(source, target=target)
+    assert _model(selected)["model"]["name"] == "fixture.safetensors"
+    assert selected["workflow"]["members"][0]["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+    assert _snapshot(tmp_path) == before
+    # The separately admitted Python route remains available and does not execute.
+    python_source = tmp_path / "workflow.py"
+    python_source.write_text("raise AssertionError('Python must not execute')\n")
+    admitted = plan(python_source, target=target, workflow=built)
+    assert _model(admitted)["model"]["name"] == "other.safetensors"
+    assert admitted["workflow"]["members"][0]["sha256"] == hashlib.sha256(python_source.read_bytes()).hexdigest()
+
+
+def test_hold_r2_supplied_ir_cannot_skip_raw_json_credential_check(world):
+    from vibecomfy.requirements._input import read_workflow
+    source, target, _ = world
+    built, _ = read_workflow(source)
+    source.write_text(json.dumps({"1": {"class_type": "CheckpointLoaderSimple", "inputs": {
+        "url": "https://example.test/books/O'Reilly.bin?token=EXAMPLE_SECRET"}}}))
+    _credential_refusal(lambda: plan(source, target=target, workflow=built))
+
+
+@pytest.mark.parametrize("spelling", ["manifest", "directory", "entry-id"])
+@pytest.mark.parametrize("admitted", [False, True], ids=["unadmitted", "admitted"])
+def test_hold_r2_entry_publication_binds_one_captured_manifest(world, tmp_path, monkeypatch, spelling, admitted):
+    from vibecomfy.requirements._input import read_workflow
+    source, target, _ = world
+    built, _ = read_workflow(source)
+    entry_dir = tmp_path / "entries" / "example"
+    entry_dir.mkdir(parents=True)
+    manifest_path = entry_dir / "entry.json"
+    manifests, members = {}, {}
+    for name in ("a", "b"):
+        bundle = entry_dir / ("revision-" + name) / "bundle"
+        bundle.mkdir(parents=True)
+        payload = "raise AssertionError('Python revision " + name + " must not execute')\n"
+        companion = json.dumps({"revision": name})
+        (bundle / "workflow.py").write_text(payload)
+        (bundle / "workflow.vibe.json").write_text(companion)
+        manifest = {"id": "example", "kind": "image", "modes": ["t2i"],
+                    "bundle": "revision-" + name + "/bundle", "needs": [], "binds": {},
+                    "defaults": {"revision": name}}
+        manifests[name] = (manifest, json.dumps(manifest).encode())
+        members[name] = {"workflow.py": payload.encode(), "workflow.vibe.json": companion.encode()}
+    manifest_path.write_bytes(manifests["a"][1])
+    monkeypatch.setenv("VIBECOMFY_ENTRIES_DIR", str(entry_dir.parent))
+    selected = {"manifest": manifest_path, "directory": entry_dir, "entry-id": "example"}[spelling]
+    before = _snapshot(tmp_path)
+    original_read = Path.read_bytes
+    captured = []
+    def publish_after_capture(path):
+        payload = original_read(path)
+        if path == manifest_path:
+            captured.append(payload)
+            manifest_path.write_bytes(manifests["b"][1])
+        return payload
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", publish_after_capture)
+        result = plan(selected, target=target, **({"workflow": built} if admitted else {}))
+    assert captured == [manifests["a"][1]]
+    assert manifest_path.read_bytes() == manifests["b"][1], "publication witness did not run"
+    binding = result["workflow"]
+    expected_entry = {**manifests["a"][0], "bundle": str(entry_dir / "revision-a/bundle")}
+    assert binding["entry"] == expected_entry
+    expected_members = {"entry.json": manifests["a"][1], **members["a"]}
+    assert binding["members"] == [
+        {"name": name, "sha256": hashlib.sha256(payload).hexdigest(), "size_bytes": len(payload)}
+        for name, payload in expected_members.items()]
+    assert (binding["semantic"] is not None) == admitted
+    if not admitted:
+        assert result["requirements"] == result["actions"] == []
+        assert any(gap["code"] == "workflow_code_not_admitted" for gap in result["gaps"])
+    after = _snapshot(tmp_path)
+    before.pop(str(manifest_path.relative_to(tmp_path)))
+    after.pop(str(manifest_path.relative_to(tmp_path)))
+    assert after == before
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_hold_r2_known_record_and_unknown_size_cli_are_compatible(world, reverse):
+    _, target, _ = world
+    fixtures = Path(__file__).parent / "fixtures" / "requirements"
+    source = fixtures / "local.workflow.api.json"
+    model = json.loads((fixtures / "local.model.json").read_text())
+    cli = "checkpoints/second.safetensors=" + model["url"] + "#sha256=" + model["sha256"]
+    declarations = [model, cli]
+    result = plan(source, target=target, add_models=list(reversed(declarations)) if reverse else declarations)
+    assert len(result["requirements"]) == 2
+    by_name = {row["model"]["name"]: row for row in result["requirements"]}
+    assert by_name[model["name"]]["size_bytes"] == 36
+    assert by_name["second.safetensors"]["size_bytes"] is None
+    assert not any(gap["code"] == "conflicting_model_source" for gap in result["gaps"])
+    assert result["bytes"]["known_download"] == 36
+    assert result["bytes"]["download"] is None
+    assert result["bytes"]["unknown"] == [by_name["second.safetensors"]["id"]]
+    assert result["inputs"]["add_models"] == (list(reversed(declarations)) if reverse else declarations)
+
+
+@pytest.mark.parametrize("field,known", [
+    ("sha256", SHA), ("size_bytes", 0), ("revision", "b" * 40), ("hf_revision", "b" * 40),
+])
+def test_hold_r2_unknown_model_facts_do_not_contradict_concrete_values(world, field, known):
+    source, target, model = world
+    declarations = [{**model, field: known}, {**model, "name": "second.safetensors", field: None}]
+    result = plan(source, target=target, add_models=declarations)
+    assert len(result["requirements"]) == 2
+    by_name = {row["model"]["name"]: row["model"] for row in result["requirements"]}
+    assert by_name[model["name"]][field] == known
+    assert by_name["second.safetensors"][field] is None
+    assert not any(gap["code"] == "conflicting_model_source" for gap in result["gaps"])
+
+
+@pytest.mark.parametrize("field,first,second", [
+    ("sha256", "a" * 64, "b" * 64), ("size_bytes", 0, 1),
+    ("revision", "a" * 40, "b" * 40), ("hf_revision", "a" * 40, "b" * 40),
+])
+def test_hold_r2_unknown_model_row_cannot_hide_two_concrete_conflicts(world, field, first, second):
+    from itertools import permutations
+    source, target, model = world
+    rows = [{**model, field: None}, {**model, "name": "second.safetensors", field: first},
+            {**model, "name": "third.safetensors", field: second}]
+    for declarations in permutations(rows):
+        result = plan(source, target=target, add_models=declarations)
+        assert len(result["requirements"]) == 3
+        assert any(gap["code"] == "conflicting_model_source" and gap["state"] == "blocked"
+                   for gap in result["gaps"])
+
+
+@pytest.mark.parametrize("failure", [ImportError, RuntimeError, AssertionError])
+def test_hold_r2_current_public_error_tradeoff_is_value_free(world, monkeypatch, failure):
+    source, target, _ = world
+    def fail(*args, **kwargs):
+        raise failure("private diagnostic EXAMPLE_SECRET")
+    monkeypatch.setattr("vibecomfy.requirements._input.read_workflow", fail)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target=target)
+    assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
+    assert caught.value.__cause__ is caught.value.__context__ is None

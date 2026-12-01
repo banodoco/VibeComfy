@@ -259,11 +259,15 @@ def _conflicts(requirements, gaps):
             destinations.append((item, path))
         if item["kind"] == "model" and item["source"]["url"]:
             model = item["model"]
-            pin = tuple(model.get(field) for field in ("sha256", "size_bytes", "revision", "hf_revision"))
-            prior = model_sources.setdefault(item["source"]["url"], (pin, item["id"]))
-            if prior[0] != pin:
-                _gap(gaps, "conflicting_model_source", item["id"], state="blocked",
-                     detail={"other": prior[1]})
+            known = model_sources.setdefault(item["source"]["url"], {})
+            for field in ("sha256", "size_bytes", "revision", "hf_revision"):
+                value = model.get(field)
+                if value is None:
+                    continue  # Unknown facts neither contradict nor fill a declaration.
+                prior = known.setdefault(field, (value, item["id"]))
+                if prior[0] != value:
+                    _gap(gaps, "conflicting_model_source", item["id"], state="blocked",
+                         detail={"other": prior[1]})
 
 
 def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_entry=None):
