@@ -350,3 +350,140 @@ def test_package_reference_ports_do_not_downgrade_real_source_credentials(tmp_pa
     assert caught.value.__cause__ is caught.value.__context__ is None
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+def _package_line_world(tmp_path, declaration):
+    import json
+    content = ("# Connect to 'http://127.0.0.1:8188' to see progress.\n" + declaration
+               + "\nordinary-dependency==2\n")
+    upstream, commit = _commit(tmp_path, {"requirements.txt": content,
+        "__init__.py": "raise AssertionError('source must not execute')\nNODE_CLASS_MAPPINGS = {'PackageLineFixture': object}\n",
+        "install.py": "raise AssertionError('installer must not execute')\n"})
+    runner = LocalGit(upstream)
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "PackageLineFixture", "inputs": {}}}))
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit,
+           "requirements_txt": "requirements.txt", "pip_no_deps": []}
+    return source, ref, runner, content
+
+
+@pytest.mark.parametrize("declaration", [
+    pytest.param("sample==1 ; platform_release != 'http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="reported-marker-hash"),
+    pytest.param("sample==1 --config-settings=build_endpoint='http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="reported-build-hash"),
+    pytest.param("sample==1 --hash=sha256:" + "a" * 64 + " --config-settings=build_endpoint='http://127.0.0.1:8188'",
+                 id="hash-before-build"),
+    pytest.param("sample[extra]==1 ; python_version >= '3.11' and platform_release != 'http://[::1]:8188' "
+                 "--config-settings=build_endpoint='http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="extras-compound-marker-build-hash"),
+    pytest.param('sample==1 ; platform_release != "http://127.0.0.1:8188" '
+                 '--config-settings "build_endpoint=http://127.0.0.1:8188" --hash sha256:' + "a" * 64,
+                 id="separate-option-values"),
+    pytest.param("sample==1 ; platform_release != 'http://127.0.0.1:8188' "
+                 "-Cbuild_endpoint=http://127.0.0.1:8188 --hash=sha256:" + "a" * 64,
+                 id="attached-short-option"),
+    pytest.param("sample==1 ; platform_release != 'http://127.0.0.1:8188' "
+                 "-C 'build_endpoint=http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="separate-short-option"),
+    pytest.param('sample==1 --config-settings=build_endpoint="http://127.0.0.1:8188" '
+                 '--config-settings=mode=quiet --hash=sha256:' + "a" * 64 + " --hash=sha256:" + "b" * 64,
+                 id="repeated-options"),
+    pytest.param("sample==1 ; platform_release != 'http://127.0.0.1:8188'", id="marker-without-options"),
+    pytest.param("sample==1 ; python_version >= '3.11' --hash=sha256:" + "a" * 64,
+                 id="conventional-marker-hash"),
+    pytest.param("sample==1 ; platform_release != '--hash=http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="quoted-option-like-marker"),
+    pytest.param("sample[extra] @ https://[::1]:443/sample.whl ; python_version >= '3.11' "
+                 "and platform_release != 'http://127.0.0.1:8188' "
+                 "--config-settings=build_endpoint='http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="named-direct-with-marker-and-options"),
+    pytest.param("https://example.test:443/sample.whl ; platform_release != 'http://127.0.0.1:8188' "
+                 "--config-settings=build_endpoint='http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="bare-direct-with-marker-and-options"),
+    pytest.param("sample @ https://example.test:443/O'Reilly.whl ; "
+                 "platform_release != 'http://127.0.0.1:8188' --hash=sha256:" + "a" * 64,
+                 id="apostrophe-in-direct-source"),
+])
+def test_package_line_options_preserve_real_pinned_declarations(tmp_path, monkeypatch, declaration):
+    import json
+    from vibecomfy.requirements import plan, plan_digest
+    source, ref, runner, content = _package_line_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+    assert [row["requirement"] for row in node["packages"]] == [declaration, "ordinary-dependency==2"]
+    assert node["source_tree"]["packages"] == [declaration, "ordinary-dependency==2"]
+    record, = node["source_tree"]["files"]
+    assert record["content"] == content
+    assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+    assert record["git_blob"] == subprocess.check_output(
+        ["git", "-C", str(runner.source), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+    assert node["source_tree"]["commit"] == ref["commit"]
+    assert node["source_tree"]["install_py"]["run"] is False
+    assert node["action"]["install_py"] == "never"
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port,valid", [("443", True), ("70000", False), ("not-a-port", False)])
+@pytest.mark.parametrize("form", ["named-wheel", "bare-wheel", "pinned-vcs"])
+def test_package_line_options_keep_real_direct_source_port_validation(tmp_path, monkeypatch, port, valid, form):
+    from vibecomfy.requirements import plan, plan_digest
+    url = "https://example.test:" + port + "/sample.whl"
+    requirement = ("sample[extra] @ " + url if form == "named-wheel" else url if form == "bare-wheel" else
+                   "sample @ git+https://example.test:" + port + "/sample.git@" + "f" * 40)
+    declaration = (requirement + " ; platform_release != 'http://127.0.0.1:8188' "
+                   "--config-settings=build_endpoint='http://127.0.0.1:8188' --hash=sha256:" + "a" * 64)
+    source, ref, runner, content = _package_line_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    if valid:
+        assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+        assert node["packages"][0]["requirement"] == declaration
+        assert node["packages"][0]["immutable"] is True
+        assert node["source_tree"]["files"][0]["content"] == content
+    else:
+        assert {"source_tree_unavailable", "dependency_tree_incomplete"} <= codes
+        assert node["source_tree"] is None
+        assert node["packages"] == []
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert plan_digest(result) == result["digest"]
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("field", ["marker", "build-option"])
+@pytest.mark.parametrize("url", [
+    "http://reader:EXAMPLE_SECRET@127.0.0.1:8188",
+    "http://127.0.0.1:8188?token=EXAMPLE_SECRET",
+    "http://127.0.0.1:8188#access_token=EXAMPLE_SECRET",
+], ids=["userinfo", "query", "fragment"])
+def test_package_line_options_scan_credentials_in_all_real_file_metadata(tmp_path, field, url):
+    import traceback
+    from vibecomfy.requirements import plan
+    declaration = ("sample==1 ; platform_release != '" + url + "'" if field == "marker" else
+                   "sample==1 --config-settings=build_endpoint='" + url + "'")
+    declaration += " --hash=sha256:" + "a" * 64
+    source, ref, runner, _ = _package_line_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert caught.value.args == ("requirements plan data must not contain inline credentials",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

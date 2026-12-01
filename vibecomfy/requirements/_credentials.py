@@ -87,22 +87,53 @@ def reject_credential_text(value: str) -> None:
         reject_url_credentials(match.group(), validate_port=False)
 
 
-def validate_package_urls(value: str) -> None:
-    """Check a declared package source without treating marker strings as URLs.
+def _package_requirement(value: str) -> str:
+    """Separate trailing pip options without unquoting the requirement.
 
-    PEP 508 identifies the direct URL in a named requirement. Bare artifact/VCS
-    URLs and pip's trailing hash option also occur in requirements files; their
-    first URI token is the source. Keep that whole token, including apostrophes,
-    and preserve the original declaration rather than normalizing its identity.
-    This is URL inspection, not package resolution or marker evaluation.
+    A whitespace-delimited option starts outside quoted PEP 508 markers. URI
+    tokens before the marker stay whole: their apostrophes and semicolons are
+    source characters, not marker syntax. This inspection-only slice is never
+    used to replace the original declaration in the plan or consent identity.
+    """
+    marker, quote, index = False, None, 0
+    while index < len(value):
+        char = value[index]
+        if quote is not None:
+            if char == quote:
+                quote = None
+            index += 1
+            continue
+        if not marker and (index == 0 or value[index - 1].isspace() or value[index - 1] in "@'\""):
+            uri = _PACKAGE_URI.match(value, index)
+            if uri:
+                index = uri.end()
+                continue
+        if char == "-" and (index == 0 or value[index - 1].isspace()):
+            return value[:index].rstrip()
+        elif char == ";":
+            marker = True
+        elif marker and char in "'\"":
+            quote = char
+        index += 1
+    return value
+
+
+def validate_package_urls(value: str) -> None:
+    """Inspect the actual direct source, retaining all declaration bytes.
+
+    PEP 508 identifies named direct references after pip options are separated.
+    A bare artifact/VCS source must begin the requirement itself; a URI in a
+    marker or build setting is not a dependency source. No options are applied,
+    markers evaluated or packages resolved here.
     """
     # Credential refusal must take precedence over a malformed port so source
     # evidence cannot downgrade an inline credential to an unavailable gap.
     reject_credential_text(value)
+    requirement = _package_requirement(value)
     try:
-        url = Requirement(value).url
+        url = Requirement(requirement).url
     except InvalidRequirement:
-        match = _PACKAGE_URI.search(value)
+        match = _PACKAGE_URI.match(requirement.lstrip())
         url = match.group() if match else None
     if url is not None:
         match = _PACKAGE_URI.search(url)

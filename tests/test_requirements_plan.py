@@ -1103,3 +1103,40 @@ def test_package_reference_ports_leave_workflow_prose_and_requirement_markers_un
     assert result["requirements"][0]["packages"][-1]["requirement"] == marker
     assert result["requirements"][0]["packages"][-1]["immutable"] is False
     assert plan_digest(result) == result["digest"]
+
+
+@pytest.mark.parametrize("port,valid", [("443", True), ("70000", False), ("not-a-port", False)])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_package_line_options_inside_quoted_recipe_markers_are_not_options(node_world, tmp_path,
+                                                                         port, valid, unadmitted):
+    source, target, ref = node_world
+    declaration = ("sample @ https://example.test:" + port + "/O'Reilly.whl#sha256=" + SHA
+                   + " ; platform_release != 'public --flag=http://127.0.0.1:8188'")
+    ref = {**ref, "requirements_txt": None, "pip_no_deps": [declaration]}
+    calls = []
+    def evidence(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {**_source_evidence(*args, **kwargs), "packages": []}
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    before = _snapshot(tmp_path)
+    if valid:
+        result = plan(source, target=target, added_node_refs=[ref], source_inspector=evidence)
+        assert result["inputs"]["added_node_refs"] == [ref]
+        assert result["digest"] == plan_digest(result)
+        if unadmitted:
+            assert result["requirements"] == result["actions"] == []
+            assert not calls
+        else:
+            node, = result["requirements"]
+            assert node["recipe"]["pip_no_deps"] == [declaration]
+            assert node["packages"][0]["requirement"] == declaration
+            assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+    else:
+        with pytest.raises(ValueError) as caught:
+            plan(source, target=target, added_node_refs=[ref], source_inspector=evidence)
+        assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
+        assert caught.value.__cause__ is caught.value.__context__ is None
+        assert not calls
+    assert _snapshot(tmp_path) == before

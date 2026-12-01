@@ -97,6 +97,12 @@ Package sources in `pip_no_deps` recipes and parsed dependency evidence receive
 complete URL port validation before immutability classification. Named direct
 references, bare artifact/VCS URLs and pip hash options retain their exact
 declarations. PEP 508 marker strings and dependency-file comments remain prose.
+For requirement-file lines, trailing pip options are separated only for direct
+source inspection, outside quoted marker strings. A metadata URL in a marker
+or build setting is not a package source. Bare artifact/VCS detection requires
+the URL at the beginning of the requirement. The credential scan still covers
+the complete original line, including all option values; the plan retains that
+line unchanged. No option is applied or marker evaluated during preview.
 An invalid supplied recipe refuses before source inspection, including on the
 unadmitted-Python path. Invalid ports in inspected dependency evidence retain
 the existing `source_tree_unavailable` and `dependency_tree_incomplete` gaps;
@@ -317,6 +323,15 @@ files read by the real Git inspector. Valid ports 443/65535 and invalid ports
 options, with credential-refusal and quoted-prose/marker controls. No package
 source is contacted or installed. The `quoted_prose`, `hold_r2` and
 `ws2a_same_model_source` selections retain the prior independent repairs.
+
+The next successor HOLD adds `-k package_line_options` in those same two test
+modules: real pinned files containing URL-valued markers/build settings with
+hash options, option ordering/repetition/short and separate-value forms,
+compound markers, extras and an unrelated dependency. Named/bare/VCS direct
+source controls retain strict port checks; metadata credentials still refuse
+the whole plan. Quoted option-like marker text and source-path apostrophes also
+exercise recipe validation on normal and unadmitted-Python paths. These checks
+preserve declaration/file bytes, source identity and all earlier assertions.
 
 Run from the complete checkout with the pinned Dev runner:
 
