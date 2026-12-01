@@ -1197,3 +1197,22 @@ def test_package_identity_recipe_metadata_keeps_bytes_digest_and_consent(node_wo
         assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
         assert node["approval"]["runtime_grant"] == "not_observed"
     assert _snapshot(tmp_path) == before
+
+
+def test_rs1_2_disagreeing_source_selection_fails_closed(node_world):
+    source, target, ref = node_world
+    # Deliberately return stale root-file evidence for an explicit pip-only
+    # recipe; the public producer must not disclose the excluded dependency.
+    del ref["requirements_txt"]
+    ref["pip_no_deps"] = ["extra==2"]
+    result = plan(source, target=target, added_node_refs=[ref], source_inspector=_source_evidence)
+    node, = result["requirements"]
+    assert node["recipe"] == {"requirements_txt": None, "pip_no_deps": ["extra==2"]}
+    assert node["source_tree"] is None
+    assert [(row["origin"], row["requirement"]) for row in node["packages"]] == [
+        ("pip_no_deps", "extra==2")]
+    assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+    assert node["action"]["kind"] == "manual"
+    assert any(gap["code"] == "source_tree_unavailable" and gap["state"] == "blocked"
+               and gap["requirement"] == node["id"] for gap in result["gaps"])
+
