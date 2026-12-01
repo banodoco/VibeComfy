@@ -15,7 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from vibecomfy.node_recipes import canonical_recipe, recipe_sha256
 
-from ._credentials import UnsafePlanData, public_errors, reject_inline_credentials
+from ._credentials import UnsafePlanData, public_errors, reject_inline_credentials, validate_package_urls
 
 _SCHEMA = "vibecomfy.requirements-plan.v1"
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -97,6 +97,8 @@ def plan(
     reject_inline_credentials({"source": source, "workflow": workflow, "target": target,
                                "add": add, "add_models": add_models,
                                "added_node_refs": added_node_refs, "approvals": approvals})
+    for ref in added_node_refs:
+        _validate_recipe_packages(ref)
     selected = normalize_target(target)
     gaps: list[dict[str, Any]] = []
     requirements: list[dict[str, Any]] = []
@@ -228,10 +230,24 @@ def plan(
     return result
 
 
+def _validate_recipe_packages(recipe):
+    if isinstance(recipe, Mapping) and isinstance(recipe.get("pip_no_deps"), (list, tuple)):
+        for value in recipe["pip_no_deps"]:
+            if isinstance(value, str):
+                validate_package_urls(value)
+
+
 def _source_evidence(reader, repo, commit, *, ref):
+    _validate_recipe_packages(ref)
     options = {"requirements_txt": ref["requirements_txt"]} if "requirements_txt" in ref else {}
     evidence = copy.deepcopy(dict(reader(repo, commit, **options)))
     reject_inline_credentials(evidence)
+    # These are parsed dependency declarations. Raw file content and arbitrary
+    # workflow text stay on the prose path, including quoted URLs in comments.
+    for field in ("packages", "constraints", "pyproject_packages"):
+        for value in evidence.get(field, ()):
+            validate_package_urls(value)
+    _validate_recipe_packages(evidence.get("recipe"))
     if evidence.get("repo") != repo or evidence.get("commit") != commit:
         raise ValueError("source inspection returned a different repository or commit")
     if not _COMMIT.fullmatch(str(evidence.get("tree", ""))):
@@ -360,6 +376,7 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
 def _package(value, origin):
     # A declaration stays a declaration. A floating version/range or index
     # version alone does not identify immutable downloadable package bytes.
+    validate_package_urls(value)
     git_pin = re.search(r"git\+https://[^\s@]+(?:@[^\s@]+)*@([0-9a-f]{40})(?:[#;\s]|$)", value)
     artifact_hash = re.search(r"(?:#sha256=|--hash=sha256:)([0-9a-f]{64})(?:\s|$)", value)
     return {"requirement": value, "origin": origin, "immutable": bool(git_pin or artifact_hash),

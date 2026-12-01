@@ -1033,3 +1033,73 @@ def test_quoted_prose_does_not_relax_structured_url_ports(world, tmp_path, carri
     assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
     assert caught.value.__cause__ is caught.value.__context__ is None
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port,valid", [("443", True), ("65535", True), ("70000", False), ("not-a-port", False)])
+@pytest.mark.parametrize("form", ["named-wheel", "bare-wheel", "pinned-vcs"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_package_reference_ports_in_recipe_preserve_valid_or_refuse_invalid(node_world, tmp_path, monkeypatch,
+                                                                         port, valid, form, unadmitted):
+    source, target, ref = node_world
+    url = "https://example.test:" + port + "/sample-1-py3-none-any.whl#sha256=" + SHA
+    declaration = ("sample @ " + url if form == "named-wheel" else url if form == "bare-wheel" else
+                   "sample @ git+https://example.test:" + port + "/sample.git@" + "f" * 40)
+    declarations = [declaration, declaration]  # Recipe multiplicity stays bound.
+    ref = {**ref, "requirements_txt": None, "pip_no_deps": declarations}
+    calls = []
+    def evidence(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {**_source_evidence(*args, **kwargs), "packages": [],
+                "recipe": {"requirements_txt": None, "pip_no_deps": []}}
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    if valid:
+        result = plan(source, target=target, added_node_refs=[ref], source_inspector=evidence)
+        assert result["inputs"]["added_node_refs"] == [ref]
+        assert result["digest"] == plan_digest(json.loads(json.dumps(result)))
+        if unadmitted:
+            assert result["requirements"] == result["actions"] == []
+            assert not calls
+        else:
+            node, = result["requirements"]
+            assert node["recipe"]["pip_no_deps"] == declarations
+            assert [row["requirement"] for row in node["packages"]] == declarations
+            assert all(row["immutable"] and row["origin"] == "pip_no_deps" for row in node["packages"])
+            assert "package_resolution_unknown" not in {gap["code"] for gap in result["gaps"]}
+            assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+            assert node["approval"]["runtime_grant"] == "not_observed"
+    else:
+        with pytest.raises(ValueError) as caught:
+            plan(source, target=target, added_node_refs=[ref], source_inspector=evidence)
+        assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
+        assert caught.value.__cause__ is caught.value.__context__ is None
+        assert not calls, "invalid recipe must refuse before source inspection"
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port", ["70000", "not-a-port"])
+@pytest.mark.parametrize("carrier", ["userinfo", "query"])
+def test_package_reference_ports_do_not_hide_recipe_credentials(node_world, port, carrier):
+    source, target, ref = node_world
+    url = ("https://reader:EXAMPLE_SECRET@example.test:" + port + "/sample.whl" if carrier == "userinfo" else
+           "https://example.test:" + port + "/sample.whl?token=EXAMPLE_SECRET")
+    ref = {**ref, "pip_no_deps": ["sample @ " + url + "#sha256=" + SHA]}
+    _credential_refusal(lambda: plan(source, target=target, added_node_refs=[ref], source_inspector=_source_evidence))
+
+
+def test_package_reference_ports_leave_workflow_prose_and_requirement_markers_unchanged(node_world):
+    source, target, ref = node_world
+    prompt = "Explain sample @ https://example.test:70000/sample.whl and 'http://127.0.0.1:8188'."
+    supplied = {"text": prompt, "pip_no_deps": [prompt], "packages": [prompt]}
+    source.write_text(json.dumps({"1": {"class_type": "FixtureNode", "inputs": supplied}}))
+    marker = "sample ; platform_release == 'http://127.0.0.1:8188'"
+    ref = {**ref, "requirements_txt": None, "pip_no_deps": [marker]}
+    result = plan(source, target=target, added_node_refs=[ref], source_inspector=_source_evidence)
+    assert result["workflow"]["semantic"]["nodes"][0]["inputs"] == supplied
+    assert result["requirements"][0]["recipe"]["pip_no_deps"] == [marker]
+    assert result["requirements"][0]["packages"][-1]["requirement"] == marker
+    assert result["requirements"][0]["packages"][-1]["immutable"] is False
+    assert plan_digest(result) == result["digest"]

@@ -276,3 +276,77 @@ def test_public_producer_refuses_credentials_from_actual_pinned_dependency_files
     assert any("fetch" in argv for argv in runner.calls)
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port,valid", [("443", True), ("65535", True), ("70000", False), ("not-a-port", False)])
+@pytest.mark.parametrize("form", ["named-wheel", "bare-wheel", "hash-option"])
+def test_package_reference_ports_from_real_requirements_tree(tmp_path, monkeypatch, port, valid, form):
+    import json
+    from vibecomfy.requirements import plan, plan_digest
+    digest = "a" * 64
+    url = "https://example.test:" + port + "/sample-1-py3-none-any.whl"
+    declaration = ("sample @ " + url + "#sha256=" + digest if form == "named-wheel" else
+                   url + "#sha256=" + digest if form == "bare-wheel" else url + " --hash=sha256:" + digest)
+    # A quoted endpoint in a comment is prose, not a package source URL.
+    content = "# Connect to 'http://127.0.0.1:8188' to see progress.\n" + declaration + "\n"
+    upstream, commit = _commit(tmp_path, {"requirements.txt": content,
+        "__init__.py": "raise AssertionError('source must not execute')\nNODE_CLASS_MAPPINGS = {'PackagePortFixture': object}\n",
+        "install.py": "raise AssertionError('installer must not execute')\n"})
+    runner = LocalGit(upstream)
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "PackagePortFixture", "inputs": {}}}))
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit,
+           "requirements_txt": "requirements.txt", "pip_no_deps": []}
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("wheel must not be requested"))
+    before = _snapshot(tmp_path)
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    if valid:
+        package, = node["packages"]
+        assert package == {"requirement": declaration, "origin": "requirements", "immutable": True,
+                           "commit": None, "sha256": digest, "size_bytes": None, "observed": "unknown"}
+        assert not {"source_tree_unavailable", "dependency_tree_incomplete", "package_resolution_unknown"} & codes
+        assert "package_observation_unknown" in codes
+        record, = node["source_tree"]["files"]
+        assert record["content"] == content
+        assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+        assert record["git_blob"] == subprocess.check_output(
+            ["git", "-C", str(upstream), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+        assert node["source_tree"]["commit"] == commit
+        assert node["source_tree"]["install_py"]["run"] is False
+    else:
+        assert {"source_tree_unavailable", "dependency_tree_incomplete"} <= codes
+        assert node["source_tree"] is None
+        assert node["packages"] == []
+    assert node["action"]["install_py"] == "never"
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert plan_digest(result) == result["digest"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert not runner.temporary.exists()
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("port", ["70000", "not-a-port"])
+@pytest.mark.parametrize("carrier", ["userinfo", "query"])
+def test_package_reference_ports_do_not_downgrade_real_source_credentials(tmp_path, port, carrier):
+    import json
+    from vibecomfy.requirements import plan
+    url = ("https://reader:EXAMPLE_SECRET@example.test:" + port + "/sample.whl" if carrier == "userinfo" else
+           "https://example.test:" + port + "/sample.whl?token=EXAMPLE_SECRET")
+    upstream, commit = _commit(tmp_path, {"requirements.txt": "sample @ " + url + "#sha256=" + "a" * 64 + "\n",
+        "__init__.py": "NODE_CLASS_MAPPINGS = {'PackagePortFixture': object}\n"})
+    runner = LocalGit(upstream)
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "PackagePortFixture", "inputs": {}}}))
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit}
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError, match="inline credentials") as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert "EXAMPLE_SECRET" not in str(caught.value)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

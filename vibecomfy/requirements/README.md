@@ -93,8 +93,16 @@ in full for userinfo, query and fragment credentials without interpreting a
 closing quote or punctuation as part of a numeric port. Complete declared URLs
 still receive port validation without trimming or rewriting. Ordinary quoted
 endpoint text, including in a JSON workflow prompt, stays byte-for-byte intact.
-Dictionary keys and
-recipe/dependency strings are inspected too. Refusal raises a
+Package sources in `pip_no_deps` recipes and parsed dependency evidence receive
+complete URL port validation before immutability classification. Named direct
+references, bare artifact/VCS URLs and pip hash options retain their exact
+declarations. PEP 508 marker strings and dependency-file comments remain prose.
+An invalid supplied recipe refuses before source inspection, including on the
+unadmitted-Python path. Invalid ports in inspected dependency evidence retain
+the existing `source_tree_unavailable` and `dependency_tree_incomplete` gaps;
+they cannot become immutable package records. Credential-bearing evidence still
+refuses the whole plan before those gaps can hide it.
+Dictionary keys and recipe/dependency strings are inspected too. Refusal raises a
 `ValueError` with the fixed message `requirements plan data must not contain
 inline credentials`. No partial plan is returned, and unsafe source evidence
 is not converted into a successful plan with an unavailable-source gap.
@@ -300,6 +308,15 @@ assertions and golden JSON remain. The prior revision-conflict case now supplies
 two concrete revisions in its setup; its assertions still require visible,
 blocked conflicting declarations. Unknown-versus-known revisions have their own
 positive regression.
+
+The successor HOLD adds `test_requirements_plan.py` and
+`test_requirements_sources.py -k package_reference_ports`: recipe declarations
+on both normal and unadmitted-Python paths, and actual committed requirements
+files read by the real Git inspector. Valid ports 443/65535 and invalid ports
+70000/nonnumeric exercise named/bare artifacts, pinned VCS recipes and pip hash
+options, with credential-refusal and quoted-prose/marker controls. No package
+source is contacted or installed. The `quoted_prose`, `hold_r2` and
+`ws2a_same_model_source` selections retain the prior independent repairs.
 
 Run from the complete checkout with the pinned Dev runner:
 

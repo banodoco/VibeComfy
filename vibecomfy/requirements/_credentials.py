@@ -16,6 +16,8 @@ from pathlib import PurePath
 from typing import Any
 from urllib.parse import unquote_plus, urlsplit
 
+from packaging.requirements import InvalidRequirement, Requirement
+
 
 _CREDENTIAL_NAMES = frozenset({
     "apikey", "auth", "authorization", "proxyauthorization", "authheader",
@@ -31,6 +33,7 @@ _URL_CREDENTIAL_NAMES = frozenset({
     "xgoogcredential", "xgoogsignature",
 })
 _URI = re.compile(r"[a-z][a-z0-9+.-]*://[^\s<>\"]+", re.IGNORECASE)
+_PACKAGE_URI = re.compile(r"[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 _URL_FIELDS = frozenset({"url", "repo", "endpoint"})
 _AUTH_HEADER = re.compile(r"\b(?:proxy-)?authorization\s*:\s*\S+", re.IGNORECASE)
 _REFUSAL = "requirements plan data must not contain inline credentials"
@@ -82,6 +85,29 @@ def reject_credential_text(value: str) -> None:
         # port. Inspect the entire capture for credentials without treating it
         # as a declared endpoint or truncating apostrophes inside valid paths.
         reject_url_credentials(match.group(), validate_port=False)
+
+
+def validate_package_urls(value: str) -> None:
+    """Check a declared package source without treating marker strings as URLs.
+
+    PEP 508 identifies the direct URL in a named requirement. Bare artifact/VCS
+    URLs and pip's trailing hash option also occur in requirements files; their
+    first URI token is the source. Keep that whole token, including apostrophes,
+    and preserve the original declaration rather than normalizing its identity.
+    This is URL inspection, not package resolution or marker evaluation.
+    """
+    # Credential refusal must take precedence over a malformed port so source
+    # evidence cannot downgrade an inline credential to an unavailable gap.
+    reject_credential_text(value)
+    try:
+        url = Requirement(value).url
+    except InvalidRequirement:
+        match = _PACKAGE_URI.search(value)
+        url = match.group() if match else None
+    if url is not None:
+        match = _PACKAGE_URI.search(url)
+        if match:
+            reject_url_credentials(match.group())
 
 
 def _reject_structured_sources(name: str, value: Any) -> None:
