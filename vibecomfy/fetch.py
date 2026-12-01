@@ -588,7 +588,9 @@ def read_bundle_model_receipts(
             continue
         if entry.get("sha256") not in (None, "") or entry.get("gated") is True:
             raise ValueError("observed fingerprint cannot override a pinned or gated model")
-        if entry.get("size_bytes") is not None and entry["size_bytes"] != record["size_bytes"]:
+        if entry.get("size_bytes") is not None and (
+            type(entry["size_bytes"]) is not int or entry["size_bytes"] != record["size_bytes"]
+        ):
             raise ValueError("observed fingerprint conflicts with declared size")
         entry["sha256"] = record["observed_sha256"]
         entry["size_bytes"] = record["size_bytes"]
@@ -723,10 +725,13 @@ def download(
     first_use: FirstUseBounds | None = None,
 ) -> Path:
     authorized_root, path, destination_field = _destination_for_entry(entry, root=root)
+    first_use_destination = None
     if first_use is not None:
         if force:
             raise ValueError("bounded first-use cannot force-replace a model")
         _check_first_use(entry, path, first_use)
+        if path.is_file():
+            first_use_destination = _model_stat_fingerprint(path)
     name = str(entry["name"])
     requested_url = _strip_download_true(str(entry.get("url", "")))
     requested_revision = entry.get("hf_revision") or entry.get("revision")
@@ -837,8 +842,10 @@ def download(
             with handle:
                 for chunk in response.iter_bytes():
                     if chunk:
-                        if first_use is not None and size_bytes + len(chunk) > first_use.max_bytes:
-                            raise RuntimeError("download exceeds the first-use byte ceiling")
+                        if first_use is not None:
+                            ceiling = min(first_use.max_bytes, entry.get("size_bytes") or first_use.max_bytes)
+                            if size_bytes + len(chunk) > ceiling:
+                                raise RuntimeError("download exceeds the first-use byte ceiling or declared size")
                         handle.write(chunk)
                         digest.update(chunk)
                         size_bytes += len(chunk)
@@ -849,6 +856,9 @@ def download(
             _check_observed_size(entry, size_bytes, first_use)
             _check_observed_bytes(tmp, digest.hexdigest(), size_bytes)
             _check_first_use(entry, path, first_use)
+            current_destination = _model_stat_fingerprint(path) if path.is_file() else None
+            if current_destination != first_use_destination:
+                raise RuntimeError("model destination changed before first-use publication")
             if _temp_identity(tmp) != tmp_identity:
                 raise RuntimeError("download temporary file changed before final replace")
         _assert_destination_stable(authorized_root, path, field=destination_field)

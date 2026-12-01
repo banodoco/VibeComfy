@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -83,9 +84,11 @@ def test_fake_download_to_entry_receipt_round_trip(tmp_path, fake_client, entry_
     assert fetch.download(pinned, root=models, client=client) == path
     assert calls == [ASSET["url"]]
     # Same-size mutation must fail on next use; never silently repin.
+    previous_stat = path.stat()
     path.write_bytes(b"x" * len(BODY))
+    os.utime(path, ns=(previous_stat.st_atime_ns, previous_stat.st_mtime_ns + 1_000_000_000))
     with pytest.raises(RuntimeError, match="sha256 mismatch"):
-        fetch.download(pinned, root=models, client=client, force_verify=True)
+        fetch.download(pinned, root=models, client=client)
     assert calls == [ASSET["url"]]
     with pytest.raises(ValueError, match="does not match"):
         fetch.read_bundle_model_receipts(Path(selected["bundle"]), [{**ASSET, "url": ASSET["url"] + "?new=1"}])
@@ -119,6 +122,33 @@ def test_bounded_first_use_refuses_before_io_or_publication(tmp_path, fake_clien
     assert not fetch.local_path(ASSET, root=tmp_path).exists()
     assert not list(tmp_path.rglob("*.tmp"))
     assert fetch.read_resolution_receipt(ASSET, root=tmp_path) is None
+
+
+def test_declared_size_is_a_stricter_bound(tmp_path, fake_client):
+    client, calls = fake_client
+    sized = {**ASSET, "size_bytes": 4}
+    bounds = fetch.FirstUseBounds(64, lambda asset, path, ceiling: asset == sized)
+    with pytest.raises(RuntimeError, match="declared size"):
+        fetch.download(sized, root=tmp_path, client=client, first_use=bounds)
+    assert calls == [ASSET["url"]]
+    assert not fetch.local_path(sized, root=tmp_path).exists()
+    assert not list(tmp_path.rglob("*.tmp"))
+
+
+def test_new_destination_bytes_are_not_replaced(tmp_path, fake_client):
+    client, calls = fake_client
+    path = fetch.local_path(ASSET, root=tmp_path)
+
+    def authorize(asset, destination, ceiling):
+        if calls:
+            path.write_bytes(b"other-writer")
+        return True
+
+    with pytest.raises(RuntimeError, match="destination changed"):
+        fetch.download(ASSET, root=tmp_path, client=client, first_use=fetch.FirstUseBounds(64, authorize))
+    assert path.read_bytes() == b"other-writer"
+    assert fetch.read_resolution_receipt(ASSET, root=tmp_path) is None
+    assert not list(tmp_path.rglob("*.tmp"))
 
 
 def test_cancellation_before_model_publish_removes_stage(tmp_path, fake_client):
@@ -160,6 +190,28 @@ def test_cancel_before_entry_publish_preserves_previous_revision(tmp_path, fake_
         import_as_entry(entry_source, "sample", root, replace=True, before_publish=cancel)
     assert discover_entries(root) == [previous]
     assert {p.relative_to(root): p.read_bytes() if p.is_file() else None for p in root.rglob("*")} == before
+
+
+def test_cancel_before_receipt_publication_removes_staging(tmp_path, fake_client):
+    models = tmp_path / "models"
+    client, _ = fake_client
+    fetch.download(ASSET, root=models, client=client, first_use=_bounds(models))
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    checks = 0
+
+    def authorize(asset, path, ceiling):
+        nonlocal checks
+        checks += 1
+        if checks == 3:
+            raise RuntimeError("cancel before receipt publication")
+        return True
+
+    with pytest.raises(RuntimeError, match="cancel before receipt publication"):
+        fetch.write_bundle_model_receipts(
+            bundle, [(ASSET, fetch.FirstUseBounds(64, authorize))], root=models
+        )
+    assert list(bundle.iterdir()) == []
 
 
 def test_malformed_bundle_receipt_refuses(tmp_path):
