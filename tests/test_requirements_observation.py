@@ -390,3 +390,120 @@ def test_public_preview_refuses_credentials_in_actual_observed_origin(checkout, 
     assert "EXAMPLE_SECRET" not in str(caught.value)
     assert caught.value.__cause__ is caught.value.__context__ is None
     assert tree_bytes(tmp_path) == before
+
+
+@pytest.mark.parametrize("case,expected_state,reason", [
+    pytest.param("clean", "present", None, id="clean"),
+    pytest.param("ordinary-dirty", "conflict", "dirty_checkout", id="ordinary-dirty"),
+    pytest.param("assume-unchanged", "unknown", "git_assume_unchanged_unverified", id="assume-unchanged"),
+    pytest.param("skip-worktree", "unknown", "git_skip_worktree_unverified", id="skip-worktree"),
+    pytest.param("replace", "unknown", "git_replace_refs_unverified", id="replace"),
+    pytest.param("packed-replace", "unknown", "git_replace_refs_unverified", id="packed-replace"),
+])
+def test_public_preview_refuses_unverified_git_metadata(
+    checkout, tmp_path, monkeypatch, case, expected_state, reason,
+):
+    from vibecomfy.node_approvals import approval_record
+    from vibecomfy.node_packs import _install
+    from vibecomfy.requirements import plan, plan_digest
+
+    path, repo, commit = checkout
+    approved_tree = git(path, "rev-parse", "HEAD^{tree}")
+    marker = tmp_path / "NODE_EXECUTED"
+    tracked = path / "node.py"
+    original = tracked.read_bytes()
+    if case in {"assume-unchanged", "skip-worktree"}:
+        git(path, "update-index", "--" + case, "node.py")
+    if case != "clean":
+        tracked.write_text(f'from pathlib import Path\nPath({str(marker)!r}).write_text("invoked")\n',
+                           encoding="utf-8")
+        assert tracked.read_bytes() != original
+    if case in {"replace", "packed-replace"}:
+        git(path, "add", "node.py")
+        git(path, "commit", "-qm", "changed local work")
+        replacement = git(path, "rev-parse", "HEAD")
+        git(path, "replace", commit, replacement)
+        git(path, "update-ref", "HEAD", commit)
+        if case == "packed-replace":
+            git(path, "pack-refs", "--all", "--prune")
+            assert not (path / ".git" / "refs" / "replace" / commit).exists()
+        assert git(path, "rev-parse", "HEAD") == commit
+        assert git(path, "rev-parse", "HEAD^{tree}") != approved_tree
+        assert git(path, "--no-replace-objects", "rev-parse", "HEAD^{tree}") == approved_tree
+
+    # These real checkout views fool ordinary porcelain; the ordinary edit
+    # does not. Establish the witness before taking the read-only snapshot.
+    status = git(path, "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=all", "-z")
+    assert bool(status) == (case == "ordinary-dirty")
+    flags = git(path, "ls-files", "-v", "-z")
+    refs = git(path, "for-each-ref", "--format=%(refname) %(objectname)")
+    if case == "assume-unchanged":
+        assert flags == "h node.py\0"
+    elif case == "skip-worktree":
+        assert flags == "S node.py\0"
+    elif case in {"replace", "packed-replace"}:
+        assert f"refs/replace/{commit} {replacement}" in refs.splitlines()
+
+    source = tmp_path / "workflow.json"
+    source.write_text(json.dumps({"1": {"class_type": "FixtureNode", "inputs": {}}}))
+    target = {"placement_class": "local", "root": str(path.parent), "python": None,
+              "custom_nodes_root": str(path.parent), "owner": "human"}
+    recipe = {"requirements_txt": None, "pip_no_deps": []}
+    ref = {"slug": path.name, "source": "git", "url": repo, "commit": commit, **recipe}
+    evidence = {"repo": repo, "commit": commit, "tree": approved_tree,
+                "class_names": ["FixtureNode"], "recipe": recipe,
+                "files": [], "packages": [], "dynamic_dependencies": [], "submodules": []}
+    approval = approval_record({"repo": repo, "commit": commit, **recipe}, placement_class="local")
+    monkeypatch.setattr(_install, "resolve_node_packs", lambda *a, **k: [])
+    monkeypatch.setattr(_install, "get_known_node_packs", lambda *a, **k: [])
+    before = tree_bytes(tmp_path)
+    index_mtime = (path / ".git" / "index").stat().st_mtime_ns
+    commands = []
+    run = subprocess.run
+
+    def read_only_git(command, *args, **kwargs):
+        # The source-tree fixture is injected, so every subprocess in this
+        # preview must be a read in the selected checkout, not a node,
+        # interpreter, child-repository or repair command.
+        assert command[0] == "git" and "--no-optional-locks" in command
+        cwd_index = command.index("-C")
+        assert command[cwd_index + 1] == str(path)
+        operation = command[cwd_index + 2]
+        assert operation in {"rev-parse", "config", "for-each-ref", "ls-files", "ls-tree", "status"}
+        commands.append(operation)
+        return run(command, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(observe.subprocess, "run", read_only_git)
+        result = plan(source, target=target, added_node_refs=[ref], approvals=[approval],
+                      source_inspector=lambda *a, **k: evidence)
+
+    assert not marker.exists()
+    assert tree_bytes(tmp_path) == before
+    assert (path / ".git" / "index").stat().st_mtime_ns == index_mtime
+    assert git(path, "ls-files", "-v", "-z") == flags
+    assert git(path, "for-each-ref", "--format=%(refname) %(objectname)") == refs
+    assert git(path, "rev-parse", "HEAD") == commit
+
+    item, = result["requirements"]
+    assert item["source"] == {"repo": repo, "commit": commit}
+    assert item["source_tree"]["tree"] == approved_tree
+    assert item["approval"]["record"] == approval
+    assert item["approval"]["state"] == "record_matches"
+    assert item["approval"]["runtime_grant"] == "not_observed"
+    observed = item["observed"]
+    assert (observed["repo"], observed["commit"]) == (repo, commit)
+    assert observed["state"] == expected_state
+    assert observed.get("reason") == reason
+    assert observed["dirty"] is {"clean": False, "ordinary-dirty": True}.get(case)
+    assert ("status" in commands) == (case in {"clean", "ordinary-dirty"})
+    node_gaps = [gap for gap in result["gaps"] if gap["code"].startswith("node_target_")]
+    if case == "clean":
+        assert item["action"]["kind"] == "none"
+        assert not node_gaps and item["action"] not in result["actions"]
+    else:
+        assert item["action"]["kind"] == "manual" and item["action"] in result["actions"]
+        assert node_gaps == [{"code": "node_target_" + expected_state,
+                              "state": "blocked" if expected_state == "conflict" else "unknown",
+                              "who": "human", "requirement": item["id"]}]
+    assert plan_digest(result) == result["digest"]
