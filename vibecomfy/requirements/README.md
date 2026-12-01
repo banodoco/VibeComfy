@@ -88,7 +88,12 @@ source URLs), named credential fields and authorization headers. Structured
 `url`, `repo` and `endpoint` values and CLI `add`/`add_models` declarations are
 inspected as complete URLs, including on early returns and in `plan_digest`.
 An apostrophe in a supported HTTP path cannot end the credential inspection;
-benign apostrophe URLs retain their exact identity. Dictionary keys and
+benign apostrophe URLs retain their exact identity. Prose captures are inspected
+in full for userinfo, query and fragment credentials without interpreting a
+closing quote or punctuation as part of a numeric port. Complete declared URLs
+still receive port validation without trimming or rewriting. Ordinary quoted
+endpoint text, including in a JSON workflow prompt, stays byte-for-byte intact.
+Dictionary keys and
 recipe/dependency strings are inspected too. Refusal raises a
 `ValueError` with the fixed message `requirements plan data must not contain
 inline credentials`. No partial plan is returned, and unsafe source evidence

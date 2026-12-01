@@ -962,3 +962,74 @@ def test_hold_r2_current_public_error_tradeoff_is_value_free(world, monkeypatch,
         plan(source, target=target)
     assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
     assert caught.value.__cause__ is caught.value.__context__ is None
+
+
+@pytest.mark.parametrize("prompt", [
+    "Connect to 'http://127.0.0.1:8188' to see progress.",
+    'Connect to "http://127.0.0.1:8188" to see progress.',
+    "Connect to http://127.0.0.1:8188 to see progress.",
+    "Connect to 'http://127.0.0.1:8188', then continue.",
+    "Connect to 'http://[::1]:8188' to see progress.",
+    "Read 'https://example.test/books/O'Reilly.bin?download=true&name=a%2Fb' for details.",
+    "Read 'https://example.test/docs?source=http%3A%2F%2F127.0.0.1%3A8188' for details.",
+], ids=["single-quoted-endpoint", "double-quoted-control", "unquoted-control",
+        "quote-with-punctuation", "quoted-ipv6", "apostrophe-path", "nested-endpoint"])
+def test_quoted_prose_public_json_file_preserves_prompt_and_binding(world, tmp_path, monkeypatch, prompt):
+    source, target, _ = world
+    source.write_text(json.dumps({"1": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt}}}))
+    payload = source.read_bytes()
+    before = _snapshot(tmp_path)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("prose URL must not be contacted"))
+    result = plan(source, target=target)
+    node, = result["workflow"]["semantic"]["nodes"]
+    assert node["class_type"] == "CLIPTextEncode"
+    assert node["inputs"]["text"] == prompt
+    assert result["workflow"]["members"] == [
+        {"name": "workflow.json", "sha256": hashlib.sha256(payload).hexdigest(), "size_bytes": len(payload)}]
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("quote", ["'", '"', ""], ids=["single-quoted", "double-quoted", "unquoted"])
+@pytest.mark.parametrize("url", [
+    "http://reader:EXAMPLE_SECRET@127.0.0.1:8188",
+    "http://127.0.0.1:8188?token=EXAMPLE_SECRET",
+    "http://127.0.0.1:8188#access_token=EXAMPLE_SECRET",
+    "https://example.test/books/O'Reilly.bin?token=EXAMPLE_SECRET",
+    "https://example.test/docs?redirect=http%3A%2F%2Freader%3AEXAMPLE_SECRET%40127.0.0.1%3A8188",
+], ids=["userinfo", "query", "fragment", "apostrophe-path", "nested-userinfo"])
+def test_quoted_prose_credentials_refuse_before_public_file_or_digest_export(world, tmp_path, quote, url):
+    source, target, _ = world
+    source.write_text(json.dumps({"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "Public prompt"}}}))
+    clean = plan(source, target=target)
+    prompt = "Connect to " + quote + url + quote + " to see progress."
+    source.write_text(json.dumps({"1": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt}}}))
+    before = _snapshot(tmp_path)
+    _credential_refusal(lambda: plan(source, target=target))
+    clean["workflow"]["semantic"]["nodes"][0]["inputs"]["text"] = prompt
+    _credential_refusal(lambda: plan_digest(clean))
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("carrier", ["endpoint", "record", "cli"])
+@pytest.mark.parametrize("unadmitted", [False, True], ids=["json", "unadmitted-python"])
+def test_quoted_prose_does_not_relax_structured_url_ports(world, tmp_path, carrier, unadmitted):
+    source, target, model = world
+    if unadmitted:
+        source = tmp_path / "workflow.py"
+        source.write_text("raise AssertionError('Python must not execute')\n")
+    # This apostrophe is inside a complete declared URL, not surrounding prose.
+    url = "http://127.0.0.1:8188'"
+    options = {}
+    if carrier == "endpoint":
+        target = {**target, "endpoint": url}
+    elif carrier == "record":
+        options["add_models"] = [{**model, "url": url}]
+    else:
+        options["add_models"] = ["checkpoints/m.bin=" + url + "#sha256=" + SHA]
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target=target, **options)
+    assert caught.value.args == ("requirements plan could not be produced from the supplied data",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert _snapshot(tmp_path) == before

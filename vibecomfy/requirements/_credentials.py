@@ -48,13 +48,14 @@ def reject_credential_field(name: str, value: Any) -> None:
         raise UnsafePlanData()
 
 
-def reject_url_credentials(value: str, *, depth: int = 0) -> None:
-    """Check a URI's userinfo and decoded query/fragment; never return a rewrite."""
+def reject_url_credentials(value: str, *, depth: int = 0, validate_port: bool = True) -> None:
+    """Inspect userinfo/query/fragment; validate ports on complete declared URLs."""
     if depth > 8:
         raise ValueError("source URI nesting exceeds the inspection limit")
     try:
         parsed = urlsplit(value)
-        _ = parsed.port
+        if validate_port:
+            _ = parsed.port
     except ValueError:
         raise ValueError("cannot check malformed URI for inline credentials") from None
     if parsed.username is not None or parsed.password is not None:
@@ -69,7 +70,7 @@ def reject_url_credentials(value: str, *, depth: int = 0) -> None:
                 raise UnsafePlanData()
         # Redirect/source parameters can themselves contain encoded URLs.
         for match in _URI.finditer(decoded):
-            reject_url_credentials(match.group(), depth=depth + 1)
+            reject_url_credentials(match.group(), depth=depth + 1, validate_port=False)
 
 
 def reject_credential_text(value: str) -> None:
@@ -77,7 +78,10 @@ def reject_credential_text(value: str) -> None:
     if _AUTH_HEADER.search(value):
         raise UnsafePlanData()
     for match in _URI.finditer(value):
-        reject_url_credentials(match.group())
+        # A prose capture can include a closing quote or punctuation after the
+        # port. Inspect the entire capture for credentials without treating it
+        # as a declared endpoint or truncating apostrophes inside valid paths.
+        reject_url_credentials(match.group(), validate_port=False)
 
 
 def _reject_structured_sources(name: str, value: Any) -> None:
