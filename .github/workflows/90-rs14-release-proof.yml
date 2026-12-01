@@ -1,0 +1,134 @@
+name: Plan 90 release IR repair paired proof
+on:
+  push:
+    branches: ['proof/90-rs14-release-joined']
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.repository == 'banodoco/VibeComfy' && github.ref == 'refs/heads/proof/90-rs14-release-joined'
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [vc, agent]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: banodoco/VibeComfy
+          ref: 629150b4eecfc62661cc9bf5cb6be399185e3261
+          path: vc
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: banodoco/astrid-agent
+          ref: 14e6eee068c5b4762c9be4a8c1644a141ebaf882
+          path: agent
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: banodoco/astrid-dev
+          ref: a9e4d98b3ad0950e4a39d68d63720bf0f8a30de1
+          path: dev
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v5
+      - name: Install Agent proof tools
+        if: matrix.side == 'agent'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -1
+      - name: Prove exact source and tests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROOF_SIDE: ${{ matrix.side }}
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/receipts"
+          mkdir -p "$receipts"
+          exec > >(tee "$receipts/proof.log") 2>&1
+          vc_base=9f47b7e1111adb1d3798b99f574b833bffb6fd22
+          vc_head=629150b4eecfc62661cc9bf5cb6be399185e3261
+          agent_base=cf0708b161dd8e7bf2e4a65c7c1490a9404e5b04
+          agent_head=14e6eee068c5b4762c9be4a8c1644a141ebaf882
+          repair=99026dc138a330a07c6b9f470db126589f7f9bdd
+          bind() {
+            test "$(gh api "repos/banodoco/$1/git/ref/heads/$2" --jq .object.sha)" = "$3"
+          }
+          guard() {
+            bind VibeComfy release/16/plan-90 "$vc_base"
+            bind VibeComfy task/90/rs14-ir-guard "$repair"
+            bind astrid-agent release/16/plan-90 "$agent_head"
+          }
+          guard
+          test "$(git -C dev rev-parse HEAD)" = a9e4d98b3ad0950e4a39d68d63720bf0f8a30de1
+          test "$(git -C vc rev-parse HEAD)" = "$vc_head"
+          test "$(git -C vc rev-parse HEAD^{tree})" = 8e29b21733902993c50ea6998c346de4242d366c
+          test "$(git -C agent rev-parse HEAD)" = "$agent_head"
+          test "$(git -C agent rev-parse HEAD^{tree})" = 42e06cc8e1fbfe0d6a2bfc3ab54a491b821ec4ac
+          test -z "$(git -C vc status --porcelain --untracked-files=all)"
+          test -z "$(git -C agent status --porcelain --untracked-files=all)"
+          test "$(git -C vc rev-parse HEAD^1)" = "$vc_base"
+          test "$(git -C vc rev-parse HEAD^2)" = "$repair"
+          test "$(git -C agent rev-parse HEAD^1)" = "$agent_base"
+          cd "$GITHUB_WORKSPACE"
+          common=()
+          extra=()
+          if [ "$PROOF_SIDE" = vc ]; then
+            common=(tests/test_pack_resolver.py tests/test_model_assets.py tests/test_node_restore_approval.py tests/test_entry_publication_transaction.py tests/test_requirements_plan.py tests/test_requirements_plan_golden.py tests/test_requirements_sources.py tests/test_requirements_observation.py)
+            extra=(tests/test_requirements_package_modes.py tests/test_requirements_public.py)
+          else
+            common=(tests/core/generation/test_setup_next_steps.py tests/core/generation/test_requirements_manifest.py tests/core/generation/test_node_approval_contract.py tests/core/generation/test_cli_gold_075b.py tests/core/generation/test_readiness_inputs_f04.py tests/core/generation/test_generation_readiness_fields.py tests/core/generation/test_targets.py tests/core/generation/test_managed_preparation.py tests/core/generation/test_generate_align.py tests/core/generation/test_attached_model_download.py)
+            extra=(tests/core/generation/test_requirements_preview.py)
+          fi
+          for version in head; do
+            path="$PROOF_SIDE"; test "$version" = head || path="$PROOF_SIDE-base"
+            cd "$GITHUB_WORKSPACE/$path"
+            echo "SIDE=$PROOF_SIDE VERSION=$version HEAD=$(git rev-parse HEAD) TREE=$(git rev-parse HEAD^{tree})"
+            bash "$GITHUB_WORKSPACE/dev/env/$PROOF_SIDE-setup.sh"
+            if [ "$PROOF_SIDE" = vc ]; then
+              "$GITHUB_WORKSPACE/$path.env/venv/bin/python" scripts/check_ir_boundary.py
+              extra+=(tests/test_ir_boundary.py)
+              test -f tests/test_ir_boundary.py || extra=(tests/test_requirements_package_modes.py tests/test_requirements_public.py)
+            fi
+            if [ "$PROOF_SIDE" = agent ]; then
+              command_root="$GITHUB_WORKSPACE/$path.env"
+              mv "$command_root/vibecomfy" "$command_root/vibecomfy-shipped"
+              ln -s "$GITHUB_WORKSPACE/vc" "$command_root/vibecomfy"
+              test "$(git -C "$command_root/vibecomfy" rev-parse HEAD)" = "$vc_head"
+              PYTHONPATH="$command_root/vibecomfy" VIBECOMFY_SOURCE="$command_root/vibecomfy" "$command_root/venv/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          import vibecomfy.requirements as requirements
+          actual = Path(requirements.__file__).resolve()
+          checkout = Path(os.environ['VIBECOMFY_SOURCE']).resolve()
+          assert actual.is_relative_to(checkout), (actual, checkout)
+          assert callable(requirements.public_plan)
+          print(f'ACTUAL_VIBECOMFY_REQUIREMENTS={actual}')
+          PY
+            fi
+            selectors=("${common[@]}")
+            if [ "$version" = head ]; then selectors+=("${extra[@]}"); fi
+            set +e
+            PYTEST_ADDOPTS=-rA bash "$GITHUB_WORKSPACE/dev/env/$PROOF_SIDE-pytest.sh" -q "${selectors[@]}" --junitxml="$receipts/$version.xml"
+            rc=$?
+            set -e
+            echo "$rc" > "$receipts/$version.exit"
+            echo "SIDE=$PROOF_SIDE VERSION=$version EXIT=$rc"
+          done
+          guard
+          test "$(cat "$receipts/head.exit")" = 0
+      - name: Preserve paired proof receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan90-ir-paired-${{ matrix.side }}
+          path: ${{ runner.temp }}/receipts/
+          if-no-files-found: warn
