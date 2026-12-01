@@ -1,15 +1,28 @@
 """Thin user entries over canonical imported workflow bundles."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
+import stat
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Iterable, Iterator, Mapping
+
+try:
+    import fcntl as _fcntl
+except ImportError:  # Windows uses a byte-range lock instead.
+    _fcntl = None
+try:
+    import msvcrt as _msvcrt
+except ImportError:  # POSIX uses flock instead.
+    _msvcrt = None
 
 _ENTRY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_ENTRY_SELECTION_UNSET = object()
 _OUTPUT_KINDS = {
     "SaveImage": "image", "PreviewImage": "image", "SaveVideo": "video",
     "VHS_VideoCombine": "video", "SaveAudio": "audio", "SaveAudioMP3": "audio",
@@ -160,9 +173,69 @@ def merge_entry_added_node_refs(
     ] + incoming
 
 
+def _entry_selection(destination: Path) -> bytes | None:
+    """Read exact selection bytes; an occupied invalid entry is not absence."""
+    if not destination.exists() and not destination.is_symlink():
+        return None
+    entry_file = destination / "entry.json"
+    if destination.is_symlink() or not destination.is_dir() or entry_file.is_symlink() or not entry_file.is_file():
+        raise FileExistsError(f"not a replaceable entry: {destination}")
+    return entry_file.read_bytes()
+
+
+def _check_entry_selection(destination: Path, selected: bytes | None,
+                           expected: bytes | None) -> None:
+    if selected != expected:
+        raise FileExistsError(f"entry selection changed; read the current entry before retrying: {destination}")
+
+
+@contextmanager
+def _entry_selection_lock(destination: Path) -> Iterator[None]:
+    """One stable OS lock for new and existing selections, never a stage lock.
+
+    Keep the lock file: unlinking it could let waiters lock different inodes.
+    It is created only at publication, outside discovery's */entry.json scan.
+    Case/trailing-dot aliases share a lock on case-insensitive filesystems;
+    extra serialization of distinct POSIX names is harmless. Hashing avoids
+    adding a filename-length restriction to valid entry ids.
+    """
+    if _fcntl is None and _msvcrt is None:
+        raise OSError("entry selection requires a supported OS file lock")
+    key = hashlib.sha256(destination.name.rstrip(".").casefold().encode("ascii")).hexdigest()
+    lock_path = destination.parent / f".entry-selection-{key}.lock"
+    if lock_path.is_symlink():
+        raise FileExistsError(f"not a stable entry selection lock: {lock_path}")
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(lock_path, flags, 0o600)
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode):
+            raise FileExistsError(f"not a regular entry selection lock: {lock_path}")
+        if _fcntl is not None:
+            _fcntl.flock(fd, _fcntl.LOCK_EX)
+        else:
+            # Windows permits locking beyond EOF. Do not write/truncate the
+            # shared file; LK_LOCK refuses after its bounded contention retry.
+            os.lseek(fd, 0, os.SEEK_SET)
+            _msvcrt.locking(fd, _msvcrt.LK_LOCK, 1)
+        try:
+            if not os.path.samestat(opened, lock_path.lstat()):
+                raise FileExistsError(f"entry selection lock changed: {lock_path}")
+            yield
+        finally:
+            if _fcntl is not None:
+                _fcntl.flock(fd, _fcntl.LOCK_UN)
+            else:
+                os.lseek(fd, 0, os.SEEK_SET)
+                _msvcrt.locking(fd, _msvcrt.LK_UNLCK, 1)
+    finally:
+        os.close(fd)
+
+
 def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | None = None, *, replace: bool = False, add: Iterable[str] = (),
                     added_node_refs: Iterable[Mapping[str, Any]] = (),
-                    before_publish: Callable[[dict[str, Any], Path], None] | None = None) -> dict[str, Any]:
+                    before_publish: Callable[[dict[str, Any], Path], None] | None = None,
+                    expected_selection: bytes | None | object = _ENTRY_SELECTION_UNSET) -> dict[str, Any]:
     """Import a complete bundle; explicitly replace an entry by swapping its manifest.
 
     The optional caller hook receives the loaded, unpublished entry and its
@@ -173,6 +246,23 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
     The entry directory and older bundle paths stay intact for readers that
     already loaded the old manifest. Retiring those bundles requires separate
     reader-aware cleanup; never remove them during publication.
+
+    expected_selection is the exact previously observed root entry.json bytes
+    (including id and selected bundle/revision path), or None for expected
+    absence of the entire destination. Omission captures this call's starting
+    selection, preserving sequential legacy calls. A stale selection raises
+    FileExistsError, without selecting this stage or altering the winner.
+    The token is only a comparison condition, never consent or grant authority;
+    it does not hash/revalidate the contents of the previously selected bundle.
+
+    All participating import_as_entry calls compare and swap under the same
+    short per-entry lock, after staging and the caller hook. Lock order for a
+    caller with outer locks is target -> operation journal -> entry selection.
+    No hook, target work or restart wait runs with the entry lock held. The
+    guarantee excludes external writers ignoring this lock (including lock
+    removal/replacement). Selection has atomic rename/replace visibility on
+    filesystems providing those operations; no file/directory fsync or
+    power-loss durability/recovery guarantee is added here.
     """
     from vibecomfy.custom_node_refs import apply_added_node_refs, resolve_added_node_refs
     from vibecomfy.porting.import_service import import_workflow_bytes
@@ -181,17 +271,25 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
 
     if not isinstance(entry_id, str) or not _ENTRY_ID.fullmatch(entry_id):
         raise ValueError("invalid entry id")
+    if expected_selection is not _ENTRY_SELECTION_UNSET and expected_selection is not None and not isinstance(expected_selection, bytes):
+        raise TypeError("expected_selection must be exact entry.json bytes or None for absence")
     root = Path(directory).expanduser() if directory is not None else entries_dir()
     destination = root / entry_id
-    replacing = destination.exists() or destination.is_symlink()
+    if not replace and (destination.exists() or destination.is_symlink()):
+        raise FileExistsError(f"entry already exists: {destination}")
+    selection = _entry_selection(destination)
+    if expected_selection is _ENTRY_SELECTION_UNSET:
+        expected_selection = selection
+    _check_entry_selection(destination, selection, expected_selection)
+    replacing = selection is not None
     retained_refs = []
     if replacing:
         if not replace:
             raise FileExistsError(f"entry already exists: {destination}")
-        entry_file = destination / "entry.json"
-        if destination.is_symlink() or not destination.is_dir() or entry_file.is_symlink() or not entry_file.is_file():
-            raise FileExistsError(f"not a replaceable entry: {destination}")
-        previous = load_entry(entry_file)
+        # Parse the same bytes as the comparison token, not a second selection
+        # that could have changed since that read.
+        previous = _validate(json.loads(selection.decode("utf-8"))).copy()
+        previous["bundle"] = str((destination / Path(previous["bundle"]).expanduser()).resolve())
         if previous["id"] != entry_id:
             raise ValueError(f"entry id does not match destination: {destination}")
         retained_refs = entry_added_node_refs(previous)
@@ -229,8 +327,8 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
         if before_publish is not None:
             before_publish(load_entry(staging), staging)
 
-        # This is the only commit point. The replacement manifest selects the
-        # complete immutable revision, including any revision-local sidecars.
+        # Prepare the selector before taking the lock. The only commit point
+        # selects the complete revision, including revision-local sidecars.
         if replacing:
             manifest["bundle"] = f"{staging.name}/bundle"
             # Every new v2 revision retains its local manifest as the sidecar
@@ -238,15 +336,19 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
             # the root or any earlier revision's approvals.
             publication = staging / ".publish-entry.json"
             publication.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-            os.replace(publication, destination / "entry.json")
-        else:
-            if destination.exists() or destination.is_symlink():
-                raise FileExistsError(f"entry already exists: {destination}")
-            os.rename(staging, destination)
-        published = True
+        with _entry_selection_lock(destination):
+            _check_entry_selection(destination, _entry_selection(destination), expected_selection)
+            if replacing:
+                os.replace(publication, destination / "entry.json")
+            else:
+                os.rename(staging, destination)
+            published = True
+            # Capture our own successful selection before another publisher
+            # can replace it; its immutable revision remains available later.
+            selected = load_entry(destination)
     finally:
         if staging_parent is not None:
             shutil.rmtree(staging_parent)
         elif not published:
             shutil.rmtree(staging)
-    return load_entry(destination)
+    return selected
