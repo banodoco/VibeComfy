@@ -751,3 +751,140 @@ def test_package_fragment_hashes_still_refuse_credentials_in_real_file(tmp_path,
     assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("suffix,algorithm,pip_value,identity", [
+    pytest.param("?context=metadata&sha256={A}&trace=quiet#sha256={B}", "sha256", "{A}", None,
+                 id="reported-query-fragment-conflict"),
+    pytest.param("#context=metadata#sha256={A}&sha256={B}", "sha256", "{A}", None,
+                 id="reported-nested-fragment-conflict"),
+    pytest.param("?context=metadata&sha256={B}&trace=quiet#sha256={A}", "sha256", "{B}", None,
+                 id="reversed-query-fragment-conflict"),
+    pytest.param("#context=metadata#sha256={B}&sha256={A}", "sha256", "{B}", None,
+                 id="reversed-nested-fragment-conflict"),
+    pytest.param("#sha256={A}&sha256={B}", "sha256", "{A}", None,
+                 id="ordinary-fragment-conflict"),
+    pytest.param("#sha256={A}&context=metadata#sha256={B}", "sha256", "{A}", None,
+                 id="later-nested-fragment-conflict"),
+    pytest.param("?context=metadata&sha256={A}&trace=quiet#sha256={A}", "sha256", "{A}", "A",
+                 id="equal-query-fragment-values"),
+    pytest.param("#context=metadata#sha256={A}&sha256={A}", "sha256", "{A}", "A",
+                 id="equal-nested-fragment-values"),
+    pytest.param("#sha256={A}&sha256={A}", "sha256", "{A}", "A",
+                 id="equal-ordinary-fragment-values"),
+    pytest.param("#sha256={A}", "sha256", "{A}", "A", id="single-fragment-value"),
+    pytest.param("?context=metadata&sha256={A}&trace=quiet", "sha256", "{A}", "A",
+                 id="single-pip-query-value"),
+    pytest.param("#context=metadata#sha256={A}", "sha256", "{A}", "A",
+                 id="single-nested-fragment-value"),
+    pytest.param("#subdirectory=src&sha256={A}&build=release", "sha256", "{A}", "A",
+                 id="unrelated-metadata-before-and-after"),
+    pytest.param("#generator_sha256={B}&sha256={A}", "sha256", "{A}", "A",
+                 id="unrelated-key-containing-algorithm"),
+    pytest.param("#sha256={A}&note=sha256={B}", "sha256", "{A}", "A",
+                 id="unrelated-value-containing-algorithm"),
+    pytest.param("?sha256={B}#sha256={A}", "sha256", "{A}", "A",
+                 id="question-mark-is-not-a-pip-hash-boundary"),
+    pytest.param("#%73ha256={B}&sha256={A}", "sha256", "{A}", "A",
+                 id="encoded-metadata-is-not-a-pip-hash-boundary"),
+    pytest.param("#sha256={A}#sha256={A}", "sha256", "{A}#sha256={A}", None,
+                 id="hash-character-inside-value-is-not-truncated"),
+    pytest.param("?context=metadata&sha256=invalid&trace=quiet#sha256={A}", "sha256", "invalid", None,
+                 id="malformed-earlier-value-cannot-be-replaced"),
+    pytest.param("#context=metadata#sha256=&sha256={A}", "sha256", "", None,
+                 id="empty-earlier-value-cannot-be-replaced"),
+    pytest.param("#sha512={C}&sha256={A}", "sha512", "{C}", None, id="mixed-algorithm-sha512-first"),
+    pytest.param("#sha256={A}&sha512={C}", "sha256", "{A}", None, id="mixed-algorithm-sha256-first"),
+    pytest.param("#context=metadata&trace=quiet", None, None, None, id="metadata-without-hash"),
+])
+@pytest.mark.parametrize("named", [True, False], ids=["named", "bare"])
+def test_package_link_hashes_use_same_pip_boundaries_for_all_source_values(tmp_path, monkeypatch,
+                                                                          suffix, algorithm, pip_value, identity, named):
+    import json
+    from pip._internal.models.link import Link
+    from pip._internal.network.session import PipSession
+    from pip._internal.req.constructors import install_req_from_line, install_req_from_parsed_requirement
+    from pip._internal.req.req_file import parse_requirements
+    from vibecomfy.node_approvals import approval_record, consent_token
+    from vibecomfy.requirements import plan, plan_digest
+    digests = {name: hashlib.sha256(("harmless fixture revision " + name).encode()).hexdigest()
+               for name in ("A", "B")}
+    digests["C"] = hashlib.sha512(b"harmless fixture revision A").hexdigest()
+    url = "https://example.test/sample-1.0-py3-none-any.whl" + suffix.format(**digests)
+    declaration = ("sample @ " if named else "") + url
+    source, ref, runner, content = _package_identity_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    value = None if pip_value is None else pip_value.format(**digests)
+    expected_link = {} if algorithm is None else {algorithm: [value]}
+    expected_install = expected_link if value else {}  # pip ignores an empty link.hash here.
+    assert Link(url).as_hashes()._allowed == expected_link
+    direct = install_req_from_line(declaration, user_supplied=True)
+    assert direct.link.url == url
+    assert direct.hashes(trust_internet=True)._allowed == expected_install
+    with PipSession() as session:
+        parsed, = parse_requirements(str(runner.source / "requirements.txt"), session=session)
+    assert parsed.requirement == declaration
+    from_file = install_req_from_parsed_requirement(parsed, user_supplied=True)
+    assert from_file.link.url == url
+    assert from_file.hashes(trust_internet=True)._allowed == expected_install
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    package, = node["packages"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    expected_digest = None if identity is None else digests[identity]
+    assert package == {"requirement": declaration, "origin": "requirements", "commit": None,
+                       "sha256": expected_digest, "immutable": identity is not None,
+                       "size_bytes": None, "observed": "unknown"}
+    assert ("package_resolution_unknown" in codes) is (identity is None)
+    assert "package_observation_unknown" in codes
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+    record, = node["source_tree"]["files"]
+    assert record["content"] == content
+    assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+    assert record["git_blob"] == subprocess.check_output(
+        ["git", "-C", str(runner.source), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+    assert node["source_tree"]["commit"] == ref["commit"]
+    assert node["source_tree"]["packages"] == [declaration]
+    assert result["inputs"]["added_node_refs"] == [ref]
+    approval = approval_record({"repo": ref["url"], "commit": ref["commit"],
+                                "requirements_txt": "requirements.txt", "pip_no_deps": []},
+                               placement_class="local")
+    assert node["approval"]["record"] == approval
+    assert node["approval"]["consent_code"] == consent_token(approval)
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert node["source_tree"]["install_py"]["run"] is False
+    assert node["action"]["install_py"] == "never"
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("suffix", [
+    "?context=metadata&sha256={A}&trace=quiet#sha256={B}",
+    "#context=metadata#sha256={A}&sha256={B}",
+], ids=["query-fragment", "nested-fragment"])
+@pytest.mark.parametrize("credential_first", [False, True], ids=["credential-after", "credential-before"])
+def test_package_link_hashes_preserve_credential_refusal_across_boundaries(tmp_path, suffix, credential_first):
+    import traceback
+    from vibecomfy.requirements import plan
+    digests = {name: hashlib.sha256(("harmless fixture revision " + name).encode()).hexdigest()
+               for name in ("A", "B")}
+    if credential_first:
+        suffix = suffix.replace("context=metadata", "context=metadata&access_token=EXAMPLE_SECRET")
+    else:
+        suffix += "&access_token=EXAMPLE_SECRET"
+    declaration = "sample @ https://example.test/sample-1.0-py3-none-any.whl" + suffix.format(**digests)
+    source, ref, runner, _ = _package_identity_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert caught.value.args == ("requirements plan data must not contain inline credentials",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before

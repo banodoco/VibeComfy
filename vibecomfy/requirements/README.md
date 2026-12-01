@@ -104,7 +104,7 @@ the URL at the beginning of the requirement. The credential scan still covers
 the complete original line, including all option values; the plan retains that
 line unchanged. No option is applied or marker evaluated during preview.
 One internal parsed declaration now supplies both source validation and package
-identity. Only its actual Git source revision, actual artifact fragment and own
+identity. Only its actual Git source revision, source-link hash fields and own
 `--hash` options can identify that package. Pins in markers, build settings or
 nested metadata URLs do not transfer to it. Git sources need their own complete
 commit; an artifact hash cannot pin a floating Git revision. Hash options are
@@ -120,6 +120,11 @@ declaration and source evidence remain available; a single SHA-256 with unrelate
 fragment metadata remains supported. The check respects pip's literal `#`/`&`
 hash boundaries on the actual source link, including within metadata or a query;
 an algorithm name in an unrelated key or value is not itself a hash constraint.
+The same boundary rule collects represented SHA-256 values across query,
+fragment and nested-fragment spellings. Distinct values keep null identity and
+the resolution gap; equal repeated values can retain their single identity.
+Captured hash values end at `&`, not at a nested `#`; malformed or empty earlier
+values stay unresolved instead of being replaced by a later valid digest.
 This adds no public schema or package-resolution/install behavior.
 An invalid supplied recipe refuses before source inspection, including on the
 unadmitted-Python path. Invalid ports in inspected dependency evidence retain
@@ -365,6 +370,12 @@ credential refusal. It compares with the installed pip `Link.as_hashes()` and
 anything. These oracle checks require pip, supplied by the pinned Dev setup
 below; pip is not imported by the production producer. Record its actual version
 with the proof rather than attributing the result to another pip environment.
+
+The additional `-k package_link_hashes` source tests reproduce conflicting
+SHA-256 values at those same boundaries, with named/bare, equal/single-value,
+mixed-algorithm, metadata and credential controls. They also feed the real
+pinned requirements file through pip's offline reader and install-requirement
+constructor, preserving exact source/consent/digest assertions.
 
 Run from the complete checkout with the pinned Dev runner:
 
