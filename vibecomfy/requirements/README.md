@@ -125,6 +125,15 @@ fragment and nested-fragment spellings. Distinct values keep null identity and
 the resolution gap; equal repeated values can retain their single identity.
 Captured hash values end at `&`, not at a nested `#`; malformed or empty earlier
 values stay unresolved instead of being replaced by a later valid digest.
+Only link hashes retained by the supported consumer can supply identity. Pip
+rebuilds a bare `file:` URL containing literal `../` from its normalized path,
+discarding its query and fragment (even when that trigger occurs in metadata).
+Those discarded hashes cannot supply identity or override independently
+effective `--hash` options. Without such an option the scalar stays null and
+the resolution gap remains. Named file references, bare file links without
+the trigger, and HTTPS references retain their link constraints. This producer
+keeps the original declaration and source evidence, without normalizing the
+public URL, opening the artifact or changing credential scans.
 This adds no public schema or package-resolution/install behavior.
 An invalid supplied recipe refuses before source inspection, including on the
 unadmitted-Python path. Invalid ports in inspected dependency evidence retain
@@ -376,6 +385,14 @@ SHA-256 values at those same boundaries, with named/bare, equal/single-value,
 mixed-algorithm, metadata and credential controls. They also feed the real
 pinned requirements file through pip's offline reader and install-requirement
 constructor, preserving exact source/consent/digest assertions.
+
+The source-test selector `-k package_consumer_normalization` reproduces the
+bare local-wheel parent-segment witness with harmless fixture bytes and the
+existing P56 requirements guard. Actual pip direct and requirements-file
+install-requirement construction demonstrate which query/fragment hashes are
+discarded. Named file, no-parent, HTTPS, metadata/encoded-parent, explicit hash
+option, conflicting/unrepresented hash and credential controls preserve the
+same byte/source/digest/consent assertions. No artifact is installed or fetched.
 
 Run from the complete checkout with the pinned Dev runner:
 

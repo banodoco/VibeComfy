@@ -124,6 +124,7 @@ def parse_package_declaration(value: str) -> _PackageDeclaration:
     # Inspect every original and decoded option before syntax/port errors can
     # downgrade a credential refusal into an unavailable-source gap.
     hashes, supported = _package_options(options)
+    bare_source = False
     try:
         parsed = Requirement(requirement)
     except InvalidRequirement:
@@ -131,6 +132,7 @@ def parse_package_declaration(value: str) -> _PackageDeclaration:
             raise ValueError("unsupported package declaration") from None
         try:
             parsed = Requirement("vibecomfy-direct-source @ " + requirement.strip())
+            bare_source = True
         except InvalidRequirement:
             raise ValueError("unsupported package declaration") from None
     source = None
@@ -140,11 +142,18 @@ def parse_package_declaration(value: str) -> _PackageDeclaration:
         reject_url_credentials(parsed.url)
         source = urlsplit(parsed.url)
         supported = supported and source.scheme in {"http", "https", "file", "git+https"}
+        link_hashes = _LINK_HASH.findall(parsed.url)
+        if bare_source and source.scheme == "file" and "../" in parsed.url:
+            # pip rebuilds this bare file link from its normalized path,
+            # dropping query/fragment hashes. Its literal trigger can occur
+            # anywhere in the URL. Keep original evidence and independently
+            # effective hash options; do not normalize or read the file here.
+            link_hashes = []
         # Use pip's start and value boundaries for every source-link hash.
         # A '#' inside a captured value does not terminate it: a malformed
         # earlier hash cannot be replaced by a later digest. Collect all valid
         # SHA-256 values so conflicting claims leave the scalar unresolved.
-        for algorithm, digest in _LINK_HASH.findall(parsed.url):
+        for algorithm, digest in link_hashes:
             if algorithm == "sha256" and _SHA256.fullmatch(digest):
                 hashes += (digest,)
             else:

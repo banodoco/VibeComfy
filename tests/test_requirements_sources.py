@@ -888,3 +888,142 @@ def test_package_link_hashes_preserve_credential_refusal_across_boundaries(tmp_p
     assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("form,link_value,option_values,retained,identity", [
+    pytest.param("bare-parent", "A", (), False, None, id="reported-bare-parent"),
+    pytest.param("named-parent", "A", (), True, "A", id="named-file-control"),
+    pytest.param("bare-no-parent", "A", (), True, "A", id="no-parent-control"),
+    pytest.param("https-parent", "A", (), True, "A", id="https-control"),
+    pytest.param("bare-parent", None, ("A",), False, "A", id="explicit-option-only"),
+    pytest.param("bare-parent", "A", ("A",), False, "A", id="explicit-equal-option"),
+    pytest.param("bare-parent", "B", ("A",), False, "A", id="explicit-distinct-option"),
+    pytest.param("bare-parent", "A", ("A", "B"), False, None, id="multiple-effective-options"),
+    pytest.param("bare-parent", "B", ("A", "A"), False, "A", id="repeated-effective-option"),
+    pytest.param("named-parent", "B", ("A",), True, None, id="named-retained-conflict"),
+    pytest.param("bare-no-parent", "B", ("A",), True, None, id="no-parent-retained-conflict"),
+    pytest.param("https-parent", "B", ("A",), True, None, id="https-retained-conflict"),
+    pytest.param("bare-metadata-parent", "A", (), False, None, id="normalization-trigger-in-metadata"),
+    pytest.param("named-metadata-parent", "A", (), True, "A", id="named-metadata-control"),
+    pytest.param("bare-encoded-parent", "A", (), True, "A", id="encoded-parent-is-not-trigger"),
+    pytest.param("bare-parent", "C", ("A",), False, "A", id="discarded-other-algorithm-with-option"),
+    pytest.param("named-parent", "C", ("A",), True, None, id="retained-other-algorithm-with-option"),
+    pytest.param("bare-parent", "invalid", ("A",), False, "A", id="discarded-malformed-hash-with-option"),
+    pytest.param("named-parent", "invalid", ("A",), True, None, id="retained-malformed-hash-with-option"),
+])
+@pytest.mark.parametrize("boundary", ["query", "fragment"])
+def test_package_consumer_normalization_retains_only_effective_hashes_in_real_file(
+        tmp_path, monkeypatch, form, link_value, option_values, retained, identity, boundary):
+    import json
+    from pip._internal.models.link import Link
+    from pip._internal.network.session import PipSession
+    from pip._internal.req.constructors import install_req_from_line, install_req_from_parsed_requirement
+    from pip._internal.req.req_file import parse_requirements
+    from vibecomfy.node_approvals import approval_record, consent_token
+    from vibecomfy.node_packs._install import _requirements_tree_error
+    from vibecomfy.requirements import plan, plan_digest
+    payload = b"WS2 harmless local-wheel normalization witness\n"
+    wheel = tmp_path / "sample-1.0-py3-none-any.whl"
+    wheel.write_bytes(payload)
+    (tmp_path / "stage").mkdir()
+    digests = {"A": hashlib.sha256(payload).hexdigest(),
+               "B": hashlib.sha256(payload + b"other bytes\n").hexdigest(),
+               "C": hashlib.sha512(payload).hexdigest(), "invalid": "invalid"}
+    url = (tmp_path / "stage" / ".." / wheel.name).as_uri()
+    if form in {"bare-no-parent", "bare-metadata-parent", "named-metadata-parent"}:
+        url = wheel.as_uri()
+    elif form == "https-parent":
+        url = "https://example.test/fixture/stage/../" + wheel.name
+    elif form == "bare-encoded-parent":
+        url = url.replace("/stage/../", "/stage/%2E%2E/")
+    algorithm = "sha512" if link_value == "C" else "sha256"
+    fields = []
+    if boundary == "query" or link_value is None or "metadata-parent" in form:
+        fields.append("context=" + ("../metadata" if "metadata-parent" in form else "metadata"))
+    if link_value is not None:
+        fields.append(algorithm + "=" + digests[link_value])
+    if boundary == "query" or link_value is None or "metadata-parent" in form:
+        fields.append("trace=quiet")
+    url += ("?" if boundary == "query" else "#") + "&".join(fields)
+    requirement = ("sample @ " if form.startswith("named-") else "") + url
+    declaration = requirement + "".join(" --hash=sha256:" + digests[value] for value in option_values)
+    source, ref, runner, content = _package_identity_world(tmp_path, declaration)
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("package source must not be contacted"))
+    before = _snapshot(tmp_path)
+    requirements_file = runner.source / "requirements.txt"
+    assert _requirements_tree_error(requirements_file, runner.source) is None
+    expected_raw = {} if link_value is None else {algorithm: [digests[link_value]]}
+    assert Link(url).as_hashes()._allowed == expected_raw
+    expected_options = {"sha256": [digests[value] for value in option_values]} if option_values else {}
+    expected_effective = {key: list(values) for key, values in expected_options.items()}
+    if retained and link_value is not None:
+        expected_effective.setdefault(algorithm, []).append(digests[link_value])
+    expected_effective = {key: sorted(values) for key, values in expected_effective.items()}
+    with PipSession() as session:
+        parsed, = parse_requirements(str(requirements_file), session=session)
+    assert parsed.requirement == requirement
+    assert parsed.options.get("hashes", {}) == expected_options
+    direct = install_req_from_line(requirement, user_supplied=True,
+                                   hash_options={key: list(values) for key, values in expected_options.items()})
+    from_file = install_req_from_parsed_requirement(parsed, user_supplied=True)
+    for installed_requirement in (direct, from_file):
+        assert installed_requirement.link.url == (url if retained else wheel.as_uri())
+        assert installed_requirement.hashes(trust_internet=True)._allowed == expected_effective
+    result = plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+                  source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    node, = [item for item in result["requirements"] if item["kind"] == "node"]
+    package, = node["packages"]
+    codes = {gap["code"] for gap in result["gaps"]}
+    assert package == {"requirement": declaration, "origin": "requirements", "commit": None,
+                       "sha256": None if identity is None else digests[identity],
+                       "immutable": identity is not None, "size_bytes": None, "observed": "unknown"}
+    assert ("package_resolution_unknown" in codes) is (identity is None)
+    assert "package_observation_unknown" in codes
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete"} & codes
+    record, = node["source_tree"]["files"]
+    assert record["content"] == content
+    assert record["sha256"] == hashlib.sha256(content.encode()).hexdigest()
+    assert record["git_blob"] == subprocess.check_output(
+        ["git", "-C", str(runner.source), "rev-parse", "HEAD:requirements.txt"], text=True).strip()
+    assert node["source_tree"]["commit"] == ref["commit"]
+    assert node["source_tree"]["packages"] == [declaration]
+    assert result["inputs"]["added_node_refs"] == [ref]
+    approval = approval_record({"repo": ref["url"], "commit": ref["commit"],
+                                "requirements_txt": "requirements.txt", "pip_no_deps": []},
+                               placement_class="local")
+    assert node["approval"]["record"] == approval
+    assert node["approval"]["consent_code"] == consent_token(approval)
+    assert node["approval"]["runtime_grant"] == "not_observed"
+    assert node["source_tree"]["install_py"]["run"] is False
+    assert node["action"]["install_py"] == "never"
+    assert plan_digest(json.loads(json.dumps(result))) == result["digest"]
+    assert wheel.read_bytes() == payload
+    assert hashlib.sha256(wheel.read_bytes()).hexdigest() == digests["A"]
+    assert any("fetch" in argv for argv in runner.calls)
+    assert all(call[0] == "git" and "checkout" not in call for call in runner.calls)
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("boundary", ["query", "fragment"])
+@pytest.mark.parametrize("credential_first", [False, True], ids=["credential-after", "credential-before"])
+def test_package_consumer_normalization_never_hides_credentials(tmp_path, boundary, credential_first):
+    import traceback
+    from vibecomfy.requirements import plan
+    digest = hashlib.sha256(b"harmless fixture bytes").hexdigest()
+    url = (tmp_path / "stage" / ".." / "sample-1.0-py3-none-any.whl").as_uri()
+    fields = ["context=metadata", "sha256=" + digest]
+    credential = "access_token=EXAMPLE_SECRET"
+    fields.insert(1 if credential_first else len(fields), credential)
+    declaration = url + ("?" if boundary == "query" else "#") + "&".join(fields)
+    declaration += " --hash=sha256:" + digest
+    source, ref, runner, _ = _package_identity_world(tmp_path, declaration)
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        plan(source, target={"placement_class": "local"}, added_node_refs=[ref],
+             source_inspector=lambda repo, pin, **options: inspect_source(repo, pin, runner=runner, **options))
+    assert caught.value.args == ("requirements plan data must not contain inline credentials",)
+    assert caught.value.__cause__ is caught.value.__context__ is None
+    assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
+    assert not runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
