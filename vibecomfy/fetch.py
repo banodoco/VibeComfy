@@ -11,12 +11,13 @@ from __future__ import annotations
 import json
 import hashlib
 import os
+import re
 import stat
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -407,6 +408,196 @@ def read_resolution_receipt(
     return dict(receipt)
 
 
+@dataclass(frozen=True)
+class FirstUseBounds:
+    """Caller-owned constraints, NOT a grant or an authenticity assertion.
+
+    authorize must recheck the selected plan, current consent, exact source,
+    destination, byte ceiling and actual loader policy. It may raise to
+    cancel/refuse. Receipt helpers cannot decide any of those permissions.
+    """
+
+    max_bytes: int
+    authorize: Callable[[Mapping[str, Any], Path, int], bool]
+
+
+def _check_first_use(entry: Mapping[str, Any], path: Path, bounds: FirstUseBounds) -> None:
+    if entry.get("sha256") not in (None, "") or entry.get("gated") is True:
+        raise ValueError("first-use receipts require an ungated unknown-hash model")
+    if type(bounds.max_bytes) is not int or bounds.max_bytes <= 0:
+        raise ValueError("first-use model requires a positive byte ceiling")
+    size = entry.get("size_bytes")
+    if size is not None and (type(size) is not int or not 0 < size <= bounds.max_bytes):
+        raise ValueError("declared model size is outside the first-use byte ceiling")
+    url = entry.get("url")
+    parsed = urlsplit(url) if isinstance(url, str) else None
+    if (parsed is None or parsed.scheme not in {"http", "https"} or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None or parsed.fragment):
+        raise ValueError("first-use model requires an explicit HTTP(S) source without credentials or fragment")
+    if bounds.authorize(entry, path, bounds.max_bytes) is not True:
+        raise PermissionError("bounded first-use model authorization refused")
+
+
+def _check_observed_bytes(path: Path, sha: str, size: int) -> None:
+    """Independently verify a staged or witnessed body without rewriting its receipt."""
+    before = _model_stat_fingerprint(path)
+    if before["size"] != size:
+        raise RuntimeError("observed model size mismatch")
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != sha or _model_stat_fingerprint(path) != before:
+        raise RuntimeError("observed model bytes changed during verification")
+
+
+def _check_observed_size(entry: Mapping[str, Any], size: int, bounds: FirstUseBounds) -> None:
+    if type(size) is not int or not 0 < size <= bounds.max_bytes:
+        raise RuntimeError("observed model size exceeds the first-use byte ceiling or is empty")
+    if entry.get("size_bytes") is not None and entry["size_bytes"] != size:
+        raise RuntimeError("observed model size differs from the declared size")
+
+
+def _observed_pin(
+    entry: Mapping[str, Any], bounds: FirstUseBounds, *, root: Path | AssetRoots | None,
+) -> tuple[str, int]:
+    path = local_path(entry, root=root)
+    _check_first_use(entry, path, bounds)
+    receipt = read_resolution_receipt(entry, root=root)
+    if receipt is None:
+        raise RuntimeError("no matching source receipt for the observed model")
+    sha, size = receipt.get("observed_sha256"), receipt.get("size_bytes")
+    if not isinstance(sha, str) or re.fullmatch(r"[0-9a-f]{64}", sha) is None:
+        raise RuntimeError("invalid observed model SHA-256")
+    _check_observed_size(entry, size, bounds)
+    _check_observed_bytes(path, sha, size)
+    _check_first_use(entry, path, bounds)
+    return sha, size
+
+
+_BUNDLE_MODEL_RECEIPT = "observed-models.json"
+
+
+def _model_declaration_sha256(entry: Mapping[str, Any]) -> str:
+    from vibecomfy.model_assets import canonical_model_requirement
+
+    # Omitted optional fields and explicit null have the same canonical meaning.
+    # Everything else, including source, revision and placement, remains bound.
+    body = json.dumps(canonical_model_requirement(entry), sort_keys=True,
+                      separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def write_bundle_model_receipts(
+    bundle: Path,
+    approved: Iterable[tuple[Mapping[str, Any], FirstUseBounds]],
+    *,
+    root: Path | AssetRoots | None = None,
+) -> None:
+    """Write observed fingerprints into a NEW, unpublished bundle revision.
+
+    The caller owns entry publication (import_as_entry's before_publish hook)
+    and must recheck authorization/cancellation at its final commit point.
+    This is not a cache writer: receipt publication errors must abort the
+    revision. A fingerprint never authorizes a download or a loader.
+    """
+    bundle = Path(bundle)
+    if bundle.is_symlink() or not bundle.is_dir():
+        raise ValueError("observed model receipt requires a staged bundle directory")
+    path = bundle / _BUNDLE_MODEL_RECEIPT
+    if path.exists() or path.is_symlink():
+        raise FileExistsError("observed model receipt already exists in this revision")
+    records: dict[str, dict[str, Any]] = {}
+    checks = []
+    for entry, bounds in approved:
+        declaration = _model_declaration_sha256(entry)
+        if declaration in records:
+            raise ValueError("duplicate observed model declaration")
+        sha, size = _observed_pin(entry, bounds, root=root)
+        records[declaration] = {
+            "declaration_sha256": declaration, "observed_sha256": sha, "size_bytes": size,
+        }
+        checks.append((entry, bounds))
+    if not records:
+        raise ValueError("observed model receipt requires at least one approved declaration")
+    payload = {
+        "schema_version": 1,
+        "kind": "observed_model_fingerprints",
+        "models": [records[key] for key in sorted(records)],
+    }
+    fd, temporary = tempfile.mkstemp(prefix=".observed-models-", dir=bundle)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, sort_keys=True, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        for entry, bounds in checks:
+            # Do not publish a stale witness if bytes or authority changed
+            # while preparing the revision.
+            sha, size = _observed_pin(entry, bounds, root=root)
+            if records[_model_declaration_sha256(entry)] != {
+                "declaration_sha256": _model_declaration_sha256(entry),
+                "observed_sha256": sha, "size_bytes": size,
+            }:
+                raise RuntimeError("observed model changed before receipt publication")
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def read_bundle_model_receipts(
+    bundle: Path, entries: Iterable[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Project saved hash/size onto exact declarations for the next plan.
+
+    The selected bundle is supplied by the entry reader. Missing receipts
+    supply no pins; malformed or unmatched receipts refuse rather than
+    silently re-fingerprint another source. Keep all other declaration fields
+    and the caller's existing download/loader/target policy intact.
+    """
+    result = [dict(entry) for entry in entries]
+    path = Path(bundle) / _BUNDLE_MODEL_RECEIPT
+    if path.is_symlink():
+        raise ValueError("observed model receipt must not be a symlink")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return result
+    if (not isinstance(payload, dict) or set(payload) != {"schema_version", "kind", "models"}
+            or type(payload["schema_version"]) is not int or payload["schema_version"] != 1
+            or payload["kind"] != "observed_model_fingerprints"
+            or not isinstance(payload["models"], list) or not payload["models"]):
+        raise ValueError("invalid bundle observed model receipt")
+    records = {}
+    for record in payload["models"]:
+        if (not isinstance(record, dict)
+                or set(record) != {"declaration_sha256", "observed_sha256", "size_bytes"}
+                or any(not isinstance(record[key], str) or re.fullmatch(r"[0-9a-f]{64}", record[key]) is None
+                       for key in ("declaration_sha256", "observed_sha256"))
+                or type(record["size_bytes"]) is not int or record["size_bytes"] <= 0
+                or record["declaration_sha256"] in records):
+            raise ValueError("invalid or duplicate bundle observed model fingerprint")
+        records[record["declaration_sha256"]] = record
+    matched = set()
+    for entry in result:
+        declaration = _model_declaration_sha256(entry)
+        record = records.get(declaration)
+        if record is None:
+            continue
+        if entry.get("sha256") not in (None, "") or entry.get("gated") is True:
+            raise ValueError("observed fingerprint cannot override a pinned or gated model")
+        if entry.get("size_bytes") is not None and entry["size_bytes"] != record["size_bytes"]:
+            raise ValueError("observed fingerprint conflicts with declared size")
+        entry["sha256"] = record["observed_sha256"]
+        entry["size_bytes"] = record["size_bytes"]
+        matched.add(declaration)
+    if matched != set(records):
+        raise ValueError("observed model receipt does not match the selected declarations")
+    return result
+
+
 def _model_stat_fingerprint(path: Path) -> dict[str, int]:
     stat = path.stat()
     return {
@@ -529,8 +720,13 @@ def download(
     client: Any = None,
     root: Path | AssetRoots | None = None,
     quiet: bool = False,
+    first_use: FirstUseBounds | None = None,
 ) -> Path:
     authorized_root, path, destination_field = _destination_for_entry(entry, root=root)
+    if first_use is not None:
+        if force:
+            raise ValueError("bounded first-use cannot force-replace a model")
+        _check_first_use(entry, path, first_use)
     name = str(entry["name"])
     requested_url = _strip_download_true(str(entry.get("url", "")))
     requested_revision = entry.get("hf_revision") or entry.get("revision")
@@ -548,6 +744,9 @@ def download(
             fetch_url=fetch_url,
             fingerprint=fingerprint,
         ):
+            if first_use is not None:
+                _observed_pin(entry, first_use, root=root)
+                return path
             prior_source = None
             try:
                 prior_source = json.loads(receipt_path.read_text(encoding="utf-8"))
@@ -571,6 +770,8 @@ def download(
             if not quiet:
                 print(f"skipped {name}" + (" (cached sha256)" if cached else " (cached URL resolution)"))
             return path
+        if first_use is not None:
+            raise RuntimeError("existing model has no matching source receipt; refusing first-use replacement")
         # A URL-only asset has no safe local identity until either its source
         # receipt matches or its authored checksum has been verified below.
         # Never turn arbitrary pre-existing bytes into a URL receipt: they may
@@ -636,12 +837,20 @@ def download(
             with handle:
                 for chunk in response.iter_bytes():
                     if chunk:
+                        if first_use is not None and size_bytes + len(chunk) > first_use.max_bytes:
+                            raise RuntimeError("download exceeds the first-use byte ceiling")
                         handle.write(chunk)
                         digest.update(chunk)
                         size_bytes += len(chunk)
         _assert_destination_stable(authorized_root, path, field=destination_field)
         if tmp is None or tmp_identity is None or _temp_identity(tmp) != tmp_identity:
             raise RuntimeError("download temporary file changed before final replace")
+        if first_use is not None:
+            _check_observed_size(entry, size_bytes, first_use)
+            _check_observed_bytes(tmp, digest.hexdigest(), size_bytes)
+            _check_first_use(entry, path, first_use)
+            if _temp_identity(tmp) != tmp_identity:
+                raise RuntimeError("download temporary file changed before final replace")
         _assert_destination_stable(authorized_root, path, field=destination_field)
         os.replace(tmp, path)
         _assert_destination_stable(authorized_root, path, field=destination_field)
@@ -768,11 +977,14 @@ from vibecomfy.model_assets import _strip_download_true as _strip_download_true 
 
 
 __all__ = [
+    "FirstUseBounds",
     "download",
     "download_many",
     "is_present",
     "local_path",
     "models_root",
+    "read_bundle_model_receipts",
     "read_resolution_receipt",
     "verify",
+    "write_bundle_model_receipts",
 ]
