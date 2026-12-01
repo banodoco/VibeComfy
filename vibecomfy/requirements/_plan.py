@@ -235,7 +235,7 @@ def _validate_recipe_packages(recipe):
     if isinstance(recipe, Mapping) and isinstance(recipe.get("pip_no_deps"), (list, tuple)):
         for value in recipe["pip_no_deps"]:
             if isinstance(value, str):
-                parse_package_declaration(value)
+                parse_package_declaration(value, individual_argument=True)
 
 
 def _source_evidence(reader, repo, commit, *, ref):
@@ -377,7 +377,9 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
 def _package(value, origin):
     # A declaration stays a declaration. A floating version/range or index
     # version alone does not identify immutable downloadable package bytes.
-    declaration = parse_package_declaration(value)
+    declaration = parse_package_declaration(
+        value, individual_argument=origin in {"pip_no_deps", "reviewed_pip_packages"},
+    )
     commit, digest = declaration.immutable_identity()
     return {"requirement": declaration.original, "origin": origin, "immutable": bool(commit or digest),
             "commit": commit, "sha256": digest,
