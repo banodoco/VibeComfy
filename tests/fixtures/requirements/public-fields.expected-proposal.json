@@ -1,0 +1,76 @@
+{
+  "actions": [],
+  "bytes": {
+    "additional_disk": 0,
+    "capacity": null,
+    "download": 0,
+    "known_download": 0,
+    "unknown": []
+  },
+  "digest": "c297b3a405d08a23c6bce31df942d2790654dd1524fe2e510e72b36dbc1ab2d6",
+  "gaps": [
+    {
+      "code": "target_python_unknown",
+      "requirement": null,
+      "state": "unknown",
+      "who": "human"
+    },
+    {
+      "code": "target_root_unknown",
+      "requirement": null,
+      "state": "unknown",
+      "who": "human"
+    }
+  ],
+  "inputs": {
+    "add": [],
+    "add_models": [],
+    "added_node_refs": [],
+    "approvals": []
+  },
+  "requirements": [],
+  "schema": "vibecomfy.requirements-plan.v1",
+  "target": {
+    "placement_class": "local"
+  },
+  "target_observed": {
+    "python": {
+      "state": "unknown"
+    },
+    "root": {
+      "state": "unknown"
+    }
+  },
+  "workflow": {
+    "kind": "file",
+    "members": [
+      {
+        "name": "workflow.json",
+        "sha256": "9a17f43184db7710f4414a5e6520a8510ff83839fe3a27408318a77d4cb75261",
+        "size_bytes": 399
+      }
+    ],
+    "semantic": {
+      "node_count": 1,
+      "nodes": [
+        {
+          "index": 0,
+          "public_inputs": [
+            {
+              "kind": "nonnegative_integer",
+              "name": "max_tokens",
+              "value": 12
+            },
+            {
+              "kind": "nonnegative_integer",
+              "name": "token_count",
+              "value": 4
+            }
+          ]
+        }
+      ],
+      "schema": "vibecomfy.public-workflow-counts.proposal.v1",
+      "source_semantic_sha256": "1c57ca80c761b83b10a19780fbf5f21f1c6c5e1288e4a804b2a824321374d80f"
+    }
+  }
+}

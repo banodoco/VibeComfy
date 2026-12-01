@@ -1,0 +1,15 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "tokenizer": "public/tokenizer",
+      "max_tokens": 12,
+      "token_count": 4,
+      "signature": "model(inputs)",
+      "credential_ref": "provider/account-1",
+      "credential_scope": "model-read",
+      "note": "UNCLASSIFIED_OPAQUE_VALUE",
+      "docs": "https://example.test/docs?download=true#weights"
+    }
+  }
+}
