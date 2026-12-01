@@ -148,11 +148,13 @@ def read_public_json(payload):
 
 
 def public_semantic(semantic):
+    from vibecomfy.ingest.normalize import door_nodes
+
     from ._plan import _json
 
     reject_public_credentials(semantic)
     nodes = [{"index": index, "public_inputs": _count_rows(node.get("inputs", {}))}
-             for index, node in enumerate(semantic["nodes"])]
+             for index, node in enumerate(door_nodes(semantic))]
     return {"schema": _SEMANTIC_SCHEMA,
             "source_semantic_sha256": hashlib.sha256(_SEMANTIC_DOMAIN + _json(semantic).encode("ascii")).hexdigest(),
             "node_count": len(nodes), "nodes": nodes}
