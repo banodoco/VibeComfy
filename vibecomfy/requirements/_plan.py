@@ -71,6 +71,28 @@ def plan(
     workflow=None,
     source_inspector: Callable[[str, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Produce the full canonical plan; use public_plan for public transport.
+
+    The full semantic binding and existing FILE/ENTRY/admitted-workflow
+    behavior are preserved. Neither producer grants authority or applies work.
+    """
+    return _produce_plan(source, target=target, add=add, add_models=add_models,
+                         added_node_refs=added_node_refs, approvals=approvals,
+                         workflow=workflow, source_inspector=source_inspector)
+
+
+def _produce_plan(
+    source,
+    *,
+    target,
+    add: Sequence[str] = (),
+    add_models: Sequence[str | Mapping[str, Any]] = (),
+    added_node_refs: Sequence[Mapping[str, Any]] = (),
+    approvals: Sequence[Mapping[str, Any]] = (),
+    workflow=None,
+    source_inspector: Callable[[str, str], Mapping[str, Any]] | None = None,
+    public_view: bool = False,
+) -> dict[str, Any]:
     """Describe FILE/ENTRY requirements without target or entry mutation.
 
     ``target`` is the already-selected target. It carries ``root``, ``python``,
@@ -98,6 +120,11 @@ def plan(
     reject_inline_credentials({"source": source, "workflow": workflow, "target": target,
                                "add": add, "add_models": add_models,
                                "added_node_refs": added_node_refs, "approvals": approvals})
+    if public_view:
+        from ._public import reject_public_credentials
+        reject_public_credentials({"source": source, "workflow": workflow, "target": target,
+                                   "add": add, "add_models": add_models,
+                                   "added_node_refs": added_node_refs, "approvals": approvals})
     for ref in added_node_refs:
         _validate_recipe_packages(ref)
     selected = normalize_target(target)
@@ -105,7 +132,7 @@ def plan(
     requirements: list[dict[str, Any]] = []
     read_source = source_inspector or inspect_source
     try:
-        built, binding = read_workflow(source, workflow=workflow)
+        built, binding = read_workflow(source, workflow=workflow, public_view=public_view)
     except WorkflowNotAdmitted as exc:
         result = {"schema": _SCHEMA, "workflow": exc.binding, "target": selected,
                   "target_observed": _observe_target(selected, gaps),
