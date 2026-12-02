@@ -1,0 +1,74 @@
+name: Plan 90 WS-4 producer proof
+on:
+  push:
+    branches: ['proof/90-ws4-producer-20261202']
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.repository == 'banodoco/VibeComfy' && github.ref == 'refs/heads/proof/90-ws4-producer-20261202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: banodoco/VibeComfy
+          ref: ab250dfa9adaa45a446a9a9b57196b5b8326cede
+          path: vc
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: banodoco/astrid-dev
+          ref: 3db4dc3dedd6d2306e78c8356573b4928b5402b2
+          path: dev
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v5
+      - name: Prove the exact WS-4 producer join
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/receipts"
+          mkdir -p "$receipts"
+          exec > >(tee "$receipts/proof.log") 2>&1
+          base=3f04e4b1c081876592d76ea3d14da0b2e49afe73
+          head=ab250dfa9adaa45a446a9a9b57196b5b8326cede
+          ws4=b04880696e771d9b790c05282ce96a087e2fa65e
+          guard() {
+            test "$(gh api repos/banodoco/VibeComfy/git/ref/heads/task/90/ws4-reconcile --jq .object.sha)" = "$ws4"
+            test "$(gh api repos/banodoco/VibeComfy/git/ref/heads/release/16/plan-90 --jq .object.sha)" = "eb08a3fa6be26530c7bf68888d6411daf6f3844f"
+          }
+          guard
+          test "$(git -C dev rev-parse HEAD)" = 3db4dc3dedd6d2306e78c8356573b4928b5402b2
+          test "$(git -C vc rev-parse HEAD)" = "$head"
+          test "$(git -C vc rev-parse HEAD^{tree})" = ea8a0080ea850788e12cdadfb4014d27ff673ed5
+          for source in "$base" "$ws4"; do git -C vc merge-base --is-ancestor "$source" "$head"; done
+          git -C vc worktree add --detach "$GITHUB_WORKSPACE/vc-base" "$base"
+          for version in base head; do
+            path=vc; test "$version" = head || path=vc-base
+            cd "$GITHUB_WORKSPACE/$path"
+            test -z "$(git status --porcelain --untracked-files=all)"
+            echo "VERSION=$version HEAD=$(git rev-parse HEAD) TREE=$(git rev-parse HEAD^{tree})"
+            bash "$GITHUB_WORKSPACE/dev/env/vc-setup.sh"
+            selectors=(tests/test_pack_resolver_le4.py tests/test_pack_resolver.py tests/test_model_reference_reconciliation.py tests/test_fetch.py)
+            if [ "$version" = head ]; then selectors+=(tests/test_ws4_reconciliation.py); fi
+            set +e
+            PYTEST_ADDOPTS=-rA bash "$GITHUB_WORKSPACE/dev/env/vc-pytest.sh" -q "${selectors[@]}" --junitxml="$receipts/$version.xml"
+            rc=$?
+            set -e
+            echo "$rc" > "$receipts/$version.exit"
+            echo "VERSION=$version EXIT=$rc"
+          done
+          guard
+          test "$(cat "$receipts/base.exit")" = 0 && test "$(cat "$receipts/head.exit")" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan90-ws4-producer-receipts
+          path: ${{ runner.temp }}/receipts/
+          if-no-files-found: warn
