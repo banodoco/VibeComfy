@@ -1,0 +1,50 @@
+name: Release 16 VibeComfy candidate controls
+on:
+  push:
+    branches: [proof/r16/vibecomfy-candidate-three-controls]
+permissions:
+  contents: read
+jobs:
+  candidate-controls:
+    if: github.repository == 'banodoco/VibeComfy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 231
+            sha: 09beab3e3d064771c38f44d053eeba1762dd206e
+          - pr: 232
+            sha: caee74ff79f6a917fc78d77c777c9e49f5827015
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: Check exact candidate and install broad-CI dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ${{ matrix.sha }}
+          uv venv --seed --python 3.14.4
+          make PYTHON=.venv/bin/python install-ci
+      - name: Run three candidate controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r16-candidate"
+          selectors=(tests/test_ir_laws.py::test_law_5_boundary_has_no_provisional_exceptions)
+          if [ "${{ matrix.pr }}" = 232 ]; then
+            selectors+=(tests/test_emitter_object_info_validation.py::test_object_info_validation_gate tests/test_preserve_convergence.py::test_preserve_convergence_x50)
+          fi
+          for repeat in 1 2 3; do
+            rc=0
+            PYTHONHASHSEED=0 .venv/bin/python -m pytest -n 8 -q -rA -p no:cacheprovider --cov=vibecomfy --junitxml="$RUNNER_TEMP/r16-candidate/candidate-$repeat.xml" "${selectors[@]}" || rc=$?
+            test "$rc" -le 1
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r16-vibecomfy-candidate-${{ matrix.pr }}
+          path: ${{ runner.temp }}/r16-candidate/
+          if-no-files-found: error
