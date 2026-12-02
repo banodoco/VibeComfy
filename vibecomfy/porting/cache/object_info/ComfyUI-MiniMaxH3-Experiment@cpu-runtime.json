@@ -1,0 +1,383 @@
+{
+  "H3ExperimentsGeneratedTimelineOffset": {
+    "category": "MiniMax H3 Experiments/model",
+    "class_schema_sha256": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "description": "Beta: offset only generated video/audio temporal positions. Keeps text, Omni references, and all keyframes fixed. No extra frames or skipped denoising steps. Can combine with H3 Virtual Head Start. If chained, the last Forward Offset node sets the offset.",
+    "display_name": "H3 Generated Timeline Forward Offset (Beta)",
+    "evidence_identity": "h3-experiments-object-info.json",
+    "function": "H3ExperimentsGeneratedTimelineOffset",
+    "git_commit": "14cc4824d965f7c900b427b4d2d0241c8e7df58c",
+    "input_order": {
+      "required": [
+        "model",
+        "forward_seconds"
+      ]
+    },
+    "input_order_all": [
+      "model",
+      "forward_seconds"
+    ],
+    "inputs": {
+      "required": {
+        "forward_seconds": [
+          "FLOAT",
+          {
+            "default": 5.0,
+            "display": "number",
+            "max": 15.0,
+            "min": 0.0,
+            "step": 0.25,
+            "tooltip": "Move generated video/audio positions forward relative to fixed text, visual context, and image anchors. Zero disables this patch. With Virtual Head Start, the two offsets add to the first-image separation. Duration and masks stay unchanged."
+          }
+        ],
+        "model": [
+          "MODEL",
+          {
+            "tooltip": "Connect after LoRAs and attention patches, before the guider or sampler."
+          }
+        ]
+      }
+    },
+    "name": "H3ExperimentsGeneratedTimelineOffset",
+    "object_info_widget_order": [
+      null,
+      "forward_seconds"
+    ],
+    "outputs": [
+      {
+        "is_list": false,
+        "name": "MODEL",
+        "type": "MODEL"
+      }
+    ],
+    "pack": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_slug": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_version": "cpu-runtime",
+    "python_module": "custom_nodes.ComfyUI-MiniMaxH3-Experiment",
+    "schema_hash": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "source_kind": "runtime_object_info"
+  },
+  "H3ExperimentsMaskProfile": {
+    "category": "MiniMax H3 Experiments/mask",
+    "class_schema_sha256": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "description": "Shape static or animated masks for the H3 masked guider. Outputs complementary A/B weights. Interior gradients use each frame's 0.5 contour, with no temporal filtering or per-frame width normalization. Distances are computed on CPU; outputs retain the input device.",
+    "display_name": "H3 Mask Profile",
+    "evidence_identity": "h3-experiments-object-info.json",
+    "function": "H3ExperimentsMaskProfile",
+    "git_commit": "14cc4824d965f7c900b427b4d2d0241c8e7df58c",
+    "input_order": {
+      "required": [
+        "mask",
+        "mode",
+        "transition_width",
+        "outer_fade",
+        "curve",
+        "blur"
+      ]
+    },
+    "input_order_all": [
+      "mask",
+      "mode",
+      "transition_width",
+      "outer_fade",
+      "curve",
+      "blur"
+    ],
+    "inputs": {
+      "required": {
+        "blur": [
+          "INT",
+          {
+            "default": 32,
+            "max": 256,
+            "min": 0,
+            "step": 1,
+            "tooltip": "Gaussian mode only. Same kernel-size meaning as Essentials Mask Fix blur, using a fast separable Gaussian."
+          }
+        ],
+        "curve": [
+          [
+            "smoothstep",
+            "linear"
+          ],
+          {
+            "default": "smoothstep",
+            "tooltip": "Interior gradient only. Smoothstep eases the transitions; linear gives a straight ramp."
+          }
+        ],
+        "mask": [
+          "MASK"
+        ],
+        "mode": [
+          [
+            "original",
+            "gaussian",
+            "interior_gradient",
+            "average_inside"
+          ],
+          {
+            "default": "interior_gradient",
+            "tooltip": "original: use the input weights. gaussian: blur them. interior_gradient: pure A core with inward and outward fades. average_inside: averaged A+B inside white, B outside (use embedding_overlap with overlap_mix=1)."
+          }
+        ],
+        "outer_fade": [
+          "FLOAT",
+          {
+            "default": 24.0,
+            "max": 4096.0,
+            "min": 0.0,
+            "step": 1.0,
+            "tooltip": "Interior gradient only. Fade outside the boundary from A weight 0.25 to zero over this many input-mask pixels. At zero, the inward gradient reaches zero at the boundary instead."
+          }
+        ],
+        "transition_width": [
+          "FLOAT",
+          {
+            "default": 96.0,
+            "max": 4096.0,
+            "min": 0.0,
+            "step": 1.0,
+            "tooltip": "Interior gradient only. Distance inward from the white boundary to pure A, in input-mask pixels. Increase to shrink the pure-A core; zero disables the inward fade."
+          }
+        ]
+      }
+    },
+    "name": "H3ExperimentsMaskProfile",
+    "object_info_widget_order": [
+      null,
+      "mode",
+      "transition_width",
+      "outer_fade",
+      "curve",
+      "blur"
+    ],
+    "outputs": [
+      {
+        "is_list": false,
+        "name": "mask_A",
+        "type": "MASK"
+      },
+      {
+        "is_list": false,
+        "name": "mask_B",
+        "type": "MASK"
+      }
+    ],
+    "pack": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_slug": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_version": "cpu-runtime",
+    "python_module": "custom_nodes.ComfyUI-MiniMaxH3-Experiment",
+    "schema_hash": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "source_kind": "runtime_object_info"
+  },
+  "H3ExperimentsOmniReferenceBlend": {
+    "category": "MiniMax H3 Experiments/conditioning",
+    "class_schema_sha256": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "description": "Blend two omni conditioning packages before generation. Uses A's token layout, with no semantic alignment. Video references must have matching dimensions and frame counts. Audio references are not mixed.",
+    "display_name": "H3 Omni Reference Blend",
+    "evidence_identity": "h3-experiments-object-info.json",
+    "function": "H3ExperimentsOmniReferenceBlend",
+    "git_commit": "14cc4824d965f7c900b427b4d2d0241c8e7df58c",
+    "input_order": {
+      "optional": [
+        "reference_curve",
+        "curve_start",
+        "curve_end",
+        "curve_cycles",
+        "curve_phase"
+      ],
+      "required": [
+        "conditioning_a",
+        "conditioning_b",
+        "context_mix",
+        "reference_latent_mix"
+      ]
+    },
+    "input_order_all": [
+      "conditioning_a",
+      "conditioning_b",
+      "context_mix",
+      "reference_latent_mix",
+      "reference_curve",
+      "curve_start",
+      "curve_end",
+      "curve_cycles",
+      "curve_phase"
+    ],
+    "inputs": {
+      "optional": {
+        "curve_cycles": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "max": 32.0,
+            "min": 0.0,
+            "step": 0.25,
+            "tooltip": "Cycles across the whole reference clip, for sine/triangle only."
+          }
+        ],
+        "curve_end": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "Ending B weight for ramps; peak B weight for sine/triangle waves."
+          }
+        ],
+        "curve_phase": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "max": 1.0,
+            "min": -1.0,
+            "step": 0.01,
+            "tooltip": "Phase in cycles for sine/triangle only; 0.5 starts at the opposite end."
+          }
+        ],
+        "curve_start": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "Starting B weight (0=A, 1=B). Waves return to this value. Swap start/end to invert a curve."
+          }
+        ],
+        "reference_curve": [
+          [
+            "constant",
+            "sine",
+            "triangle",
+            "linear",
+            "ease_in",
+            "ease_out",
+            "ease_in_out"
+          ],
+          {
+            "default": "constant",
+            "tooltip": "Mix over the reference video's duration. Sine/triangle go start -> end -> start per cycle. Linear and exponential easing go start -> end once. This does not schedule denoising steps or pin output frames."
+          }
+        ]
+      },
+      "required": {
+        "conditioning_a": [
+          "CONDITIONING"
+        ],
+        "conditioning_b": [
+          "CONDITIONING"
+        ],
+        "context_mix": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "0 = A, 1 = B. Mixes Qwen text and visual embeddings before H3 text refinement. B is truncated or zero-padded to A's token count; A's token tags are retained."
+          }
+        ],
+        "reference_latent_mix": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "Constant reference ratio: 0 = A, 1 = B. Used when reference_curve is constant; animated curves use curve_start/end instead."
+          }
+        ]
+      }
+    },
+    "name": "H3ExperimentsOmniReferenceBlend",
+    "object_info_widget_order": [
+      null,
+      null,
+      "context_mix",
+      "reference_latent_mix",
+      "reference_curve",
+      "curve_start",
+      "curve_end",
+      "curve_cycles",
+      "curve_phase"
+    ],
+    "outputs": [
+      {
+        "is_list": false,
+        "name": "conditioning",
+        "type": "CONDITIONING"
+      },
+      {
+        "is_list": false,
+        "name": "mix_report",
+        "type": "STRING"
+      }
+    ],
+    "pack": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_slug": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_version": "cpu-runtime",
+    "python_module": "custom_nodes.ComfyUI-MiniMaxH3-Experiment",
+    "schema_hash": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "source_kind": "runtime_object_info"
+  },
+  "H3ExperimentsVirtualHeadStart": {
+    "category": "MiniMax H3 Experiments/conditioning",
+    "class_schema_sha256": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "description": "Experimental virtual pre-roll for H3 first-frame conditioning. Changes anchor positions without adding video/audio frames. Place after Conditioning Combine and before the guider. Omni references have no first-frame anchor.",
+    "display_name": "H3 Virtual Head Start",
+    "evidence_identity": "h3-experiments-object-info.json",
+    "function": "H3ExperimentsVirtualHeadStart",
+    "git_commit": "14cc4824d965f7c900b427b4d2d0241c8e7df58c",
+    "input_order": {
+      "required": [
+        "conditioning",
+        "head_start_seconds"
+      ]
+    },
+    "input_order_all": [
+      "conditioning",
+      "head_start_seconds"
+    ],
+    "inputs": {
+      "required": {
+        "conditioning": [
+          "CONDITIONING",
+          {
+            "tooltip": "First-frame H3 conditioning, or combined masked branches. Connect before the guider so every branch uses the same head start."
+          }
+        ],
+        "head_start_seconds": [
+          "FLOAT",
+          {
+            "default": 5.0,
+            "display": "number",
+            "max": 15.0,
+            "min": 0.0,
+            "step": 0.25,
+            "tooltip": "Move frame-zero image anchors this many seconds before the generated clip. Zero preserves the input. Output duration, masks, and later keyframes keep their existing timing. This does not generate or skip real frames."
+          }
+        ]
+      }
+    },
+    "name": "H3ExperimentsVirtualHeadStart",
+    "object_info_widget_order": [
+      null,
+      "head_start_seconds"
+    ],
+    "outputs": [
+      {
+        "is_list": false,
+        "name": "CONDITIONING",
+        "type": "CONDITIONING"
+      }
+    ],
+    "pack": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_slug": "ComfyUI-MiniMaxH3-Experiment",
+    "pack_version": "cpu-runtime",
+    "python_module": "custom_nodes.ComfyUI-MiniMaxH3-Experiment",
+    "schema_hash": "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441",
+    "source_kind": "runtime_object_info"
+  }
+}
