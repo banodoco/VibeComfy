@@ -1,0 +1,48 @@
+name: Release 16 VibeComfy baseline controls
+on:
+  push:
+    branches: [proof/r16/vibecomfy-base-three-controls]
+permissions:
+  contents: read
+jobs:
+  base-controls:
+    if: github.repository == 'banodoco/VibeComfy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: de14d94a05a8e24761befe61223ff8a47a0b9eec
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: Check exact baseline and install broad-CI dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = de14d94a05a8e24761befe61223ff8a47a0b9eec
+          uv venv --seed --python 3.14.4
+          make PYTHON=.venv/bin/python install-ci
+      - name: Run three baseline controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r16-base"
+          selectors=(
+            tests/test_codemod_hypothesis.py::test_codemod_hypothesis_property_1_no_crash
+            tests/test_codemod_hypothesis.py::test_codemod_hypothesis_property_4_build_compile
+            tests/test_codemod_hypothesis.py::test_codemod_hypothesis_property_6_no_widget_n_leakage
+            tests/test_emitter_object_info_validation.py::test_object_info_validation_gate
+            tests/test_ir_boundary_kpi.py::test_boundary_kpi_is_zero_ci_violations
+            tests/test_ir_laws.py::test_law_5_boundary_has_no_provisional_exceptions
+            tests/test_preserve_convergence.py::test_preserve_convergence_x50
+            tests/test_runtime_session_embedded.py::test_embedded_failed_run_does_not_promote_fingerprint_authority
+          )
+          for repeat in 1 2 3; do
+            rc=0
+            PYTHONHASHSEED=0 .venv/bin/python -m pytest -n 8 -q -rA -p no:cacheprovider --cov=vibecomfy --junitxml="$RUNNER_TEMP/r16-base/base-$repeat.xml" "${selectors[@]}" || rc=$?
+            test "$rc" -le 1
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r16-vibecomfy-base-controls
+          path: ${{ runner.temp }}/r16-base/
+          if-no-files-found: error
