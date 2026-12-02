@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from email.utils import parsedate_to_datetime
 from types import MappingProxyType
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Protocol
+from typing import Any, Iterator, Mapping, Protocol, Sequence, overload
 from urllib.parse import quote, urlencode, urlparse
 
 import httpx
@@ -683,6 +683,7 @@ def lookup_class_candidates(
     return _ComfyRegistryClient(cache_root=cache_root or DEFAULT_CACHE_ROOT, client=client).search_class(class_name)
 
 
+@overload
 def resolve_missing_nodes(
     query: str,
     *,
@@ -693,8 +694,41 @@ def resolve_missing_nodes(
     github_client: RegistryHTTPClient | None = None,
     github_token: str | None = None,
     deadline: float | None = None,
-) -> MissingNodeResolution:
+) -> MissingNodeResolution: ...
+
+
+@overload
+def resolve_missing_nodes(
+    query: Sequence[Mapping[str, Any]],
+    *,
+    query_intent: str | None = None,
+    cache_root: Path | None = None,
+    registry_client: RegistryHTTPClient | None = None,
+    manager_client: RegistryHTTPClient | None = None,
+    github_client: RegistryHTTPClient | None = None,
+    github_token: str | None = None,
+    deadline: float | None = None,
+) -> dict[str, Any]: ...
+
+
+def resolve_missing_nodes(
+    query: str | Sequence[Mapping[str, Any]],
+    *,
+    query_intent: str | None = None,
+    cache_root: Path | None = None,
+    registry_client: RegistryHTTPClient | None = None,
+    manager_client: RegistryHTTPClient | None = None,
+    github_client: RegistryHTTPClient | None = None,
+    github_token: str | None = None,
+    deadline: float | None = None,
+) -> MissingNodeResolution | dict[str, Any]:
     """Resolve missing custom-node evidence without importing, cloning, or installing packages.
+
+    A sequence of missing-class records (class_type, optional cnr_id/aux_id)
+    opts into WS-4 grouped reconciliation. The caller supplies the remaining
+    classes after shipped-lock and selected-target checks. This path is advisory,
+    not a selection, pin, approval or installation. String queries keep the
+    existing research API and its behavior.
 
     *deadline* is an absolute ``time.monotonic()`` value (usually the research
     phase deadline).  The resolver additionally enforces an aggregate sub-budget
@@ -702,6 +736,264 @@ def resolve_missing_nodes(
     timeout cap; when the budget expires it stops gracefully and returns the
     partial evidence collected so far with a warning instead of raising.
     """
+    if not isinstance(query, str):
+        if query_intent is not None:
+            raise ValueError("grouped reconciliation determines its own query intents")
+        # Hard limits for this producer, not multiplied by graph occurrences.
+        max_classes, max_candidates, max_requests = 32, 3, 128
+        configured_end = _registry_budget_end(deadline=deadline)
+        budget_end = min(
+            time.monotonic() + DEFAULT_REGISTRY_SUB_BUDGET_SECONDS,
+            configured_end if configured_end is not None else float("inf"),
+        )
+        hints: dict[str, dict[str, set[str]]] = {}
+        for record in query:
+            if not isinstance(record, Mapping):
+                raise ValueError("missing classes must be records")
+            name = record.get("class_type")
+            if not isinstance(name, str) or not name or name != name.strip():
+                raise ValueError("missing class requires a nonempty class_type")
+            fields = hints.setdefault(name, {"cnr_id": set(), "aux_id": set()})
+            for field in fields:
+                value = record.get(field)
+                if value is not None:
+                    if not isinstance(value, str) or not value or value != value.strip():
+                        raise ValueError(f"invalid missing-class {field}")
+                    fields[field].add(value)
+
+        groups: dict[tuple[str, str], list[str]] = {}
+        conflicts: list[str] = []
+        names = sorted(hints)
+        for name in names[:max_classes]:
+            fields = hints[name]
+            if any(len(values) > 1 for values in fields.values()):
+                conflicts.append(name)
+                continue
+            if fields["cnr_id"]:
+                key = ("cnr_id", next(iter(fields["cnr_id"])))
+            elif fields["aux_id"]:
+                key = ("aux_id", next(iter(fields["aux_id"])))
+            else:
+                words = re.findall(r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|\d+", name)
+                key = ("prefix", " ".join(words[:2]) or name)
+            groups.setdefault(key, []).append(name)
+
+        # One request memo and ceiling across all tiers and logical lookups,
+        # including failed requests and cache-write failures. No GitHub search.
+        request_count = 0
+
+        class BoundedClient:
+            def __init__(self, client: RegistryHTTPClient):
+                self.client = client
+                self.responses: dict[str, httpx.Response | Exception] = {}
+
+            def get(self, url: str, **kwargs: Any) -> httpx.Response:
+                nonlocal request_count
+                if _budget_exceeded(budget_end):
+                    raise _BudgetExceeded("shared reconciliation deadline reached")
+                key = url + "?" + urlencode(sorted((kwargs.get("params") or {}).items()))
+                if key not in self.responses:
+                    if request_count >= max_requests:
+                        raise _BudgetExceeded("shared reconciliation request limit reached")
+                    request_count += 1
+                    try:
+                        self.responses[key] = self.client.get(url, **kwargs)
+                    except _LOOKUP_ERRORS as exc:
+                        self.responses[key] = exc
+                response = self.responses[key]
+                if isinstance(response, Exception):
+                    raise response
+                return response
+
+        def repo_key(ref: PackRef) -> str:
+            # Normalize only a repository identity, never manufacture a
+            # combined source/pin from candidates with similar slugs.
+            if ref.url:
+                try:
+                    parsed = urlparse(ref.url)
+                    if (parsed.scheme in {"http", "https"} and parsed.hostname
+                            and not parsed.username and not parsed.password
+                            and not parsed.query and not parsed.fragment):
+                        path = parsed.path.rstrip("/").removesuffix(".git")
+                        if parsed.hostname.lower() == "github.com" and len(path.strip("/").split("/")) == 2:
+                            return "github.com/" + path.strip("/").lower()
+                        return f"{parsed.scheme}://{parsed.netloc.lower()}{path}"
+                except ValueError:
+                    pass
+            return json.dumps(ref.to_dict(), sort_keys=True)
+
+        def ref_key(ref: PackRef) -> str:
+            return json.dumps(ref.to_dict(), sort_keys=True)
+
+        output: list[dict[str, Any]] = []
+        logical_queries = 0
+        cache = cache_root or DEFAULT_CACHE_ROOT
+        with contextlib.ExitStack() as stack:
+            manager_http = manager_client if manager_client is not None else stack.enter_context(httpx.Client())
+            registry_http = registry_client if registry_client is not None else stack.enter_context(httpx.Client())
+            manager = _ManagerEvidenceClient(
+                cache_root=cache, client=BoundedClient(manager_http), deadline=budget_end)
+            registry = _ComfyRegistryClient(
+                cache_root=cache, client=BoundedClient(registry_http), deadline=budget_end)
+            for (kind, group), classes in sorted(groups.items()):
+                lookups: list[dict[str, Any]] = []
+                found: dict[str, dict[str, Any]] = {}
+                registry_limit_reached = False
+
+                def record_candidate(candidate: ResolverCandidate, term: str, intent: str,
+                                     *, exact_mapping: bool = False, lookup_ref: PackRef | None = None) -> None:
+                    key = repo_key(candidate.ref)
+                    item = found.setdefault(key, {
+                        "repository_identity": key, "sources": [], "class_evidence": {},
+                        "runnable": False, "selection_required": True,
+                    })
+                    # Keep each source's full ref and its own evidence, including
+                    # conflicting versions. Do not use the legacy slug merger.
+                    source = {
+                        "pack": candidate.ref.to_dict(),
+                        "lookup_pack": (lookup_ref or candidate.ref).to_dict(),
+                        "expected_classes": list(candidate.expected_classes),
+                        "evidence": [row.to_dict() for row in candidate.evidence],
+                        "warnings": list(candidate.warnings),
+                        "query": term, "query_intent": intent,
+                    }
+                    if source not in item["sources"]:
+                        item["sources"].append(source)
+                    for name in classes:
+                        labels = item["class_evidence"].setdefault(name, [])
+                        evidence = []
+                        if exact_mapping and name == term:
+                            evidence.append("registry_exact_class")
+                        for row in candidate.evidence:
+                            if name in row.matched_classes:
+                                evidence.append("registry_schema" if row.source == "schema"
+                                                else "manager_class_provenance")
+                        for label in evidence or ["name_only"]:
+                            if label not in labels:
+                                labels.append(label)
+
+                # Exactly one exact class lookup; one derived query per group
+                # at most. A provenance ID is a query hint, not proof.
+                queries = [(name, "class_name") for name in classes]
+                if group not in classes:
+                    queries.append((group, "group"))
+                for term, intent in queries:
+                    statuses = {"comfyui-manager": "skipped", "comfy-registry": "skipped",
+                                "github": "skipped"}
+                    warnings: list[str] = []
+                    if _budget_exceeded(budget_end) or request_count >= max_requests:
+                        warnings.append("Shared reconciliation deadline/request limit reached; choose source manually.")
+                        lookups.append({"query": term, "intent": intent,
+                                        "source_tier_status": statuses, "warnings": warnings})
+                        continue
+                    logical_queries += 1
+                    manager.lookup_warnings.clear()
+                    registry.lookup_warnings.clear()
+                    manager_candidates: list[ResolverCandidate] = []
+                    try:
+                        manager_candidates = manager.resolve(
+                            term, query_intent="class_name" if intent == "class_name" else "capability")
+                    except (_BudgetExceeded, httpx.HTTPError, ValueError, OSError) as exc:
+                        warnings.append(_lookup_failure("ComfyUI-Manager lookup", exc))
+                    for candidate in manager_candidates:
+                        record_candidate(candidate, term, intent)
+                    warnings.extend(manager.lookup_warnings)
+                    statuses["comfyui-manager"] = _tier_status(bool(manager_candidates), bool(warnings))
+
+                    refs: list[PackRef] = []
+                    registry_warnings: list[str] = []
+                    exact = intent == "class_name"
+                    try:
+                        if exact:
+                            payload, _ = registry._get_json(f"/comfy-nodes/{quote(term, safe='')}/node")
+                            ref = _pack_ref_from_payload(payload)
+                            if ref is not None:
+                                refs.append(ref)
+                            elif payload:
+                                registry_warnings.append("Malformed exact-class registry record.")
+                        else:
+                            payload, _ = registry._get_json("/nodes/search", params={"search": term})
+                            refs = [ref for row in _iter_records(payload)
+                                    if (ref := _pack_ref_from_payload(row)) is not None]
+                    except (_BudgetExceeded, httpx.HTTPError, ValueError, OSError) as exc:
+                        registry_warnings.append(_lookup_failure("Comfy Registry lookup", exc))
+                    unique = {ref_key(ref): ref for ref in refs}
+                    ordered_refs = sorted(unique.values(), key=lambda ref: (repo_key(ref), ref_key(ref)))
+                    if len(ordered_refs) > max_candidates:
+                        registry_limit_reached = True
+                        registry_warnings.append("Registry candidate limit reached; further matches require manual choice.")
+                    for ref in ordered_refs[:max_candidates]:
+                        try:
+                            candidate = registry.candidate_for_ref(ref)
+                        except (_BudgetExceeded, httpx.HTTPError, ValueError, OSError) as exc:
+                            candidate = ResolverCandidate(ref=ref, warnings=(_lookup_failure(
+                                "Comfy Registry enrichment", exc),))
+                        registry_warnings.extend(candidate.warnings)
+                        record_candidate(candidate, term, intent, exact_mapping=exact, lookup_ref=ref)
+                    registry_warnings.extend(registry.lookup_warnings)
+                    statuses["comfy-registry"] = _tier_status(bool(refs), bool(registry_warnings))
+                    warnings.extend(registry_warnings)
+                    lookups.append({"query": term, "intent": intent,
+                                    "source_tier_status": statuses, "warnings": list(_dedupe_strings(warnings))})
+
+                def coverage(item: Mapping[str, Any]) -> int:
+                    return sum(any(label != "name_only" for label in labels)
+                               for labels in item["class_evidence"].values())
+
+                ordered = sorted(found.values(), key=lambda item: (-coverage(item), item["repository_identity"]))
+                registry_identities: dict[str, set[str]] = {}
+                for item in ordered:
+                    for source in item["sources"]:
+                        pack = source["pack"]
+                        if pack.get("registry_id") and pack.get("source") == "comfy-registry":
+                            registry_identities.setdefault(pack["registry_id"], set()).add(item["repository_identity"])
+                for item in ordered:
+                    for name, labels in item["class_evidence"].items():
+                        exact_labels = sorted(set(labels) - {"name_only"})
+                        item["class_evidence"][name] = exact_labels or ["name_only"]
+                    packs = [source["pack"] for source in item["sources"]]
+                    commits = {pack["commit"] for pack in packs if pack.get("commit")}
+                    versions = {pack["version"] for pack in packs if pack.get("version")}
+                    full_pin = len(commits) == 1 and all(re.fullmatch(r"[0-9a-fA-F]{40}", value)
+                                                        for value in commits)
+                    identity_conflict = any(
+                        len(registry_identities.get(pack.get("registry_id"), set())) > 1
+                        for pack in packs if pack.get("source") == "comfy-registry")
+                    item["pin_state"] = ("conflicting" if identity_conflict or len(commits) > 1 or len(versions) > 1
+                                         else "exact_commit_evidence" if full_pin else "needs_exact_pin")
+                    item["next_step"] = ("Choose the explicit source URL and resolve its full commit in a new plan; "
+                                         "candidate evidence grants no approval.")
+                retained = ordered[:max_candidates]
+                incomplete = (registry_limit_reached or len(ordered) > max_candidates
+                              or any(item["pin_state"] == "conflicting" for item in ordered)
+                              or any(any(status in {"unavailable", "degraded", "skipped"}
+                                         for tier, status in row["source_tier_status"].items()
+                                         if tier != "github") for row in lookups))
+                output.append({
+                    "group": group, "group_kind": kind, "classes": classes,
+                    "provenance": {name: {field: sorted(values) for field, values in hints[name].items()}
+                                   for name in classes},
+                    "candidates": retained, "lookups": lookups,
+                    "state": "partial" if incomplete else "candidates" if retained else "no_match",
+                    "candidate_limit_reached": registry_limit_reached or len(ordered) > max_candidates,
+                    "classes_without_exact_evidence": [
+                        name for name in classes if not any(
+                            any(label != "name_only" for label in item["class_evidence"].get(name, []))
+                            for item in retained if item["pin_state"] != "conflicting")],
+                    "unresolved_classes": classes, "runnable": False, "selection_required": True,
+                    "next_step": "Choose an explicit source and exact pin, or identify the pack manually.",
+                })
+        overflow = names[max_classes:]
+        return {
+            "groups": output, "unresolved_classes": names, "conflicting_provenance": conflicts,
+            "class_limit_overflow": overflow, "logical_queries": logical_queries,
+            "http_requests": request_count, "limits": {"classes": max_classes,
+                "candidates_per_group": max_candidates, "http_requests": max_requests},
+            "source_tier_status": {"github": "skipped"},
+            "runnable": False, "selection_required": True,
+            "next_step": "Resolve every remaining class with an explicit source and full pin; replan before consent.",
+        }
+
     normalized_query = query.strip()
     if not normalized_query:
         raise ValueError("query must not be empty")
