@@ -612,6 +612,10 @@
   "GrowMask": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "GrowMaskWithBlur": "ComfyUI-KJNodes@runpod-snapshot.json",
   "GuiderParameters": "ComfyUI-LTXVideo@runpod-snapshot.json",
+  "H3ExperimentsGeneratedTimelineOffset": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsMaskProfile": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsOmniReferenceBlend": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsVirtualHeadStart": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
   "HDRPreviewKJ": "ComfyUI-KJNodes@runpod-snapshot.json",
   "HEDPreprocessor_Provider_for_SEGS //Inspire": "ComfyUI-Inspire-Pack@on_demand_import-d23db9a.json",
   "HappyHorseImageToVideoApi": "comfy_core@object_info_comfyui_0.24.0.1.json",
@@ -1991,6 +1995,9 @@
     ],
     "[\"ComfyUI-MelBandRoformer\",\"legacy\",\"ComfyUI-MelBandRoformer@stub.json\"]": [
       "ComfyUI-MelBandRoformer@stub.json"
+    ],
+    "[\"ComfyUI-MiniMaxH3-Experiment\",\"git_commit\",\"14cc4824d965f7c900b427b4d2d0241c8e7df58c\"]": [
+      "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json"
     ],
     "[\"ComfyUI-NKD-Basic-Tools\",\"git_commit\",\"c157722a2b484d80dee6b6d3f166c90d9ec197b8\"]": [
       "ComfyUI-NKD-Basic-Tools@cpu-runtime.json"
