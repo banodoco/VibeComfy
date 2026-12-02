@@ -1081,6 +1081,7 @@
   "MeshyRigModelNode": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "MeshyTextToModelNode": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "MeshyTextureNode": "comfy_core@object_info_comfyui_0.24.0.1.json",
+  "MiniMaxH3AddGuide": "comfy_core@cpu-runtime.json",
   "MiniMaxH3ImageToVideo": "comfy_extras@zz-official-6338e4bd.json",
   "MiniMaxMusic3TextEncode": "comfy_core@zz-official-426f5eea.json",
   "MinimaxHailuoVideoNode": "comfy_core@object_info_comfyui_0.24.0.1.json",
