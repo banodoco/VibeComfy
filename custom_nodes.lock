@@ -78,6 +78,28 @@ class_schema_sha256 = "82e0b1f31509a969cf441c45e2517d0cd93f31b5390cc16f4a0ffa244
 last_seen_at = "2026-05-20T09:08:36.504684+00:00"
 class_set = ["EmptyLTXVLatentVideo", "LTX2AttentionTunerPatch", "LTX2_NAG", "LTXAVTextEncoderLoader", "LTXVAudioVAEDecode", "LTXVAudioVAELoader", "LTXVChunkFeedForward", "LTXVConcatAVLatent", "LTXVConditioning", "LTXVCropGuides", "LTXVEmptyLatentAudio", "LTXVImgToVideo", "LTXVImgToVideoInplaceKJ", "LTXVPreprocess", "LTXVScheduler", "LTXVSeparateAVLatent", "LatentUpscaleModelLoader"]
 
+[nodepacks.ComfyUI-MiniMaxH3-Experiment]
+name = "ComfyUI-MiniMaxH3-Experiment"
+slug = "ComfyUI-MiniMaxH3-Experiment"
+source = "git"
+commit = "14cc4824d965f7c900b427b4d2d0241c8e7df58c"
+git_commit_sha = "14cc4824d965f7c900b427b4d2d0241c8e7df58c"
+url = "https://github.com/Kentskooking/ComfyUI-MiniMaxH3-Experiment.git"
+schema_hash = "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441"
+class_schema_sha256 = "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441"
+class_set = ["H3ExperimentsGeneratedTimelineOffset", "H3ExperimentsMaskProfile", "H3ExperimentsOmniReferenceBlend", "H3ExperimentsVirtualHeadStart"]
+
+[nodepacks.ComfyUI-NKD-Basic-Tools]
+name = "ComfyUI-NKD-Basic-Tools"
+slug = "ComfyUI-NKD-Basic-Tools"
+source = "git"
+commit = "c157722a2b484d80dee6b6d3f166c90d9ec197b8"
+git_commit_sha = "c157722a2b484d80dee6b6d3f166c90d9ec197b8"
+url = "https://github.com/Nekodificador/ComfyUI-NKD-Basic-Tools.git"
+schema_hash = "453c4fd2aa3597745175452a80dd8e68718dca4075ae5a1087e1372073f06cfb"
+class_schema_sha256 = "453c4fd2aa3597745175452a80dd8e68718dca4075ae5a1087e1372073f06cfb"
+class_set = ["NKDEventCurveAudio", "NKDMiniMaxGuides"]
+
 [nodepacks.ComfyUI-Qwen3-TTS]
 name = "ComfyUI-Qwen3-TTS"
 slug = "ComfyUI-Qwen3-TTS"

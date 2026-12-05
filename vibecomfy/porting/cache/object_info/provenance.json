@@ -1,5 +1,5 @@
 {
-  "class_count": 2116,
+  "class_count": 2121,
   "packs": {
     "AILab_AudioDuration@runpod-snapshot.json": {
       "classes": 1,
@@ -164,6 +164,34 @@
       "pack": "ComfyUI_LayerStyle_Advance",
       "repo": "https://github.com/chflame163/ComfyUI_LayerStyle_Advance.git",
       "schema_sha256": "d5e771a4c0dfc4eeea6aff87ed708d435fcdb249250baf804306d692ed9980cb"
+    },
+    "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json": {
+      "capture_receipt": "https://github.com/banodoco/astrid-dev/issues/2090#issuecomment-7340144285",
+      "capture_scope": "four named runtime classes only",
+      "capture_sha256": "e4bdd27f448aa5ff01a3488019b0bf8bad03520f3b96d81746328d87732e0273",
+      "classes": 4,
+      "comfyui_commit": "6bfaacc67c2103481e5f0c84d75257cd0581d86a",
+      "license": "MIT",
+      "locked_commit": "14cc4824d965f7c900b427b4d2d0241c8e7df58c",
+      "pack": "ComfyUI-MiniMaxH3-Experiment",
+      "pack_version": "cpu-runtime",
+      "repo": "https://github.com/Kentskooking/ComfyUI-MiniMaxH3-Experiment.git",
+      "schema_sha256": "5148f7ef8a9fb39c17cdbbf4a241786544cd029649eb2206dc0fbd160413d8de",
+      "source_kind": "runtime_object_info"
+    },
+    "ComfyUI-NKD-Basic-Tools@cpu-runtime.json": {
+      "capture_receipt": "https://github.com/banodoco/astrid-dev/issues/2090#issuecomment-7290232712",
+      "capture_scope": "two named runtime classes only",
+      "capture_sha256": "27d7fef46a5beed5bf2120d83121c2438f8e7042a0deceb897fd90ed74bbf277",
+      "classes": 2,
+      "comfyui_commit": "6bfaacc67c2103481e5f0c84d75257cd0581d86a",
+      "license": "GPL-3.0",
+      "locked_commit": "c157722a2b484d80dee6b6d3f166c90d9ec197b8",
+      "pack": "ComfyUI-NKD-Basic-Tools",
+      "pack_version": "cpu-runtime",
+      "repo": "https://github.com/Nekodificador/ComfyUI-NKD-Basic-Tools.git",
+      "schema_sha256": "e20bb213a26296f39bde26a36588da470ec870fa90590580bfc677d573a46515",
+      "source_kind": "runtime_object_info"
     },
     "ComfyUI-Qwen3-TTS@local-17c22ad.json": {
       "classes": 11,
