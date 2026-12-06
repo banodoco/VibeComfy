@@ -1,0 +1,68 @@
+# Hosted CPU focused proof: no GPU, no secrets, read-only token.
+# Selectors: pytest node ids under tests/, one per line (or space separated).
+# Push to task/** reads the head commit's `Proof: <selector> [<selector> ...]` trailer.
+# Dispatch: optional ref (refs/heads/...) and selectors; nonempty selectors override the trailer.
+# Each selector runs separately; a missing match or zero executed cases fails.
+# Deliberately does not run `make root-clean` or `make ci`.
+name: Focused proof
+on:
+  push:
+    branches: ["task/**"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Optional branch ref (refs/heads/...); default is the selected workflow ref"
+        required: false
+        type: string
+      selectors:
+        description: "Newline-separated pytest selectors; default is the head commit Proof trailer"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.repository == 'banodoco/VibeComfy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUNBUFFERED: 1
+    steps:
+      - name: Validate requested ref
+        id: ref
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$REQUESTED_REF" ]; then
+            case "$REQUESTED_REF" in refs/heads/*) ;; *) exit 1 ;; esac
+            git check-ref-format "$REQUESTED_REF"
+            echo "ref=$REQUESTED_REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$EVENT_SHA" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies (same as ci.yml test)
+        run: |
+          uv venv --python 3.11 --seed
+          make PYTHON=.venv/bin/python install-ci
+      - name: Run focused proof
+        env:
+          PROOF_SELECTORS: ${{ inputs.selectors }}
+          REPORT_DIR: ${{ runner.temp }}/focused-proof
+        run: .venv/bin/python .github/focused-proof.py
+      - name: Upload per-selector reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/focused-proof/*.xml
+          if-no-files-found: warn
