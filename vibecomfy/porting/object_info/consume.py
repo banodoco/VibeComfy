@@ -1,12 +1,19 @@
 """Lazy consumer for the structured object_info cache.
 
 Reads per-pack JSON files and ``index.json`` on first access.
+Independent packs can own ``packs/<pack_slug>/index.json`` and its capture files
+under CACHE_DIR. Each local index is the admission authority for that pack,
+using the same class-default and held-capture format as the shared index.
+The shared default wins a class-only lookup; otherwise one unique local default
+is required. Exact-identity lookups also consult the named pack's local index.
+Removing local index entries removes their admission, even if capture files
+remain. A published local generation uses its committed index, not its mirror.
 All public functions are deterministic and do not require ComfyUI or network.
 """
 
 from __future__ import annotations
 
-from vibecomfy.porting.object_info.index import split_index
+from vibecomfy.porting.object_info.index import capture_key, split_index
 
 from vibecomfy.object_info_inputs import read_object_info_input, read_object_info_inputs
 from vibecomfy.socket_types import canonical_socket_type
@@ -14,6 +21,7 @@ from vibecomfy.porting.object_info.identity import normalize_cache_identity
 
 import copy
 import json
+import re
 import threading
 import warnings
 from contextlib import contextmanager
@@ -315,7 +323,9 @@ class BundleReadSet:
     A path involving a symlink is left to those ordinary checks.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, cache_root: Path | None = None) -> None:
+        self._cache_root = cache_root
+        self._local_reads: _PackLocalReads | None = None
         self.root: Path | None = None
         self.configured: Path | None = None
         self.witnesses: dict[Path, Any] = {}
@@ -340,7 +350,7 @@ class BundleReadSet:
     def _setup(self) -> bool:
         if self.disabled:
             return False
-        configured = Path(CACHE_DIR).expanduser().absolute()
+        configured = Path(self._cache_root if self._cache_root is not None else CACHE_DIR).expanduser().absolute()
         if self.configured is not None:
             if configured != self.configured:
                 raise ObjectInfoCacheCorruptError("object_info cache root changed during bundle emission")
@@ -415,6 +425,11 @@ class BundleReadSet:
             self.packs[filename] = _read_pack_at_root(self.root, filename)
         return self.packs[filename]
 
+    def _pack_local_reads(self) -> _PackLocalReads:
+        if self._local_reads is None:
+            self._local_reads = _PackLocalReads(self.configured)
+        return self._local_reads
+
     def class_entry(self, class_type: str) -> tuple[bool, dict[str, Any] | None]:
         try:
             return self._class_entry(class_type)
@@ -428,7 +443,7 @@ class BundleReadSet:
             return False, None
         filename = index[0].get(class_type)
         if filename is None:
-            return True, None
+            return True, self._pack_local_reads().class_entry(class_type)
         pack = self._pack(filename)
         return (False, None) if pack is None else (True, pack.get(class_type))
 
@@ -463,21 +478,161 @@ class BundleReadSet:
             if isinstance(entry, dict) and _identity_matches(entry, pack_slug=pack_slug,
                     git_commit=git_commit, evidence_identity=evidence_identity):
                 matches.append((filename, entry))
+        matches.extend(self._pack_local_reads().identity_matches(class_type, pack_slug=pack_slug,
+            git_commit=git_commit, evidence_identity=evidence_identity))
         return matches
 
     def verify(self) -> None:
         """Refuse publication if any file read by this invocation changed."""
         if self.failure is not None:
             raise ObjectInfoCacheCorruptError("object_info read failed during bundle emission") from self.failure
-        for path, original in self.witnesses.items():
-            current = cache_file_witness(path) if self._safe(path) else None
-            try:
-                after = path.lstat()
-                metadata_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode)
-            except FileNotFoundError:
-                metadata_after = None
-            if current != original or metadata_after != (original[:5] if original is not None else None):
-                raise ObjectInfoCacheCorruptError(f"object_info cache changed during bundle emission: {path}")
+        _verify_witnesses(self.witnesses)
+        if self._local_reads is not None:
+            self._local_reads.verify()
+
+
+def _verify_witnesses(witnesses: Mapping[Path, Any]) -> None:
+    for path, original in witnesses.items():
+        current = cache_file_witness(path) if BundleReadSet._safe(path) else None
+        try:
+            after = path.lstat()
+            metadata_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode)
+        except FileNotFoundError:
+            metadata_after = None
+        if current != original or metadata_after != (original[:5] if original is not None else None):
+            raise ObjectInfoCacheCorruptError(f"object_info cache changed during bundle emission: {path}")
+
+
+class _PackLocalReads:
+    """One read-set over independently indexed, pack-owned cache roots.
+
+    Only index declarations admit captures; directory enumeration finds pack
+    indexes, never unindexed capture files. Each selected file is checked
+    against both its directory owner and its held identity. The existing
+    generation/read-set reader authenticates committed artifacts and observes
+    byte changes, and directory witnesses also seal additions and removals.
+    """
+
+    def __init__(self, configured: Path) -> None:
+        self.root = configured / "packs"
+        self.witnesses: dict[Path, Any] = {}
+        self.readers: dict[str, BundleReadSet | None] = {}
+        self.validated: set[tuple[str, str]] = set()
+        self.slugs: tuple[str, ...] | None = None
+        self.present = self._remember_directory(self.root)
+
+    @staticmethod
+    def _valid_slug(slug: str) -> bool:
+        return isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", slug) is not None
+
+    def _remember_directory(self, path: Path) -> bool:
+        if not BundleReadSet._safe(path):
+            raise ObjectInfoCacheCorruptError(f"unsafe pack-local object_info directory: {path}")
+        witness = cache_file_witness(path)
+        self.witnesses[path] = witness
+        if witness is None:
+            return False
+        if not path.is_dir():
+            raise ObjectInfoCacheCorruptError(f"pack-local object_info root is not a directory: {path}")
+        return True
+
+    def _pack_slugs(self) -> tuple[str, ...]:
+        if self.slugs is None:
+            self.slugs = tuple(sorted(
+                path.name for path in self.root.iterdir()
+                if self._valid_slug(path.name) and (path.is_dir() or path.is_symlink())
+            )) if self.present else ()
+        return self.slugs
+
+    def _reader(self, slug: str) -> BundleReadSet | None:
+        if not self.present or not self._valid_slug(slug):
+            return None
+        if slug not in self.readers:
+            path = self.root / slug
+            if not self._remember_directory(path):
+                self.readers[slug] = None
+                return None
+            reader = BundleReadSet(cache_root=path)
+            index = reader._index()
+            if index is None:
+                raise ObjectInfoCacheCorruptError(f"unsafe pack-local object_info index: {path}")
+            defaults, held = index
+            for key in held:
+                owner, kind, _ = json.loads(key)
+                if owner != slug or kind == "legacy":
+                    raise ObjectInfoCacheCorruptError(f"pack-local object_info capture has wrong owner or no identity: {path}")
+            if not set(defaults.values()) <= {filename for files in held.values() for filename in files}:
+                raise ObjectInfoCacheCorruptError(f"pack-local object_info default references an unheld capture: {path}")
+            self.readers[slug] = reader
+        return self.readers[slug]
+
+    def _capture(self, slug: str, reader: BundleReadSet, filename: str) -> dict[str, Any]:
+        entries = reader._pack(filename)
+        if entries is None:
+            raise ObjectInfoCacheCorruptError(f"unsafe pack-local object_info capture: {slug}/{filename}")
+        if (slug, filename) not in self.validated:
+            held = reader.index[1]
+            for entry in entries.values():
+                if (not isinstance(entry, dict) or entry.get("pack_slug") != slug
+                        or filename not in held.get(capture_key(entry, filename), ())):
+                    raise ObjectInfoCacheCorruptError(
+                        f"pack-local object_info capture identity does not match index: {slug}/{filename}"
+                    )
+            self.validated.add((slug, filename))
+        return entries
+
+    def class_names(self) -> set[str]:
+        names = set()
+        for slug in self._pack_slugs():
+            reader = self._reader(slug)
+            if reader is not None:
+                names.update(reader.index[0])
+        return names
+
+    def class_entry(self, class_type: str) -> dict[str, Any] | None:
+        matches = []
+        for slug in self._pack_slugs():
+            reader = self._reader(slug)
+            if reader is not None:
+                filename = reader.index[0].get(class_type)
+                if filename is not None:
+                    matches.append((slug, reader, filename))
+        if not matches:
+            return None
+        if len(matches) != 1:
+            raise ObjectInfoCacheCorruptError(
+                f"ambiguous pack-local defaults for {class_type!r}; use an exact pack identity"
+            )
+        slug, reader, filename = matches[0]
+        entry = self._capture(slug, reader, filename).get(class_type)
+        if not isinstance(entry, dict):
+            raise ObjectInfoCacheCorruptError(f"pack-local object_info index row is missing: {slug}/{class_type}")
+        return entry
+
+    def identity_matches(self, class_type: str, *, pack_slug: str, git_commit: str | None,
+                         evidence_identity: str | None) -> list[tuple[str, dict[str, Any]]]:
+        reader = self._reader(pack_slug)
+        if reader is None:
+            return []
+        held = reader.index[1]
+        if git_commit is not None:
+            key = json.dumps([pack_slug, "git_commit", git_commit], separators=(",", ":"))
+            filenames = held.get(key, [])
+        else:
+            filenames = sorted({filename for files in held.values() for filename in files})
+        matches = []
+        for filename in filenames:
+            entry = self._capture(pack_slug, reader, filename).get(class_type)
+            if isinstance(entry, dict) and _identity_matches(entry, pack_slug=pack_slug,
+                    git_commit=git_commit, evidence_identity=evidence_identity):
+                matches.append((f"packs/{pack_slug}/{filename}", entry))
+        return matches
+
+    def verify(self) -> None:
+        _verify_witnesses(self.witnesses)
+        for reader in self.readers.values():
+            if reader is not None:
+                reader.verify()
 
 
 def _resolve_class_type(class_type: str, *, read_set: BundleReadSet | None = None) -> dict[str, Any] | None:
@@ -488,7 +643,12 @@ def _resolve_class_type(class_type: str, *, read_set: BundleReadSet | None = Non
     with _reader_lock:
         idx = _load_index()
         filename = idx.get(class_type)
-        return None if filename is None else _load_pack(filename).get(class_type)
+        if filename is not None:
+            return _load_pack(filename).get(class_type)
+        local = _PackLocalReads(_reader_state["root"])
+        entry = local.class_entry(class_type)
+        local.verify()
+        return entry
 
 
 def _identity_matches(
@@ -549,6 +709,10 @@ def _identity_lookup_matches(
                 evidence_identity=evidence_identity,
             ):
                 matches.append((filename, entry))
+        local = _PackLocalReads(_reader_state["root"])
+        matches.extend(local.identity_matches(class_type, pack_slug=pack_slug,
+            git_commit=git_commit, evidence_identity=evidence_identity))
+        local.verify()
     return matches
 
 
@@ -703,7 +867,17 @@ def get_classes(class_types: Iterable[str]) -> dict[str, dict[str, Any]]:
                         "object_info cache changed during batch class load"
                     )
                 continue
+            local = None
+            for class_type in requested:
+                if class_type not in _index:
+                    if local is None:
+                        local = _PackLocalReads(_reader_state["root"])
+                    entry = local.class_entry(class_type)
+                    if entry is not None:
+                        resolved[class_type] = entry
             if not _sync_reader():
+                if local is not None:
+                    local.verify()
                 for class_type in requested:
                     if class_type in resolved:
                         continue
@@ -1196,12 +1370,18 @@ def class_has_list_output(class_type: str, *, read_set: BundleReadSet | None = N
     return any(bool(o.get("is_list")) for o in entry.get("outputs", []))
 
 
+def _indexed_classes() -> set[str]:
+    with _reader_lock:
+        shared = set(_load_index())
+        local = _PackLocalReads(_reader_state["root"])
+        names = shared | local.class_names()
+        local.verify()
+        return names
+
+
 def list_classes() -> list[str]:
-    """Return all class types in the cache, sorted deterministically."""
-    idx = _load_index()
-    if idx:
-        return sorted(idx.keys())
-    return sorted(_CURATED_OUTPUTS)
+    """Return all indexed class defaults, sorted deterministically."""
+    return sorted(_indexed_classes() or _CURATED_OUTPUTS)
 
 
 def _iter_input_specs(entry: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -1231,9 +1411,8 @@ def reset_cache() -> None:
 
 def cache_stats() -> dict[str, Any]:
     """Return summary stats about the loaded cache (for debugging)."""
-    idx = _load_index()
     return {
-        "total_classes": len(idx),
+        "total_classes": len(_indexed_classes()),
         "packs_cached": len(_pack_cache),
         "cache_dir": str(CACHE_DIR),
     }
