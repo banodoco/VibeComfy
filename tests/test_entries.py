@@ -95,14 +95,15 @@ def test_inference_preserves_controls_and_connected_negative():
     assert bindings == {"prompt": ("1", "text"), "negative_prompt": ("2", "text"), "seed": ("3", "seed"), "width": ("4", "width"), "height": ("4", "height"), "frames": ("4", "length"), "image": ("5", "image"), "fps": ("6", "frame_rate")}
 
 
-@pytest.mark.parametrize("class_type,field,name", [
-    ("LoadVideo", "file", "video"), ("VHS_LoadVideo", "video", "video"),
-    ("VHS_LoadVideoFFmpeg", "video", "video"), ("LoadAudio", "audio", "audio"),
+@pytest.mark.parametrize("class_type,field,name,media,input_type", [
+    ("LoadImage", "image", "image", "image", None),
+    ("LoadVideo", "file", "video_ref", "video", "COMBO"), ("VHS_LoadVideo", "video", "video_ref", "video", "COMBO"),
+    ("VHS_LoadVideoFFmpeg", "video", "video_ref", "video", "COMBO"), ("LoadAudio", "audio", "audio_ref", "audio", "COMBO"),
 ])
-def test_media_loader_bindings(class_type, field, name):
+def test_media_loader_bindings(class_type, field, name, media, input_type):
     node = VibeNode("1", class_type, inputs={field: "input.file"})
     binding = _infer_public_input_bindings({"1": node}, {})[0]
-    assert (binding.name, binding.field, binding.media_semantics) == (name, field, name)
+    assert (binding.name, binding.field, binding.media_semantics, binding.type) == (name, field, media, input_type)
 
 
 def test_ambiguous_input_is_reported_and_not_bound(tmp_path, monkeypatch):
