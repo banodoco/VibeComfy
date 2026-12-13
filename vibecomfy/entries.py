@@ -102,7 +102,7 @@ def draft_entry(workflow: Any, entry_id: str, *, bundle: str = "bundle", input_a
     for name in input_ambiguities or {}:
         binds.pop(name, None)
     has_image = "image" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("image", "input_image"))
-    has_video = "video" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("video", "input_video"))
+    has_video = "video" in (input_ambiguities or {}) or "video_ref" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("video", "video_ref", "input_video"))
     transcribe = any(node.class_type == "VibeComfySaveTranscript" for node in workflow.runtime_nodes().values())
     modes = (["transcribe"] if transcribe else []) if kind == "audio" else [{"image": "edit" if has_image else "t2i", "video": "v2v" if has_video else "i2v" if has_image else "t2v"}[kind]]
     from vibecomfy.model_assets import _referenced_model_values
