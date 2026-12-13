@@ -3248,8 +3248,15 @@ def emit_bundle(
     destination: str | Path,
     provenance: Any,
     parent_revision: str = "",
+    *,
+    extra_members: Mapping[str | Path, bytes] | None = None,
 ) -> WorkflowBundle:
-    """Write a canonical ``build()`` source candidate and return its bundle."""
+    """Write a canonical ``build()`` source candidate and return its bundle.
+
+    ``extra_members`` publishes immutable sibling evidence (such as the
+    declared ``source.json``) in the same recoverable replacement set as the
+    canonical Python/companion pair, mirroring ``emit_bundle_with_candidate``.
+    """
     from vibecomfy.porting.object_info.consume import BundleReadSet
 
     read_set = BundleReadSet()
@@ -3297,7 +3304,9 @@ def emit_bundle(
         external_custody=True,
         read_set=read_set,
     )
-    _atomic_publish_pair(path, source, bundle.ui_sidecar, expected=bundle, read_set=read_set)
+    _atomic_publish_pair(
+        path, source, bundle.ui_sidecar, expected=bundle, extra_members=extra_members, read_set=read_set
+    )
     return bundle
 
 

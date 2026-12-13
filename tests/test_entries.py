@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -176,3 +177,67 @@ def test_import_retains_dimension_frame_and_fps_inputs(tmp_path):
     wf.set_input("image", "other.png")
     wf.set_input("fps", 12)
     assert wf.nodes[wf.inputs["fps"].node_id].inputs["frame_rate"] == 12
+
+
+_SAM_BUNDLE = Path(__file__).parent / "fixtures" / "sam_bundle"
+
+
+def _copy_sam_bundle(destination: Path) -> Path:
+    destination.mkdir(parents=True)
+    for name in ("workflow.py", "workflow.vibe.json", "source.json"):
+        shutil.copy2(_SAM_BUNDLE / name, destination / name)
+    return destination
+
+
+def test_python_bundle_entry_carries_declared_source_member(tmp_path):
+    from vibecomfy.security.provenance import Provenance
+    from vibecomfy.workflow_bundle import load_bundle
+
+    source = _copy_sam_bundle(tmp_path / "sam-bundle")
+    entry = import_as_entry(source, "sam-separate", tmp_path / "entries")
+    published = Path(entry["bundle"])
+    assert (published / "source.json").read_bytes() == (source / "source.json").read_bytes()
+    restored = load_bundle(published / "workflow.py", trust=Provenance.USER_CONFIRMED)
+    assert restored.workflow.id == "sam-audio-separation.api"
+    assert entry["kind"] == "audio"
+    assert any(node.class_type == "SaveAudio" for node in restored.workflow.nodes.values())
+
+
+def test_python_bundle_missing_declared_source_member_is_refused(tmp_path):
+    root = tmp_path / "entries"
+    first = import_as_entry(_copy_sam_bundle(tmp_path / "good"), "sam-separate", root)
+    destination = root / "sam-separate"
+    manifest = (destination / "entry.json").read_bytes()
+    members = set(destination.iterdir())
+    broken = _copy_sam_bundle(tmp_path / "broken")
+    (broken / "source.json").unlink()
+    with pytest.raises(ValueError, match=r"declares 'source\.json'.*missing"):
+        import_as_entry(broken, "sam-separate", root, replace=True)
+    assert (destination / "entry.json").read_bytes() == manifest
+    assert load_entry(destination) == first
+    assert set(destination.iterdir()) == members
+    assert (Path(first["bundle"]) / "source.json").read_bytes() == (_SAM_BUNDLE / "source.json").read_bytes()
+
+
+def test_python_bundle_declared_source_digest_mismatch_is_refused(tmp_path):
+    corrupt = _copy_sam_bundle(tmp_path / "corrupt")
+    (corrupt / "source.json").write_bytes((corrupt / "source.json").read_bytes() + b"\n")
+    root = tmp_path / "entries"
+    with pytest.raises(ValueError, match="digest mismatch"):
+        import_as_entry(corrupt, "sam-separate", root)
+    assert not (root / "sam-separate").exists()
+
+
+def test_declared_member_and_digest_helpers_fail_closed():
+    from vibecomfy.entries import _declared_member_name, _recorded_source_digests
+
+    assert _declared_member_name("source.json") == "source.json"
+    assert _declared_member_name("ready_templates/video/wan22_i2v.py") is None
+    assert _declared_member_name(None) is None
+    with pytest.raises(ValueError, match="escapes"):
+        _declared_member_name("../source.json")
+    digest = "c230cd0f9c799d4c82f9a397d606da3c6e5b4b8f20554de87fe4cddcbf59199a"
+    assert _recorded_source_digests([{"source_hash": f"sha256:{digest}"}]) == {digest}
+    assert _recorded_source_digests([{"source_hash": digest}]) == {digest}
+    with pytest.raises(ValueError, match="malformed"):
+        _recorded_source_digests([{"source_hash": "not-a-digest"}])
