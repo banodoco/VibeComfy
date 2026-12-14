@@ -297,7 +297,11 @@ def _infer_public_input_bindings(
                     "audio": ("audio_ref", "COMBO"),
                     "video": ("video_ref", "COMBO"),
                 }[media]
-                add(name, str(node_id), field, type=input_type, required=True, aliases=(f"input_{media}",), media_semantics=media)
+                # Earlier inference named audio/video pickers after the media
+                # kind; keep that name as an alias so existing callers and
+                # entries that pass `audio`/`video` resolve to the same input.
+                aliases = (f"input_{media}",) if name == media else (f"input_{media}", media)
+                add(name, str(node_id), field, type=input_type, required=True, aliases=aliases, media_semantics=media)
         if (
             "seed" in fields
             and isinstance(fields["seed"], int)

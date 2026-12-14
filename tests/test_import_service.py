@@ -123,6 +123,34 @@ def test_import_exposes_single_loadaudio_as_audio_ref(tmp_path: Path, monkeypatc
     assert spec.media_semantics == "audio"
     wf.set_input("audio_ref", "other.wav")
     assert wf.nodes[spec.node_id].inputs["audio"] == "other.wav"
+    # Callers and entries that used the earlier inferred name keep working.
+    assert "audio" in spec.aliases
+    wf.set_input("audio", "legacy.wav")
+    assert wf.nodes[spec.node_id].inputs["audio"] == "legacy.wav"
+
+
+@pytest.mark.parametrize("class_type,field", [("LoadVideo", "file"), ("VHS_LoadVideo", "video")])
+def test_import_exposes_video_ref_and_keeps_video_alias(tmp_path: Path, monkeypatch, class_type: str, field: str) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = {
+        "1": {"class_type": class_type, "inputs": {field: "input.mp4"}},
+        "2": {"class_type": "SaveVideo", "inputs": {"video": ["1", 0], "filename_prefix": "video/out", "format": "auto", "codec": "auto"}},
+    }
+    artifacts = import_workflow_bytes(json.dumps(source).encode(), workflow_id="video-passthrough.api")
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    (folder / "workflow.py").write_bytes(artifacts.python_bytes)
+    (folder / "workflow.vibe.json").write_bytes(artifacts.companion_bytes)
+    (folder / "source.json").write_bytes(artifacts.source_bytes)
+    wf = load_bundle(folder / "workflow.py", trust=Provenance.USER_CONFIRMED).workflow
+    spec = wf.inputs["video_ref"]
+    assert spec.field == field
+    assert spec.media_semantics == "video"
+    assert "video" in spec.aliases
+    wf.set_input("video_ref", "new.mp4")
+    assert wf.nodes[spec.node_id].inputs[field] == "new.mp4"
+    wf.set_input("video", "legacy.mp4")
+    assert wf.nodes[spec.node_id].inputs[field] == "legacy.mp4"
 
 
 def test_import_rejects_external_digest_that_does_not_match_source(tmp_path: Path, monkeypatch) -> None:
