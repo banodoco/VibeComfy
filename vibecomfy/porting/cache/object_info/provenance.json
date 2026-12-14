@@ -1,5 +1,5 @@
 {
-  "class_count": 2121,
+  "class_count": 2127,
   "packs": {
     "AILab_AudioDuration@runpod-snapshot.json": {
       "classes": 1,
@@ -218,6 +218,19 @@
       "pack_version": "cpu-runtime",
       "schema_sha256": "b9ec8e326a302a5015157c1f80dfdc1a93130aef9dc59084c37182f3711983e9",
       "source_kind": "runtime_object_info"
+    },
+    "ComfyUI-SAM-Audio@live-3cfbd03.json": {
+      "capture_scope": "six named SAM-Audio classes only",
+      "capture_sha256": "2b48eca2deca7531c3b9a4185b592f195a7d4baba29d347ce1c9911cc975a810",
+      "classes": 6,
+      "comfyui_commit": "6bfaacc67c2103481e5f0c84d75257cd0581d86a",
+      "license": "MIT",
+      "locked_commit": "3cfbd03da3019c7252ba13efd5694b1b2ff487e5",
+      "pack": "ComfyUI-SAM-Audio",
+      "pack_version": "live-3cfbd03",
+      "repo": "https://github.com/ethanfel/ComfyUI-SAM-Audio.git",
+      "schema_sha256": "28490e6f5f83a5bbd416622842b58b2ae8bd4ecd69c1dd96e5aa4809b6ad49a2",
+      "source_kind": "live_object_info"
     },
     "ComfyUI-SubjectStyle-CSV@on_demand_static-4766731.json": {
       "captured_at": "2026-08-26T17:00:11.041+00:00",

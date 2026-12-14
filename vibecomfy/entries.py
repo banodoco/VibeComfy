@@ -1,12 +1,13 @@
 """Thin user entries over canonical imported workflow bundles."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Callable, Iterable, Mapping
 
 _ENTRY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -102,7 +103,7 @@ def draft_entry(workflow: Any, entry_id: str, *, bundle: str = "bundle", input_a
     for name in input_ambiguities or {}:
         binds.pop(name, None)
     has_image = "image" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("image", "input_image"))
-    has_video = "video" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("video", "input_video"))
+    has_video = "video" in (input_ambiguities or {}) or "video_ref" in (input_ambiguities or {}) or any(name in binds or any(name in i.aliases for i in workflow.inputs.values()) for name in ("video", "video_ref", "input_video"))
     transcribe = any(node.class_type == "VibeComfySaveTranscript" for node in workflow.runtime_nodes().values())
     modes = (["transcribe"] if transcribe else []) if kind == "audio" else [{"image": "edit" if has_image else "t2i", "video": "v2v" if has_video else "i2v" if has_image else "t2v"}[kind]]
     from vibecomfy.model_assets import _referenced_model_values
@@ -160,6 +161,126 @@ def merge_entry_added_node_refs(
     ] + incoming
 
 
+_SOURCE_MEMBER_KEYS = ("source_ref", "source_workflow_path", "source_path", "source_workflow")
+_SOURCE_DIGEST_KEYS = ("source_hash", "source_digest")
+
+
+def _provenance_mappings(workflow: Any, bundle_provenance: Any = None) -> list[Mapping[str, Any]]:
+    mappings: list[Mapping[str, Any]] = []
+    metadata = getattr(workflow, "metadata", None)
+    if isinstance(metadata, Mapping):
+        mappings.append(metadata)
+        nested = metadata.get("provenance")
+        if isinstance(nested, Mapping):
+            mappings.append(nested)
+    source_provenance = getattr(getattr(workflow, "source", None), "provenance", None)
+    if isinstance(source_provenance, Mapping):
+        mappings.append(source_provenance)
+    if isinstance(bundle_provenance, Mapping):
+        mappings.append(bundle_provenance)
+    return mappings
+
+
+def _declared_member_name(value: Any) -> str | None:
+    """Return a bare bundle-member name, or None for a provenance path."""
+    if not isinstance(value, str) or not value:
+        return None
+    if value in {".", ".."}:
+        raise ValueError(f"declared bundle member {value!r} is invalid")
+    if "/" in value or "\\" in value or Path(value).is_absolute():
+        if ".." in PurePosixPath(value).parts or ".." in PureWindowsPath(value).parts:
+            raise ValueError(f"declared bundle member {value!r} escapes the bundle directory")
+        return None
+    return value
+
+
+def _declared_source_members(mappings: Iterable[Mapping[str, Any]]) -> set[str]:
+    members: set[str] = set()
+    for mapping in mappings:
+        for key in _SOURCE_MEMBER_KEYS:
+            name = _declared_member_name(mapping.get(key))
+            if name is not None:
+                members.add(name)
+    return members
+
+
+def _recorded_source_digests(mappings: Iterable[Mapping[str, Any]]) -> set[str]:
+    digests: set[str] = set()
+    for mapping in mappings:
+        for key in _SOURCE_DIGEST_KEYS:
+            value = mapping.get(key)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                continue
+            if not isinstance(value, str):
+                raise ValueError(f"recorded source digest {value!r} is malformed")
+            text = value.strip()
+            hexpart = text[7:] if text[:7].lower() == "sha256:" else text
+            hexpart = hexpart.lower()
+            if len(hexpart) != 64 or any(char not in "0123456789abcdef" for char in hexpart):
+                raise ValueError(f"recorded source digest {value!r} is malformed")
+            digests.add(hexpart)
+    return digests
+
+
+def _bundle_source_members(canonical: Any) -> dict[str, bytes]:
+    """Read the sibling members the bundle declares, verifying any digest."""
+    workflow = canonical.workflow
+    mappings = _provenance_mappings(workflow, canonical.provenance)
+    names = _declared_source_members(mappings)
+    if not names:
+        return {}
+    python_path = canonical.python_path
+    if python_path is None:
+        source_path = getattr(workflow.source, "path", None)
+        if isinstance(source_path, (str, Path)) and Path(source_path).suffix.lower() == ".py":
+            python_path = Path(source_path)
+    if python_path is None:
+        raise ValueError(
+            f"source bundle declares {sorted(names)} but has no local Python source "
+            "to carry them from; refusing to publish an incomplete entry"
+        )
+    source_dir = Path(python_path).resolve().parent
+    members: dict[str, bytes] = {}
+    for name in sorted(names):
+        candidate = source_dir / name
+        if not candidate.is_file():
+            raise ValueError(
+                f"source bundle declares {name!r} but {candidate} is missing; "
+                "refusing to publish an incomplete entry"
+            )
+        if candidate.resolve().parent != source_dir:
+            raise ValueError(
+                f"declared bundle member {name!r} escapes the source bundle directory: {candidate}"
+            )
+        members[name] = candidate.read_bytes()
+    digests = _recorded_source_digests(mappings)
+    if len(digests) > 1:
+        raise ValueError(
+            f"source bundle records conflicting source digests {sorted(digests)}; "
+            "refusing to publish an incomplete entry"
+        )
+    if digests:
+        digest = next(iter(digests))
+        if "source.json" in members:
+            targets = ("source.json",)
+        elif len(members) == 1:
+            targets = tuple(members)
+        else:
+            raise ValueError(
+                "source bundle records a source digest but declares multiple members "
+                f"without source.json: {sorted(members)}; refusing to publish an incomplete entry"
+            )
+        for name in targets:
+            actual = hashlib.sha256(members[name]).hexdigest()
+            if actual != digest:
+                raise ValueError(
+                    f"declared bundle member {name!r} digest mismatch: "
+                    f"recorded sha256:{digest}, actual sha256:{actual}; "
+                    "refusing to publish an incomplete entry"
+                )
+    return members
+
+
 def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | None = None, *, replace: bool = False, add: Iterable[str] = (),
                     added_node_refs: Iterable[Mapping[str, Any]] = (),
                     before_publish: Callable[[dict[str, Any], Path], None] | None = None) -> dict[str, Any]:
@@ -168,6 +289,9 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
     The optional caller hook receives the loaded, unpublished entry and its
     revision directory (including entry.json). It may validate the actual
     bundle and write revision-local sidecars. Any exception aborts publication.
+    A Python source bundle's declared sibling members (such as ``source.json``)
+    are carried into the staged revision; a missing or digest-mismatched
+    member aborts publication before the commit point.
     Every new replacement uses revision-v2-* and retains its local entry.json,
     including imports with no hook. Historical revisions are never migrated.
     The entry directory and older bundle paths stay intact for readers that
@@ -222,8 +346,21 @@ def import_as_entry(source: str | Path, entry_id: str, directory: str | Path | N
         else:
             canonical = load_bundle(source_path, trust=Provenance.USER_CONFIRMED)
             apply_added_node_refs(canonical.workflow, refs)
-            emit_bundle(canonical.workflow, folder / "workflow.py", canonical.provenance)
+            extra_members = {
+                folder / name: payload for name, payload in _bundle_source_members(canonical).items()
+            }
+            emit_bundle(
+                canonical.workflow, folder / "workflow.py", canonical.provenance,
+                extra_members=extra_members or None,
+            )
         workflow = load_bundle(folder / "workflow.py", trust=Provenance.USER_CONFIRMED).workflow
+        if artifacts is None:
+            for name in sorted(_declared_source_members(_provenance_mappings(workflow))):
+                if not (folder / name).is_file():
+                    raise ValueError(
+                        f"emitted bundle declares {name!r} but it was not carried into "
+                        "the staged revision; refusing to publish an incomplete entry"
+                    )
         manifest = draft_entry(workflow, entry_id, bundle="bundle", input_ambiguities=artifacts.report.get("input_ambiguities") if artifacts else None)
         (staging / "entry.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         if before_publish is not None:

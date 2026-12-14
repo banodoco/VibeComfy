@@ -3341,6 +3341,19 @@ def _socket_index(names: Any, value: Any) -> int | None:
     return None
 
 
+def _node_owner_label(node: Any) -> str:
+    """Name the node class and id a roster error belongs to, when known."""
+    class_type = getattr(node, "class_type", None)
+    if class_type is None and isinstance(node, Mapping):
+        class_type = node.get("class_type")
+    if not isinstance(class_type, str) or not class_type:
+        return ""
+    node_id = getattr(node, "id", None)
+    if node_id is None and isinstance(node, Mapping):
+        node_id = node.get("id")
+    return f" for {class_type} (node {node_id})" if node_id is not None else f" for {class_type}"
+
+
 def _port_roster(node: Any, direction: str) -> Any:
     field = f"native_{direction}_names"
     roster = getattr(node, field, None)
@@ -3400,9 +3413,17 @@ def _port_index_for_node(
         and not isinstance(roster, (list, tuple))
         and not witnessed_numeric_output
     ):
+        owner = _node_owner_label(node)
         raise WorkflowCompileError(
             "unknown_virtual_wire_port",
-            f"cannot derive {direction} port {value!r}: native {direction} roster is missing at {where}",
+            f"cannot derive {direction} port {value!r}: native {direction} roster is missing"
+            f"{owner} at {where}",
+            next_action=(
+                "This node's class has no captured schema in the workflow, so its ports "
+                "cannot be derived. Capture the schema from a ComfyUI server that has the "
+                "class installed (vibecomfy schemas refresh --server-url <ComfyUI URL>), "
+                "then import the workflow again against that schema."
+            ),
         )
     if isinstance(roster, (list, tuple)):
         # A roster is evidence, not merely a length hint.  Empty rosters and
