@@ -104,6 +104,9 @@ def test_media_loader_bindings(class_type, field, name, media, input_type):
     node = VibeNode("1", class_type, inputs={field: "input.file"})
     binding = _infer_public_input_bindings({"1": node}, {})[0]
     assert (binding.name, binding.field, binding.media_semantics, binding.type) == (name, field, media, input_type)
+    # The pre-rename media-kind name stays accepted as an alias.
+    expected_aliases = (f"input_{media}",) if name == media else (f"input_{media}", media)
+    assert tuple(binding.aliases) == expected_aliases
 
 
 def test_ambiguous_input_is_reported_and_not_bound(tmp_path, monkeypatch):
