@@ -861,6 +861,20 @@ def download(
                 raise RuntimeError("model destination changed before first-use publication")
             if _temp_identity(tmp) != tmp_identity:
                 raise RuntimeError("download temporary file changed before final replace")
+            # The staged body is the witnessed bytes.  Publish its receipt at
+            # the final path before the swap: os.replace preserves the inode,
+            # size and mtime, so the receipt already describes the published
+            # file if publication is interrupted after the replace.
+            _write_source_receipt(
+                receipt_path,
+                path=path,
+                requested_url=requested_url,
+                requested_revision=requested_revision,
+                fetch_url=fetch_url,
+                effective_url=effective_url,
+                fingerprint=_model_stat_fingerprint(tmp),
+                observed_sha256=digest.hexdigest(),
+            )
         _assert_destination_stable(authorized_root, path, field=destination_field)
         os.replace(tmp, path)
         _assert_destination_stable(authorized_root, path, field=destination_field)

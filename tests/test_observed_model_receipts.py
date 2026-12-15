@@ -94,6 +94,40 @@ def test_fake_download_to_entry_receipt_round_trip(tmp_path, fake_client, entry_
         fetch.read_bundle_model_receipts(Path(selected["bundle"]), [{**ASSET, "url": ASSET["url"] + "?new=1"}])
 
 
+def test_staged_receipt_carries_through_interrupted_publication(tmp_path, fake_client, monkeypatch):
+    models = tmp_path / "models"
+    client, calls = fake_client
+    bounds = _bounds(models)
+    published = fetch.local_path(ASSET, root=models)
+    real_replace = os.replace
+
+    class InterruptedSwap:
+        """Swap the staged body into place, then fail like a crashed publisher."""
+
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        @staticmethod
+        def replace(source, destination):
+            real_replace(source, destination)
+            if Path(destination) == published:
+                raise OSError("interrupted after model publication")
+
+    monkeypatch.setattr(fetch, "os", InterruptedSwap())
+    with pytest.raises(OSError, match="interrupted after model publication"):
+        fetch.download(ASSET, root=models, client=client, first_use=bounds)
+    assert published.read_bytes() == BODY
+    # The staged body's identity is already published for the final path.
+    receipt = fetch.read_resolution_receipt(ASSET, root=models)
+    assert receipt is not None
+    assert receipt["observed_sha256"] == hashlib.sha256(BODY).hexdigest()
+    assert receipt["size_bytes"] == len(BODY)
+    assert receipt["stat"] == fetch._model_stat_fingerprint(published)
+    monkeypatch.setattr(fetch, "os", os)
+    assert fetch.download(ASSET, root=models, client=client, first_use=bounds) == published
+    assert calls == [ASSET["url"]]
+
+
 def test_mutated_source_receipt_cannot_be_promoted(tmp_path, fake_client):
     client, calls = fake_client
     bounds = _bounds(tmp_path)
