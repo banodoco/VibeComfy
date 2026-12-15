@@ -1027,3 +1027,149 @@ def test_package_consumer_normalization_never_hides_credentials(tmp_path, bounda
     assert "EXAMPLE_SECRET" not in "".join(traceback.format_exception(caught.value))
     assert not runner.temporary.exists()
     assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("fields,selected,requirements,extra,root_file", [
+    pytest.param({}, "requirements.txt", ["requirements-only==1"], [], True, id="omitted"),
+    pytest.param({"pip_no_deps": []}, None, [], [], True, id="pip-only-empty"),
+    pytest.param({"pip_no_deps": ["extra==2"]}, None, [], ["extra==2"], True, id="pip-only"),
+    pytest.param({"requirements_txt": None, "pip_no_deps": []}, None, [], [], True, id="explicit-null"),
+    pytest.param({"requirements_txt": "requirements.txt", "pip_no_deps": []},
+                 "requirements.txt", ["requirements-only==1"], [], True, id="explicit-root"),
+    pytest.param({"pip_no_deps": ["z-last==2", "a-first==1", "z-last==2"]},
+                 None, [], ["z-last==2", "a-first==1", "z-last==2"], True, id="pip-only-ordered"),
+    pytest.param({"requirements_txt": "deps/selected.txt",
+                  "pip_no_deps": ["z-last==2", "a-first==1", "z-last==2"]},
+                 "deps/selected.txt", ["selected-only==3"],
+                 ["z-last==2", "a-first==1", "z-last==2"], True, id="alternate-ordered"),
+    pytest.param({}, None, [], [], False, id="omitted-no-root"),
+])
+def test_rs1_2_recipe_agrees_with_pinned_source_and_installer(
+        tmp_path, monkeypatch, fields, selected, requirements, extra, root_file):
+    import json
+    import sys
+
+    from vibecomfy.node_approvals import approval_record, consent_token, require_approved_nodes
+    from vibecomfy.node_packs import LockEntry, _install
+    from vibecomfy.node_recipes import recipe_sha256
+    from vibecomfy.requirements import plan, plan_digest
+
+    files = {
+        "deps/selected.txt": "selected-only==3\n",
+        "__init__.py": "raise AssertionError('source must not execute')\n"
+                       "NODE_CLASS_MAPPINGS = {'RecipeSelectionFixture': object}\n",
+        "install.py": "raise AssertionError('install.py must not execute')\n",
+    }
+    if root_file:
+        files["requirements.txt"] = "requirements-only==1\n"
+    upstream, commit = _commit(tmp_path, files)
+    tree = subprocess.check_output(
+        ["git", "-C", str(upstream), "rev-parse", "HEAD^{tree}"], text=True).strip()
+    workflow = tmp_path / "workflow.json"
+    workflow.write_text(json.dumps({"1": {"class_type": "RecipeSelectionFixture", "inputs": {}}}))
+    root = tmp_path / "selected-target"
+    root.mkdir()
+    target = {"root": str(root), "python": sys.executable, "placement_class": "local",
+              "location": "local", "owner": "astrid", "layout": "managed",
+              "comfyui_root": str(root / "ComfyUI"), "models_root": str(root / "models"),
+              "custom_nodes_root": str(root / "ComfyUI/custom_nodes")}
+    ref = {"slug": "ExamplePack", "source": "git", "url": REPO, "commit": commit, **fields}
+    monkeypatch.setattr(_install, "resolve_node_packs", lambda *a, **k: [])
+    monkeypatch.setattr(_install, "get_known_node_packs", lambda *a, **k: [])
+    monkeypatch.setattr("socket.socket.connect", lambda *a, **k: pytest.fail("network not allowed"))
+    git_runner = LocalGit(upstream)
+    options_seen = []
+
+    def source_reader(repo, pin, **options):
+        options_seen.append(options)
+        return inspect_source(repo, pin, runner=git_runner, **options)
+
+    # The pip runner writes only synthetic reports in the installer's scratch
+    # directory; no command is executed and the selected target is untouched.
+    constraint = tmp_path / "fixture-constraints.txt"
+    constraint.write_text("")
+    monkeypatch.setattr(_install, "_protected_runtime_packages", lambda *a, **k: {})
+    before = _snapshot(tmp_path)
+    result = plan(workflow, target=target, added_node_refs=[ref], source_inspector=source_reader)
+    item, = [row for row in result["requirements"] if row["kind"] == "node"]
+    expected_recipe = {"requirements_txt": selected, "pip_no_deps": extra}
+    expected_node = {"repo": REPO, "commit": commit, **expected_recipe}
+    expected_record = approval_record(expected_node, placement_class="local")
+    assert result["inputs"]["added_node_refs"] == [ref]
+    assert item["recipe"] == expected_recipe
+    assert item["node"] == expected_node
+    assert item["recipe_sha256"] == recipe_sha256(expected_recipe) == expected_record["recipe_sha256"]
+    if selected is None and not extra:
+        assert item["recipe_sha256"] == "ca251b9b0b6bf9d50fd6c8cedf80489d8cf28e49806dfd028eee12d2e008c340"
+    assert item["approval"]["record"] == expected_record
+    assert item["approval"]["consent_code"] == consent_token(expected_record)
+    assert item["approval"]["state"] == "needs_approval"
+    assert item["approval"]["runtime_grant"] == "not_observed"
+    evidence = item["source_tree"]
+    assert evidence["commit"] == commit and evidence["tree"] == tree
+    assert evidence["recipe"] == {"requirements_txt": selected, "pip_no_deps": []}
+    assert evidence["packages"] == requirements
+    assert [row["path"] for row in evidence["files"]] == ([selected] if selected else [])
+    if selected is not None:
+        observed, = evidence["files"]
+        assert observed["content"] == files[selected]
+        assert observed["sha256"] == hashlib.sha256(files[selected].encode()).hexdigest()
+    assert evidence["install_py"]["run"] is False
+    assert [(row["origin"], row["requirement"]) for row in item["packages"]] == (
+        [("requirements", value) for value in requirements]
+        + [("pip_no_deps", value) for value in extra])
+    assert not {"source_tree_unavailable", "dependency_tree_incomplete",
+                "recipe_file_unobserved", "node_class_unresolved"} & {g["code"] for g in result["gaps"]}
+    assert item["action"]["install_py"] == "never"
+    assert result["digest"] == plan_digest(result)
+    accepted = plan(workflow, target=target, added_node_refs=[ref],
+                    source_inspector=source_reader, approvals=[expected_record])
+    approved_item, = [row for row in accepted["requirements"] if row["kind"] == "node"]
+    assert approved_item["approval"]["state"] == "record_matches"
+    assert approved_item["approval"]["record"] == expected_record
+    assert approved_item["recipe"] == item["recipe"]
+    assert approved_item["source_tree"] == evidence
+    assert approved_item["packages"] == item["packages"]
+    assert accepted["digest"] == plan_digest(accepted) != result["digest"]
+    assert options_seen == ([{"requirements_txt": selected}] if fields else [{}]) * 2
+    assert require_approved_nodes([approved_item["node"]], [expected_record],
+                                  placement_class="local") == [expected_record]
+
+    # Reconstruct the existing installer's LockEntry from the approved node,
+    # never from the source inspector's dependency-file discovery.
+    node = approved_item["node"]
+    entry = LockEntry(name=ref["slug"], url=node["repo"], commit=node["commit"],
+                      requirements_txt=node["requirements_txt"],
+                      pip_no_deps=tuple(node["pip_no_deps"]))
+    calls = []
+
+    def record_pip(argv, **kwargs):
+        assert argv[:5] == [sys.executable, "-I", "-m", "pip", "install"]
+        assert not Path(kwargs["cwd"]).is_relative_to(upstream)
+        arguments = list(argv[5:])
+        dry_run = arguments[:1] == ["--dry-run"]
+        if dry_run:
+            assert arguments[1] == "--report"
+            Path(arguments[2]).write_text('{"install":[]}')
+            arguments = arguments[3:]
+        assert arguments[:2] == ["--constraint", str(constraint)]
+        calls.append((dry_run, arguments[2:]))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    constraint_token = _install._ACTIVE_PIP_CONSTRAINT.set(constraint)
+    runtime_token = _install._ACTIVE_RUNTIME_REQUIREMENTS.set(())
+    try:
+        assert _install._install_pack_pip_packages(
+            entry.name, None, record_pip, restore_entry=entry, install_dir=upstream) is None
+    finally:
+        _install._ACTIVE_RUNTIME_REQUIREMENTS.reset(runtime_token)
+        _install._ACTIVE_PIP_CONSTRAINT.reset(constraint_token)
+    steps = ([["-r", str((upstream / selected).resolve())]] if selected else [])
+    steps.extend(["--no-deps", value] for value in extra)
+    assert calls == ([(True, step) for step in steps]
+                     + [(dry_run, step) for step in steps for dry_run in (True, False)])
+    assert all(call[0] == "git" and "checkout" not in call for call in git_runner.calls)
+    assert not git_runner.temporary.exists()
+    assert _snapshot(tmp_path) == before
+    assert not list(root.iterdir())
+

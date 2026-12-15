@@ -71,6 +71,28 @@ def plan(
     workflow=None,
     source_inspector: Callable[[str, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Produce the full canonical plan; use public_plan for public transport.
+
+    The full semantic binding and existing FILE/ENTRY/admitted-workflow
+    behavior are preserved. Neither producer grants authority or applies work.
+    """
+    return _produce_plan(source, target=target, add=add, add_models=add_models,
+                         added_node_refs=added_node_refs, approvals=approvals,
+                         workflow=workflow, source_inspector=source_inspector)
+
+
+def _produce_plan(
+    source,
+    *,
+    target,
+    add: Sequence[str] = (),
+    add_models: Sequence[str | Mapping[str, Any]] = (),
+    added_node_refs: Sequence[Mapping[str, Any]] = (),
+    approvals: Sequence[Mapping[str, Any]] = (),
+    workflow=None,
+    source_inspector: Callable[[str, str], Mapping[str, Any]] | None = None,
+    public_view: bool = False,
+) -> dict[str, Any]:
     """Describe FILE/ENTRY requirements without target or entry mutation.
 
     ``target`` is the already-selected target. It carries ``root``, ``python``,
@@ -98,6 +120,11 @@ def plan(
     reject_inline_credentials({"source": source, "workflow": workflow, "target": target,
                                "add": add, "add_models": add_models,
                                "added_node_refs": added_node_refs, "approvals": approvals})
+    if public_view:
+        from ._public import reject_public_credentials
+        reject_public_credentials({"source": source, "workflow": workflow, "target": target,
+                                   "add": add, "add_models": add_models,
+                                   "added_node_refs": added_node_refs, "approvals": approvals})
     for ref in added_node_refs:
         _validate_recipe_packages(ref)
     selected = normalize_target(target)
@@ -105,7 +132,7 @@ def plan(
     requirements: list[dict[str, Any]] = []
     read_source = source_inspector or inspect_source
     try:
-        built, binding = read_workflow(source, workflow=workflow)
+        built, binding = read_workflow(source, workflow=workflow, public_view=public_view)
     except WorkflowNotAdmitted as exc:
         result = {"schema": _SCHEMA, "workflow": exc.binding, "target": selected,
                   "target_observed": _observe_target(selected, gaps),
@@ -235,12 +262,16 @@ def _validate_recipe_packages(recipe):
     if isinstance(recipe, Mapping) and isinstance(recipe.get("pip_no_deps"), (list, tuple)):
         for value in recipe["pip_no_deps"]:
             if isinstance(value, str):
-                parse_package_declaration(value)
+                parse_package_declaration(value, individual_argument=True)
 
 
 def _source_evidence(reader, repo, commit, *, ref):
     _validate_recipe_packages(ref)
-    options = {"requirements_txt": ref["requirements_txt"]} if "requirements_txt" in ref else {}
+    recipe_fields = {key: ref[key] for key in ("requirements_txt", "pip_no_deps") if key in ref}
+    recipe = canonical_recipe(recipe_fields)
+    # Either authored field selects an explicit recipe. Only a wholly omitted
+    # recipe may discover a root file; a pip-only recipe selects no file.
+    options = {"requirements_txt": recipe["requirements_txt"]} if recipe_fields else {}
     evidence = copy.deepcopy(dict(reader(repo, commit, **options)))
     reject_inline_credentials(evidence)
     # These are parsed dependency declarations. Raw file content and arbitrary
@@ -249,6 +280,7 @@ def _source_evidence(reader, repo, commit, *, ref):
         for value in evidence.get(field, ()):
             parse_package_declaration(value)
     _validate_recipe_packages(evidence.get("recipe"))
+    canonical_recipe(evidence.get("recipe"))
     if evidence.get("repo") != repo or evidence.get("commit") != commit:
         raise ValueError("source inspection returned a different repository or commit")
     if not _COMMIT.fullmatch(str(evidence.get("tree", ""))):
@@ -256,6 +288,9 @@ def _source_evidence(reader, repo, commit, *, ref):
     if not isinstance(evidence.get("class_names"), list):
         raise ValueError("source inspection needs explicit class evidence")
     _json(evidence)
+    # Internal provenance for the source cache: an explicit null selection
+    # does not prove that automatic discovery found no root file.
+    evidence["_requirements_auto"] = not recipe_fields
     return evidence
 
 
@@ -291,9 +326,30 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
     from ._observe import observe_node
     from vibecomfy.node_approvals import approval_record, approval_matches, consent_token, reviewed_lock_entry
     identity = "node:" + name
-    recipe = canonical_recipe({key: ref[key] for key in ("requirements_txt", "pip_no_deps") if key in ref})
-    if evidence is not None and not any(key in ref for key in ("requirements_txt", "pip_no_deps")):
-        recipe = canonical_recipe(evidence["recipe"])
+    recipe_fields = {key: ref[key] for key in ("requirements_txt", "pip_no_deps") if key in ref}
+    recipe = canonical_recipe(recipe_fields)
+    selection_mismatch = False
+    if evidence is not None:
+        evidence = dict(evidence)
+        automatic = evidence.pop("_requirements_auto")
+        source_recipe = canonical_recipe(evidence["recipe"])
+        selected_file = source_recipe["requirements_txt"]
+        if not recipe_fields:
+            if selected_file == "requirements.txt" or (selected_file is None and automatic):
+                recipe = canonical_recipe({"requirements_txt": selected_file})
+            else:
+                selection_mismatch = True
+        # The inspector describes only the selected file. Individual pip
+        # arguments come exclusively from the effective declared recipe.
+        # Do not publish incompatible evidence even if it came from a cache
+        # entry for the same repository and commit.
+        if (selection_mismatch or selected_file != recipe["requirements_txt"]
+                or source_recipe["pip_no_deps"]
+                or (selected_file is None and (evidence.get("packages") or evidence.get("constraints")))):
+            selection_mismatch = True
+            _gap(gaps, "source_tree_unavailable", identity, state="blocked",
+                 detail="source requirements selection disagrees with the effective recipe")
+            evidence = None
     node = {"repo": ref.get("url"), "commit": ref.get("commit"), **recipe}
     # The P56 value is a public consent code, not a credential. Keep its
     # canonical computation while using a field safe for Agent redaction.
@@ -360,6 +416,8 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
         if target.get("owner") != "astrid" and state != "missing":
             action = "manual"
             _gap(gaps, "human_environment_change", identity, state="blocked", who="human")
+    if selection_mismatch:
+        action = "manual"
     result = {"id": identity, "kind": "node", "node": node, "source": {"repo": node["repo"], "commit": node["commit"]},
             "restore_entry": restore_entry,
             "source_tree": evidence, "recipe": recipe, "recipe_sha256": recipe_sha256(recipe),
@@ -377,7 +435,9 @@ def _node_requirement(name, ref, evidence, target, approvals, gaps, *, restore_e
 def _package(value, origin):
     # A declaration stays a declaration. A floating version/range or index
     # version alone does not identify immutable downloadable package bytes.
-    declaration = parse_package_declaration(value)
+    declaration = parse_package_declaration(
+        value, individual_argument=origin in {"pip_no_deps", "reviewed_pip_packages"},
+    )
     commit, digest = declaration.immutable_identity()
     return {"requirement": declaration.original, "origin": origin, "immutable": bool(commit or digest),
             "commit": commit, "sha256": digest,

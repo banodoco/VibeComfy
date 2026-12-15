@@ -78,6 +78,28 @@ class_schema_sha256 = "82e0b1f31509a969cf441c45e2517d0cd93f31b5390cc16f4a0ffa244
 last_seen_at = "2026-05-20T09:08:36.504684+00:00"
 class_set = ["EmptyLTXVLatentVideo", "LTX2AttentionTunerPatch", "LTX2_NAG", "LTXAVTextEncoderLoader", "LTXVAudioVAEDecode", "LTXVAudioVAELoader", "LTXVChunkFeedForward", "LTXVConcatAVLatent", "LTXVConditioning", "LTXVCropGuides", "LTXVEmptyLatentAudio", "LTXVImgToVideo", "LTXVImgToVideoInplaceKJ", "LTXVPreprocess", "LTXVScheduler", "LTXVSeparateAVLatent", "LatentUpscaleModelLoader"]
 
+[nodepacks.ComfyUI-MiniMaxH3-Experiment]
+name = "ComfyUI-MiniMaxH3-Experiment"
+slug = "ComfyUI-MiniMaxH3-Experiment"
+source = "git"
+commit = "14cc4824d965f7c900b427b4d2d0241c8e7df58c"
+git_commit_sha = "14cc4824d965f7c900b427b4d2d0241c8e7df58c"
+url = "https://github.com/Kentskooking/ComfyUI-MiniMaxH3-Experiment.git"
+schema_hash = "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441"
+class_schema_sha256 = "3a33eb88ad8719288c54769dfe8676ac14a822dff2032a96706b999de277c441"
+class_set = ["H3ExperimentsGeneratedTimelineOffset", "H3ExperimentsMaskProfile", "H3ExperimentsOmniReferenceBlend", "H3ExperimentsVirtualHeadStart"]
+
+[nodepacks.ComfyUI-NKD-Basic-Tools]
+name = "ComfyUI-NKD-Basic-Tools"
+slug = "ComfyUI-NKD-Basic-Tools"
+source = "git"
+commit = "c157722a2b484d80dee6b6d3f166c90d9ec197b8"
+git_commit_sha = "c157722a2b484d80dee6b6d3f166c90d9ec197b8"
+url = "https://github.com/Nekodificador/ComfyUI-NKD-Basic-Tools.git"
+schema_hash = "453c4fd2aa3597745175452a80dd8e68718dca4075ae5a1087e1372073f06cfb"
+class_schema_sha256 = "453c4fd2aa3597745175452a80dd8e68718dca4075ae5a1087e1372073f06cfb"
+class_set = ["NKDEventCurveAudio", "NKDMiniMaxGuides"]
+
 [nodepacks.ComfyUI-Qwen3-TTS]
 name = "ComfyUI-Qwen3-TTS"
 slug = "ComfyUI-Qwen3-TTS"
@@ -106,6 +128,20 @@ last_seen_at = "2026-05-20T09:08:36.504684+00:00"
 class_set = ["AILab_Qwen3TTSCustomVoice", "AILab_Qwen3TTSCustomVoice_Advanced", "AILab_Qwen3TTSLoadVoice", "AILab_Qwen3TTSVoiceClone", "AILab_Qwen3TTSVoiceClone_Advanced", "AILab_Qwen3TTSVoiceDesign", "AILab_Qwen3TTSVoiceDesign_Advanced", "AILab_Qwen3TTSVoiceInstruct", "AILab_Qwen3TTSVoiceInstructZH", "AILab_Qwen3TTSVoicesLibrary", "AILab_Qwen3TTSWhisperSTT"]
 pip_packages = ["accelerate", "librosa", "openai-whisper", "qwen-tts", "soundfile", "tiktoken"]
 patches = [{ path = "qwen_tts/core/models/modeling_qwen3_tts.py", sha256 = "843101a8dc83a00430a2dfc644b149dbbf523396be30d2fe71ac7c8680da47b1" }, { path = "qwen_tts/core/tokenizer_12hz/modeling_qwen3_tts_tokenizer_v2.py", sha256 = "2e19371f13fbf1317a7e112357e9ba30c29ff9f5eb6843f485bb98b25ff23706" }, { path = "qwen_tts/core/models/configuration_qwen3_tts.py", sha256 = "7365d5a295b610a442e1f7feebba97e89433013bb59ec9da8c2d2b5c00aceb92" }]
+
+[nodepacks.ComfyUI-SAM-Audio]
+name = "ComfyUI-SAM-Audio"
+slug = "ComfyUI-SAM-Audio"
+source = "git"
+commit = "3cfbd03da3019c7252ba13efd5694b1b2ff487e5"
+git_commit_sha = "3cfbd03da3019c7252ba13efd5694b1b2ff487e5"
+url = "https://github.com/ethanfel/ComfyUI-SAM-Audio.git"
+schema_hash = "c7827c24999693b6a9ebd73ddf30d9ce5621858813872c707ef83e27b166b6ea"
+class_schema_sha256 = "c7827c24999693b6a9ebd73ddf30d9ce5621858813872c707ef83e27b166b6ea"
+class_set = ["SAMAudioPipelineLoader", "SAMAudioSpanPrompt", "SAMAudioSpanSeparator", "SAMAudioTextSeparator", "SAMAudioVideoSeparator", "SAMAudioVisualSeparator"]
+pip_packages = ["einops", "ftfy", "huggingface-hub", "regex", "safetensors", "timm", "torchdiffeq", "tqdm", "transformers>=4.54.0"]
+requirements_txt = "requirements.txt"
+pip_no_deps = ["dacvae @ git+https://github.com/facebookresearch/dacvae.git@414c20785fc3a28373073ea8ef7a1316eeeaca6e", "perception-models @ git+https://github.com/facebookresearch/perception_models.git@e72b6810b1133e1c879f2cc965d276eb73803f1f", "sam-audio @ git+https://github.com/facebookresearch/sam-audio.git@bb4c6999d2677c7402360e426afc01ddfad6dce0"]
 
 [nodepacks.ComfyUI-VideoHelperSuite]
 name = "ComfyUI-VideoHelperSuite"
@@ -172,6 +208,19 @@ class_schema_sha256 = "e3640990ce145928d9404234721b4f23fd02717c7f07af03b3d0be0f8
 last_seen_at = "2026-05-20T09:08:36.504684+00:00"
 class_set = ["DownloadAndLoadSAM2Model", "Florence2toCoordinates", "Sam2AutoSegmentation", "Sam2Segmentation", "Sam2VideoSegmentation", "Sam2VideoSegmentationAddPoints"]
 pip_packages = ["opencv-python-headless"]
+
+# Official ComfyUI source provenance for the stock H3 nodes, not a custom-node install request.
+# Retain the source-file hash used by the existing comfy_extras catalog entry.
+[nodepacks.comfy_extras]
+name = "comfy_extras"
+slug = "comfy_extras"
+source = "git"
+commit = "6bfaacc67c2103481e5f0c84d75257cd0581d86a"
+git_commit_sha = "6bfaacc67c2103481e5f0c84d75257cd0581d86a"
+url = "https://github.com/Comfy-Org/ComfyUI.git"
+schema_hash = "62ec72d4f3b879640dbd41b959a6c1112a82b77478509323094f49dae17fffdb"
+class_schema_sha256 = "62ec72d4f3b879640dbd41b959a6c1112a82b77478509323094f49dae17fffdb"
+class_set = ["MiniMaxH3AddGuide", "MiniMaxH3ImageToVideo"]
 
 [nodepacks.comfyui_controlnet_aux]
 name = "comfyui_controlnet_aux"

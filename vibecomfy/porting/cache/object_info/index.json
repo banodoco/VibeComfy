@@ -612,6 +612,10 @@
   "GrowMask": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "GrowMaskWithBlur": "ComfyUI-KJNodes@runpod-snapshot.json",
   "GuiderParameters": "ComfyUI-LTXVideo@runpod-snapshot.json",
+  "H3ExperimentsGeneratedTimelineOffset": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsMaskProfile": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsOmniReferenceBlend": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
+  "H3ExperimentsVirtualHeadStart": "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json",
   "HDRPreviewKJ": "ComfyUI-KJNodes@runpod-snapshot.json",
   "HEDPreprocessor_Provider_for_SEGS //Inspire": "ComfyUI-Inspire-Pack@on_demand_import-d23db9a.json",
   "HappyHorseImageToVideoApi": "comfy_core@object_info_comfyui_0.24.0.1.json",
@@ -1141,6 +1145,8 @@
   "MultimodalGuider": "ComfyUI-LTXVideo@runpod-snapshot.json",
   "NABLA_AttentionKJ": "ComfyUI-KJNodes@runpod-snapshot.json",
   "NAGuidance": "comfy_core@object_info_comfyui_0.24.0.1.json",
+  "NKDEventCurveAudio": "ComfyUI-NKD-Basic-Tools@cpu-runtime.json",
+  "NKDMiniMaxGuides": "ComfyUI-NKD-Basic-Tools@cpu-runtime.json",
   "NLFPredict": "ComfyUI-WanVideoWrapper@runpod-snapshot.json",
   "NormalizeAudioLoudness": "ComfyUI-WanVideoWrapper@runpod-snapshot.json",
   "NormalizeImages": "comfy_core@object_info_comfyui_0.24.0.1.json",
@@ -1367,6 +1373,12 @@
   "SAM3_TrackPreview": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "SAM3_TrackToMask": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "SAM3_VideoTrack": "comfy_core@object_info_comfyui_0.24.0.1.json",
+  "SAMAudioPipelineLoader": "ComfyUI-SAM-Audio@live-3cfbd03.json",
+  "SAMAudioSpanPrompt": "ComfyUI-SAM-Audio@live-3cfbd03.json",
+  "SAMAudioSpanSeparator": "ComfyUI-SAM-Audio@live-3cfbd03.json",
+  "SAMAudioTextSeparator": "ComfyUI-SAM-Audio@live-3cfbd03.json",
+  "SAMAudioVideoSeparator": "ComfyUI-SAM-Audio@live-3cfbd03.json",
+  "SAMAudioVisualSeparator": "ComfyUI-SAM-Audio@live-3cfbd03.json",
   "SDPoseDrawKeypoints": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "SDPoseFaceBBoxes": "comfy_core@object_info_comfyui_0.24.0.1.json",
   "SDPoseKeypointExtractor": "comfy_core@object_info_comfyui_0.24.0.1.json",
@@ -1990,6 +2002,12 @@
     "[\"ComfyUI-MelBandRoformer\",\"legacy\",\"ComfyUI-MelBandRoformer@stub.json\"]": [
       "ComfyUI-MelBandRoformer@stub.json"
     ],
+    "[\"ComfyUI-MiniMaxH3-Experiment\",\"git_commit\",\"14cc4824d965f7c900b427b4d2d0241c8e7df58c\"]": [
+      "ComfyUI-MiniMaxH3-Experiment@cpu-runtime.json"
+    ],
+    "[\"ComfyUI-NKD-Basic-Tools\",\"git_commit\",\"c157722a2b484d80dee6b6d3f166c90d9ec197b8\"]": [
+      "ComfyUI-NKD-Basic-Tools@cpu-runtime.json"
+    ],
     "[\"ComfyUI-Qwen3-TTS\",\"git_commit\",\"17c22adb80a63c1c51bf74549e71a5cf218f4e1b\"]": [
       "ComfyUI-Qwen3-TTS@on_demand_import-17c22ad.json"
     ],
@@ -1998,6 +2016,9 @@
     ],
     "[\"ComfyUI-QwenTTS\",\"git_commit\",\"d8122a8ba835b65fd65c113d2b273b1ad1579293\"]": [
       "ComfyUI-QwenTTS@cpu-runtime.json"
+    ],
+    "[\"ComfyUI-SAM-Audio\",\"git_commit\",\"3cfbd03da3019c7252ba13efd5694b1b2ff487e5\"]": [
+      "ComfyUI-SAM-Audio@live-3cfbd03.json"
     ],
     "[\"ComfyUI-SubjectStyle-CSV\",\"git_commit\",\"47667313d3d489603b98d93b9811d68a63a0d7d1\"]": [
       "ComfyUI-SubjectStyle-CSV@on_demand_static-4766731.json"

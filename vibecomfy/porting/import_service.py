@@ -273,6 +273,42 @@ def import_workflow_bytes(
                     value=value, default=value, type=None if binding.media_semantics == "image" else binding.type, required=binding.required,
                     aliases=binding.aliases, media_semantics=binding.media_semantics,
                 )
+        else:
+            # Even without full input inference, an imported workflow must
+            # expose its media-loader file picker (image/audio_ref/video_ref)
+            # or there is no way to upload a local file to it.  A loader kind
+            # backed by more than one node stays unbound, as in the
+            # infer_inputs path above.
+            from vibecomfy.porting.emit.emit_ready import _infer_public_input_bindings, _resolved_field_values
+            from vibecomfy.workflow import VibeInput
+
+            edges_in: dict[str, list[Any]] = {}
+            for edge in loaded.workflow.edges:
+                edges_in.setdefault(str(edge.to_node), []).append(edge)
+            existing = loaded.workflow.inputs
+            candidates: dict[str, set[tuple[str, str]]] = {}
+            for node_id, node in loaded.workflow.nodes.items():
+                for candidate in _infer_public_input_bindings({node_id: node}, edges_in, connected_prompt_roles=True):
+                    if candidate.media_semantics in {"image", "audio", "video"}:
+                        candidates.setdefault(candidate.name, set()).add((candidate.node_id, candidate.field))
+            ambiguous = {name for name, targets in candidates.items() if len(targets) > 1}
+            for name in ambiguous:
+                existing.pop(name, None)
+            inferred = _infer_public_input_bindings(
+                loaded.workflow.nodes, edges_in,
+                reserved_names={name for name, item in existing.items() for name in (name, *item.aliases)},
+                reserved_targets={(str(item.node_id), item.field) for item in existing.values()},
+                connected_prompt_roles=True,
+            )
+            for binding in inferred:
+                if binding.media_semantics not in {"image", "audio", "video"} or binding.name in ambiguous:
+                    continue
+                value = _resolved_field_values(loaded.workflow.nodes[binding.node_id])[binding.field]
+                existing[binding.name] = VibeInput(
+                    name=binding.name, node_id=binding.node_id, field=binding.field,
+                    value=value, default=value, type=None if binding.media_semantics == "image" else binding.type, required=binding.required,
+                    aliases=binding.aliases, media_semantics=binding.media_semantics,
+                )
         registered_inputs = {
             str(name): (str(item.node_id), str(item.field))
             for name, item in loaded.workflow.inputs.items()

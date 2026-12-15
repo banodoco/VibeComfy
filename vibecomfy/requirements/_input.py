@@ -18,7 +18,8 @@ class WorkflowNotAdmitted(ValueError):
         self.binding = binding
 
 
-def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow | None = None):
+def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow | None = None,
+                  public_view: bool = False):
     """Return a detached workflow and exact source member digests.
 
     Python is never executed here: a confirmation gate grants permission but
@@ -26,6 +27,9 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
     admitted a bundle through the existing authority supplies its workflow;
     both that semantic projection and the actual source bytes are then bound.
     """
+    if public_view:
+        from ._public import admit_public_source
+        source = admit_public_source(source, workflow=workflow)
     members: list[dict[str, Any]] = []
     entry = None
     if isinstance(source, VibeWorkflow):
@@ -35,12 +39,12 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
         kind = "workflow"
     else:
         path = Path(source).expanduser()
-        if not path.exists() and path.name == str(source):
+        if not public_view and not path.exists() and path.name == str(source):
             from vibecomfy.entries import entries_dir
             candidate = entries_dir() / path / "entry.json"
             if candidate.is_file():
                 path = candidate
-        if path.is_dir() and (path / "entry.json").is_file():
+        if not public_view and path.is_dir() and (path / "entry.json").is_file():
             path = path / "entry.json"
         if path.name == "entry.json":
             from vibecomfy.entries import _validate
@@ -58,7 +62,7 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
             kind = "entry"
         else:
             kind = "file"
-        if path.is_dir():
+        if not public_view and path.is_dir():
             path = path / "workflow.py"
         payload = path.read_bytes()
         members.append(_member("workflow" + path.suffix.lower(), payload))
@@ -69,7 +73,11 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
         if path.suffix.lower() == ".json":
             from vibecomfy.ingest.normalize import _named_import
             from vibecomfy.porting.import_service import _conversion_provider
-            raw = json.loads(payload)
+            if public_view:
+                from ._public import read_public_json
+                raw = read_public_json(payload)
+            else:
+                raw = json.loads(payload)
             reject_inline_credentials(raw)
             if workflow is not None:
                 raise ValueError("JSON workflow semantics must come from the selected file, not supplied IR")
@@ -91,6 +99,9 @@ def read_workflow(source: str | Path | VibeWorkflow, *, workflow: VibeWorkflow |
     # Canonical semantics bind inputs/outputs and ordered recipe declarations;
     # source bytes additionally bind edits which leave those semantics intact.
     binding = {"kind": kind, "members": members, "semantic": detached.semantic_projection()}
+    if public_view:
+        from ._public import public_semantic
+        binding["semantic"] = public_semantic(binding["semantic"])
     if entry is not None:
         binding["entry"] = entry
     return detached, binding

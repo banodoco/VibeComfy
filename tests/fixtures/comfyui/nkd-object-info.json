@@ -1,0 +1,609 @@
+{
+  "NKDEventCurveAudio": {
+    "api_node": false,
+    "category": "\ud83d\ude3aNKD Nodes/Conditioning",
+    "deprecated": false,
+    "description": "Draw when things happen in the video. Pick the kind of action, draw the curve, and anchor the guide at frame 0 of a joint audio+video model (MiniMax H3): whatever the prompt describes happens where the curve is high. The curve can also be a periodic shape, or follow an audio or a video wired to source.",
+    "dev_only": false,
+    "display_name": "\ud83d\ude3aNKD Event Curve",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "hidden": {
+        "extra_pnginfo": [
+          "EXTRA_PNGINFO"
+        ],
+        "prompt": [
+          "PROMPT"
+        ]
+      },
+      "optional": {
+        "curve": [
+          "STRING",
+          {
+            "default": "{\"points\": [[0, 0], [0.25, 1], [0.5, 0], [0.75, 1], [1, 0]]}",
+            "multiline": false,
+            "socketless": true,
+            "tooltip": "The hand-drawn curve, edited in the node."
+          }
+        ],
+        "preview_height": [
+          "INT",
+          {
+            "default": 240,
+            "max": 2160,
+            "min": 32,
+            "step": 16,
+            "tooltip": "Height of the preview frames."
+          }
+        ],
+        "preview_width": [
+          "INT",
+          {
+            "default": 1280,
+            "max": 4096,
+            "min": 64,
+            "step": 16,
+            "tooltip": "Width of the preview frames. Match the video to stack it underneath."
+          }
+        ],
+        "source": [
+          "AUDIO,IMAGE",
+          {
+            "tooltip": "Optional: take the curve from here instead. An audio gives its loudness (sync to music or to a recorded sound); video frames give how much the picture moves (copy the timing of another clip)."
+          }
+        ]
+      },
+      "required": {
+        "cycles": [
+          "FLOAT",
+          {
+            "default": 2.0,
+            "max": 64.0,
+            "min": 0.25,
+            "step": 0.25,
+            "tooltip": "How many times a periodic shape repeats over the clip, so how many events. A full-body action needs about a second per cycle; short events fit twice as many."
+          }
+        ],
+        "fps": [
+          "FLOAT",
+          {
+            "default": 24.0,
+            "max": 240.0,
+            "min": 1.0,
+            "step": 0.01
+          }
+        ],
+        "guide": [
+          "COMBO",
+          {
+            "default": "F Guide",
+            "multiselect": false,
+            "options": [
+              "P Guide",
+              "F Guide",
+              "M Guide",
+              "B Guide",
+              "U Guide",
+              "W Guide"
+            ],
+            "tooltip": "The kind of action.\nP (punch): sharp single events on an on/off curve - bounces, steps, hits.\nF (flow): gradual intensity on a smooth curve - lights, wind, water.\nM (motor): something revving, higher as the curve rises - engines, acceleration.\nB (blast): a bang on each rise that rings while the curve stays on - explosions, gunshots, thunder.\nU (uncanny): a warbling high tone, faster and higher as the curve rises - UFOs, magic, sci-fi effects.\nW (words): someone talking where the curve is up, the higher the faster the words come - give it a low until (around 0.2) so it only sets the timing."
+          }
+        ],
+        "length": [
+          "INT",
+          {
+            "default": 141,
+            "max": 3600,
+            "min": 1,
+            "tooltip": "Clip length in frames. Use the same value as the video latent."
+          }
+        ],
+        "phase": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "Slides a periodic shape along the clip, in cycles (0.5 = half a cycle later)."
+          }
+        ],
+        "shape": [
+          "COMBO",
+          {
+            "default": "custom",
+            "multiselect": false,
+            "options": [
+              "custom",
+              "sine",
+              "square",
+              "triangle",
+              "sawtooth",
+              "pulses"
+            ],
+            "tooltip": "Custom is the curve you draw in the node. The others repeat a shape over the clip; P and B guides read them as on/off. Ignored when source is connected."
+          }
+        ],
+        "strength": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "max": 1.0,
+            "min": 0.0,
+            "step": 0.01,
+            "tooltip": "How hard the guide pushes. Lower it if the result feels forced."
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "hidden": [
+        "prompt",
+        "extra_pnginfo"
+      ],
+      "optional": [
+        "curve",
+        "preview_width",
+        "preview_height",
+        "source"
+      ],
+      "required": [
+        "guide",
+        "shape",
+        "cycles",
+        "phase",
+        "length",
+        "fps",
+        "strength"
+      ]
+    },
+    "is_input_list": false,
+    "name": "NKDEventCurveAudio",
+    "output": [
+      "AUDIO",
+      "IMAGE"
+    ],
+    "output_is_list": [
+      false,
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "guide",
+      "preview"
+    ],
+    "output_node": true,
+    "output_tooltips": [
+      "Anchor it at frame 0: Add Guide for MiniMax H3, or a slot of NKD MiniMax Guides.",
+      "The curve as frames, one per video frame, with a line on the current instant. Stack it under the generated clip to show both in sync."
+    ],
+    "price_badge": null,
+    "python_module": "custom_nodes.ComfyUI-NKD-Basic-Tools",
+    "search_aliases": null
+  },
+  "NKDMiniMaxGuides": {
+    "api_node": false,
+    "category": "\ud83d\ude3aNKD Nodes/Conditioning",
+    "deprecated": false,
+    "description": "Anchor several guides on a MiniMax H3 video from one node: each connected slot takes an image, a frame sequence, a video (picture + its soundtrack) or an audio, and gets its own frame position. latent, vae and audio_vae come back out so the chain carries them downstream instead of being re-cabled from upstream.",
+    "dev_only": false,
+    "display_name": "\ud83d\ude3aNKD MiniMax Guides",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "optional": {
+        "position_1": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 1",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_10": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 10",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_11": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 11",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_12": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 12",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_2": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 2",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_3": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 3",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_4": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 4",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_5": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 5",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_6": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 6",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_7": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 7",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_8": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 8",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "position_9": [
+          "INT",
+          {
+            "default": 0,
+            "display_name": "position 9",
+            "max": 9999,
+            "min": -9999,
+            "socketless": true,
+            "tooltip": "Frame this guide is anchored at. Negative counts from the end, so -1 is the last frame \u2014 the anchor that closes a loop on the opening image. H3 only starts a video token every 17 frames (0, 17, 34, 51...), which is where snap positions puts this. Two slots sharing a position (a clip and its sound) become one guide."
+          }
+        ],
+        "until_1": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 1",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_10": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 10",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_11": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 11",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_12": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 12",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_2": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 2",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_3": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 3",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_4": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 4",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_5": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 5",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_6": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 6",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_7": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 7",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_8": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 8",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ],
+        "until_9": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "display_name": "until 9",
+            "max": 1.0,
+            "min": 0.0,
+            "socketless": true,
+            "step": 0.01,
+            "tooltip": "How far into sampling this guide is obeyed, as a fraction of the steps. 1 = the whole way. Lower it to let the model follow the guide for the composition and then finish the fine detail on its own. With H3's usual shift of 12, 0.5 lets go around sigma 0.92 and 0.9 around 0.57."
+          }
+        ]
+      },
+      "required": {
+        "audio_vae": [
+          "VAE",
+          {
+            "display_name": "audio vae",
+            "tooltip": "Audio VAE, for the slots that carry sound."
+          }
+        ],
+        "guides": [
+          "COMFY_AUTOGROW_V3",
+          {
+            "template": {
+              "input": {
+                "optional": {
+                  "guide": [
+                    "IMAGE,AUDIO,VIDEO",
+                    {
+                      "tooltip": "Image, frame sequence, video or audio to anchor."
+                    }
+                  ]
+                },
+                "required": {}
+              },
+              "min": 1,
+              "names": [
+                "guide_1",
+                "guide_2",
+                "guide_3",
+                "guide_4",
+                "guide_5",
+                "guide_6",
+                "guide_7",
+                "guide_8",
+                "guide_9",
+                "guide_10",
+                "guide_11",
+                "guide_12"
+              ]
+            }
+          }
+        ],
+        "latent": [
+          "LATENT",
+          {}
+        ],
+        "positive": [
+          "CONDITIONING",
+          {}
+        ],
+        "snap_positions": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "display_name": "Snap Positions",
+            "tooltip": "Move every guide onto the nearest frame H3 starts a video token on, a multiple of 17. Off-grid guides sit between the video's tokens and that frame flashes like a cut in the wrong place, so leave this on unless you are placing a guide by hand for a reason. The last frame is never moved: off-grid is where fl2va's own closing keyframe lives."
+          }
+        ],
+        "vae": [
+          "VAE",
+          {
+            "display_name": "video vae",
+            "tooltip": "Video VAE, for the slots that carry picture."
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "optional": [
+        "position_1",
+        "position_2",
+        "position_3",
+        "position_4",
+        "position_5",
+        "position_6",
+        "position_7",
+        "position_8",
+        "position_9",
+        "position_10",
+        "position_11",
+        "position_12",
+        "until_1",
+        "until_2",
+        "until_3",
+        "until_4",
+        "until_5",
+        "until_6",
+        "until_7",
+        "until_8",
+        "until_9",
+        "until_10",
+        "until_11",
+        "until_12"
+      ],
+      "required": [
+        "positive",
+        "vae",
+        "audio_vae",
+        "latent",
+        "snap_positions",
+        "guides"
+      ]
+    },
+    "is_input_list": false,
+    "name": "NKDMiniMaxGuides",
+    "output": [
+      "CONDITIONING",
+      "LATENT",
+      "VAE",
+      "VAE"
+    ],
+    "output_is_list": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "positive",
+      "latent",
+      "video vae",
+      "audio vae"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "price_badge": null,
+    "python_module": "custom_nodes.ComfyUI-NKD-Basic-Tools",
+    "search_aliases": null
+  }
+}

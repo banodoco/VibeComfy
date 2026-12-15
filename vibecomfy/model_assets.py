@@ -408,13 +408,185 @@ def canonical_model_requirement(value: Any) -> Any:
 def reconcile_model_requirements(
     authored: Sequence[Any] | None,
     inferred: Sequence[Any],
+    *,
+    evidence_only: bool = False,
+    target: Mapping[str, Any] | None = None,
+    observations: Sequence[Mapping[str, Any]] = (),
 ) -> list[Any]:
     """Refresh inferred requirements without erasing authored multiplicity.
 
     Entries whose destinations are no longer referenced are removed;
     matching authored entries keep their original order and multiplicity,
     while each newly referenced destination is appended once with its rich metadata.
+
+    WS-4 evidence_only returns advisory rows instead of editing declarations.
+    Supply the exact selected target and its already verified observations
+    ({target, destination, observed} using the requirements observation shape).
+    This path neither searches for nor hashes model files, never accepts a
+    basename match, and requires explicit selection even for present bytes.
     """
+    if evidence_only:
+        from vibecomfy.fetch import _authorized_destination, _relative_asset_path
+
+        selected = copy.deepcopy(dict(target)) if target is not None else None
+        same_machine = bool(selected and (
+            (selected.get("placement_class") == "local" and selected.get("location", "local") == "local")
+            or (selected.get("placement_class") == "attached" and selected.get("location") == "local")
+        ))
+
+        def logical_destination(raw: Any) -> tuple[str, str] | None:
+            if not isinstance(raw, Mapping):
+                return None
+            try:
+                if "filename" in raw or "directory" in raw:
+                    raise ValueError("legacy model destination alias")
+                if "target_path" in raw:
+                    path = _relative_asset_path(raw["target_path"], field="target_path")
+                    if len(path.parts) < 3 or path.parts[0] != "custom_nodes":
+                        raise ValueError("invalid custom node destination")
+                    return "comfyui_root", path.as_posix()
+                path = (_relative_asset_path(raw.get("subdir"), field="subdir") /
+                        _relative_asset_path(raw.get("name"), field="name"))
+                return "models_root", path.as_posix()
+            except (KeyError, ValueError):
+                return None
+
+        def actual_destination(key: tuple[str, str] | None) -> str | None:
+            if not same_machine or selected is None or key is None:
+                return None
+            root = selected.get(key[0])
+            if not isinstance(root, str) or not Path(root).is_absolute():
+                return None
+            try:
+                # The existing fetch boundary owns containment and symlinks.
+                return str(_authorized_destination(Path(root), Path(key[1]), field=key[0])[1])
+            except (OSError, ValueError):
+                return None
+
+        def valid_hash(value: Any) -> bool:
+            return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+        def valid_size(value: Any) -> bool:
+            return type(value) is int and value >= 0
+
+        def source_status(raw: Mapping[str, Any]) -> str:
+            url, digest, size = raw.get("url"), raw.get("sha256"), raw.get("size_bytes")
+            if digest is not None and not valid_hash(digest) or size is not None and not valid_size(size):
+                return "conflict"
+            if url is None:
+                return "unknown"
+            try:
+                parsed = urlsplit(url) if isinstance(url, str) else None
+                if (parsed is None or parsed.scheme not in {"http", "https"} or not parsed.hostname
+                        or parsed.username or parsed.password or parsed.fragment):
+                    return "conflict"
+            except ValueError:
+                return "conflict"
+            return "declared" if valid_hash(digest) and valid_size(size) else "incomplete"
+
+        rows: list[dict[str, Any]] = []
+        # Preserve every requirement and declaration; group only the exact
+        # destination. Unplaced/unsafe rows never inherit a source by name.
+        by_destination: dict[tuple[str, str], dict[str, Any]] = {}
+        for raw in inferred:
+            key = logical_destination(raw)
+            if key is not None and key in by_destination:
+                row = by_destination[key]
+                if raw not in row["requirements"]:
+                    row["requirements"].append(copy.deepcopy(raw))
+                continue
+            row = {
+                "requirements": [copy.deepcopy(raw)],
+                "destination": actual_destination(key),
+                "relative_destination": key[1] if key else None,
+                "destination_root": key[0] if key else None,
+                "sources": [], "target_observation": {"state": "unknown"},
+                "candidate": None, "runnable": False, "selection_required": True,
+                "source_status": "unknown",
+                "next_step": "Identify the exact model destination and source, then replan.",
+            }
+            rows.append(row)
+            if key is not None:
+                by_destination[key] = row
+
+        # An alternative spelling that resolves through a symlink to the
+        # same bytes is not independent destination authority.
+        destinations: dict[str, int] = {}
+        for row in rows:
+            if row["destination"] is not None:
+                path = row["destination"]
+                destinations[path] = destinations.get(path, 0) + 1
+
+        for key, row in by_destination.items():
+            sources: list[dict[str, Any]] = []
+            for raw in [*(authored or []), *row["requirements"]]:
+                if (not isinstance(raw, Mapping) or logical_destination(raw) != key
+                        or not any(raw.get(field) is not None for field in ("url", "sha256", "size_bytes"))):
+                    continue
+                declaration = copy.deepcopy(dict(raw))
+                if declaration not in sources:
+                    sources.append(declaration)
+            row["sources"] = sources
+            # Repeated picker references can carry different node metadata;
+            # they must not invent conflicting sources or discard full source
+            # declarations. Compare their binding fields, not display labels.
+            identities: list[tuple[Any, ...]] = []
+            for raw in sources:
+                identity = tuple(raw.get(field) for field in (
+                    "url", "sha256", "size_bytes", "hf_revision", "revision", "gated",
+                ))
+                if identity not in identities:
+                    identities.append(identity)
+            statuses = {source_status(raw) for raw in sources}
+            conflict = len(identities) > 1 or "conflict" in statuses
+            row["source_status"] = ("conflict" if conflict else next(iter(statuses)) if statuses else "unknown")
+            destination = row["destination"]
+            if destination is None:
+                row["target_observation"] = {"state": "unknown", "reason": "selected_destination_unavailable"}
+                continue
+            if destinations[destination] > 1:
+                row["target_observation"] = {"state": "conflict", "reason": "ambiguous_destination"}
+                continue
+            matches: list[Mapping[str, Any]] = []
+            for receipt in observations:
+                if (receipt.get("target") == selected and receipt.get("destination") == destination
+                        and isinstance(receipt.get("observed"), Mapping)):
+                    observed = receipt["observed"]
+                    if observed not in matches:
+                        matches.append(observed)
+            if len(matches) != 1:
+                row["target_observation"] = {
+                    "state": "conflict" if matches else "unknown",
+                    "reason": "conflicting_observations" if matches else "selected_target_not_observed",
+                }
+                continue
+            observed = copy.deepcopy(dict(matches[0]))
+            state = observed.get("state")
+            if state not in {"present", "missing", "unknown", "conflict", "timeout", "unavailable"}:
+                observed = {"state": "unknown", "reason": "invalid_observation"}
+            elif state == "present":
+                digest, size = observed.get("sha256"), observed.get("size_bytes")
+                if not valid_hash(digest) or not valid_size(size):
+                    observed = {"state": "unknown", "reason": "unverified_present_bytes"}
+                elif any(
+                    (raw.get("sha256") is not None and raw["sha256"] != digest)
+                    or (raw.get("size_bytes") is not None and raw["size_bytes"] != size)
+                    for raw in sources
+                ):
+                    observed = {**observed, "state": "conflict", "reason": "observed_identity_mismatch"}
+                elif not conflict:
+                    row["candidate"] = {
+                        "destination": destination, "sha256": digest, "size_bytes": size,
+                        "identity": "observed_bytes", "runnable": False, "selection_required": True,
+                    }
+                    row["next_step"] = "Select the exact observed destination explicitly and replan; bytes are not approval."
+            row["target_observation"] = observed
+            if observed.get("state") == "missing" and row["source_status"] == "declared":
+                row["next_step"] = "Choose the exact declared destination and source in a new plan; no download was authorized."
+        return rows
+
+    if target is not None or observations:
+        raise ValueError("selected target observations require evidence_only reconciliation")
     authored_entries = list(authored or [])
     if authored_entries == []:
         return []

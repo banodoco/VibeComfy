@@ -97,6 +97,8 @@ CORE_COMFY_CLASSES = frozenset(
         "LTXVSetVideoLatentNoiseMasks",
         "MaskPreview",
         "MaskToImage",
+        # Stock ComfyUI H3 guide at the engine-pinned 6bfaacc6 revision.
+        "MiniMaxH3AddGuide",
         "ModelSamplingAuraFlow",
         "ModelSamplingSD3",
         "NormalizeAudioLoudness",

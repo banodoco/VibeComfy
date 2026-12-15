@@ -67,7 +67,8 @@ _STATIC_NODE_PACKS: tuple[CustomNodePack, ...] = (
     CustomNodePack(
         name="comfy_extras",
         repo="https://github.com/Comfy-Org/ComfyUI.git",
-        classes=frozenset({"MiniMaxH3ImageToVideo"}),
+        # Stock node registered by comfy_extras/nodes_minimax_h3.py at 6bfaacc6.
+        classes=frozenset({"MiniMaxH3ImageToVideo", "MiniMaxH3AddGuide"}),
         class_schema_sha256="62ec72d4f3b879640dbd41b959a6c1112a82b77478509323094f49dae17fffdb",
     ),
     CustomNodePack(

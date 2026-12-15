@@ -622,6 +622,18 @@ def test_credential_guard_does_not_make_unsupported_node_queries_valid(world):
     assert any(gap["code"] == "source_ref_unresolved" for gap in result["gaps"])
 
 
+def test_credential_reference_and_bare_fragment_in_gap_metadata_are_preserved(world):
+    source, target, _ = world
+    result = plan(source, target=target)
+    gap = {"code": "source_unknown", "credential_ref": "provider/account-1",
+           "detail": "No source selected; https://example.test/docs#token"}
+    result["gaps"].append(copy.deepcopy(gap))
+    body = {key: value for key, value in result.items() if key != "digest"}
+    expected = hashlib.sha256(("vibecomfy.requirements-plan.v1\0" + json.dumps(
+        body, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)).encode()).hexdigest()
+    assert (plan_digest(result), result["gaps"][-1]) == (expected, gap)
+
+
 def test_credential_reference_and_opaque_workflow_limit_remain_explicit(world):
     source, target, _ = world
     public = {"tokenizer": "public/tokenizer", "max_tokens": 12, "token_count": 4,
@@ -1197,3 +1209,22 @@ def test_package_identity_recipe_metadata_keeps_bytes_digest_and_consent(node_wo
         assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
         assert node["approval"]["runtime_grant"] == "not_observed"
     assert _snapshot(tmp_path) == before
+
+
+def test_rs1_2_disagreeing_source_selection_fails_closed(node_world):
+    source, target, ref = node_world
+    # Deliberately return stale root-file evidence for an explicit pip-only
+    # recipe; the public producer must not disclose the excluded dependency.
+    del ref["requirements_txt"]
+    ref["pip_no_deps"] = ["extra==2"]
+    result = plan(source, target=target, added_node_refs=[ref], source_inspector=_source_evidence)
+    node, = result["requirements"]
+    assert node["recipe"] == {"requirements_txt": None, "pip_no_deps": ["extra==2"]}
+    assert node["source_tree"] is None
+    assert [(row["origin"], row["requirement"]) for row in node["packages"]] == [
+        ("pip_no_deps", "extra==2")]
+    assert node["approval"]["record"] == approval_record(node["node"], placement_class="local")
+    assert node["action"]["kind"] == "manual"
+    assert any(gap["code"] == "source_tree_unavailable" and gap["state"] == "blocked"
+               and gap["requirement"] == node["id"] for gap in result["gaps"])
+
