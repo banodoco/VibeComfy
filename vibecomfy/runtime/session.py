@@ -845,6 +845,45 @@ def _completion_record(run_dir: Path, metadata: Mapping[str, Any]) -> dict[str, 
 
 _RESULT_IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 _RESULT_MIME_RE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+\-]*/[a-z0-9][a-z0-9!#$&^_.+\-]*$")
+_PORT_TOKEN_UNSAFE_RE = re.compile(r"[^A-Za-z0-9._:-]+")
+
+
+def _output_port_token(value: Any) -> str | None:
+    """Return *value* as a valid result identifier, or ``None`` if it has none."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    token = _PORT_TOKEN_UNSAFE_RE.sub("_", text).strip("._:-")
+    if not token or _RESULT_IDENTIFIER_RE.fullmatch(token) is None:
+        return None
+    return token
+
+
+def _output_port_identifier(
+    declaration: Mapping[str, Any], *, taken: set[str], ordinal: int
+) -> str:
+    """Return the distinct output port reported for one declared output.
+
+    An authored ``name`` wins.  An unnamed declaration is identified by its
+    node (``SaveVideo_16``) so two sinks of one class never report the same
+    port, and the ordinal keeps the port unique even when declarations
+    themselves repeat.
+    """
+    node = _output_port_token(declaration.get("node_id"))
+    name = _output_port_token(declaration.get("name"))
+    output_type = _output_port_token(declaration.get("output_type"))
+    typed = f"{output_type}_{node}" if output_type and node else None
+    for candidate in (name, typed, output_type):
+        if candidate is not None and candidate not in taken:
+            taken.add(candidate)
+            return candidate
+    fallback = ordinal
+    while f"output_{fallback}" in taken:
+        fallback += 1
+    taken.add(f"output_{fallback}")
+    return f"output_{fallback}"
 
 
 def _build_managed_generation_result(
@@ -872,8 +911,30 @@ def _build_managed_generation_result(
                 attribution_by_path[item["path"]] = item["output"]
 
     def declaration_for(artifact: Mapping[str, Any]) -> dict[str, Any] | None:
+        """Resolve the one declared VibeOutput that produced *artifact*.
+
+        ``node_id`` is the primary identity: two ``SaveVideo`` sinks (nodes 16
+        and 18) share an ``output_type`` and may carry no authored name, so a
+        path/name lookup alone cannot tell them apart.  Name and single-output
+        matching remain only as a fallback for records written before the
+        artifact carried its owning node.
+        """
         reported = str(artifact.get("reported_path") or "")
         output_name = attribution_by_path.get(reported)
+        artifact_node = artifact.get("node_id")
+        by_node = (
+            [item for item in declared if str(item.get("node_id")) == str(artifact_node)]
+            if artifact_node is not None and str(artifact_node).strip()
+            else []
+        )
+        if by_node:
+            if len(by_node) == 1:
+                return by_node[0]
+            # Several declarations on one node: the authored name is the only
+            # remaining discriminator, and an unresolved collision is refused
+            # rather than silently picking the first.
+            named = [item for item in by_node if item.get("name") == output_name]
+            return named[0] if output_name is not None and len(named) == 1 else None
         if output_name is not None:
             matches = [item for item in declared if item.get("name") == output_name]
             if len(matches) == 1:
@@ -903,6 +964,7 @@ def _build_managed_generation_result(
     output_rows: list[dict[str, Any]] = []
     unavailable: list[dict[str, Any]] = []
     custody_root = run_dir.resolve(strict=False)
+    used_ports: set[str] = set()
     for ordinal, (_declaration_ordinal, _reported, _index, artifact, declaration) in enumerate(indexed):
         raw_path = artifact.get("path")
         if not isinstance(raw_path, str) or not raw_path.strip():
@@ -944,16 +1006,15 @@ def _build_managed_generation_result(
             })
             continue
         media_type = str(declaration.get("mime_type") or "").strip().lower()
-        output_port = str(declaration.get("name") or declaration.get("output_type") or "")
+        output_port = _output_port_identifier(
+            declaration, taken=used_ports, ordinal=ordinal
+        )
         if not media_type:
             media_type = (mimetypes.guess_type(staged.name)[0] or "").lower()
-        if (
-            not _RESULT_IDENTIFIER_RE.fullmatch(output_port)
-            or _RESULT_MIME_RE.fullmatch(media_type) is None
-        ):
+        if _RESULT_MIME_RE.fullmatch(media_type) is None:
             unavailable.append({
                 "reported_path": artifact.get("reported_path"),
-                "reason": "declared output lacks a valid output port or MIME type",
+                "reason": "declared output lacks a valid MIME type",
             })
             continue
         producer_output_id = f"vibecomfy:{output_port}:{ordinal}"
@@ -4491,6 +4552,19 @@ def _git_sha() -> str | None:
     return result.stdout.strip() or None
 
 
+_COMFY_NODE_KEY_RE = re.compile(r"[0-9]+(?::[0-9]+)*")
+
+
+def _comfy_node_id_for_key(key: Any) -> str | None:
+    """Return the Comfy node id a history-output map key denotes, if any.
+
+    Subgraph prompts address nested nodes as ``16:3``; every other key
+    (``gifs``, ``images``, ``text``) is a descriptor bucket, not a node.
+    """
+    text = str(key)
+    return text if _COMFY_NODE_KEY_RE.fullmatch(text) else None
+
+
 def _collect_output_paths(value: Any, *, output_directory: str | Path | None = None) -> list[str]:
     return [path for _descriptor, path in _collect_output_entries(value, output_directory=output_directory)]
 
@@ -4506,26 +4580,36 @@ def _collect_output_entries(
     ``images``.  Those are alternate descriptor views of one artifact, not two
     final outputs.  Keep the first (usually the richer ``gifs`` descriptor) and
     deduplicate by the descriptor's filename/subfolder/type identity.
+
+    History output maps are keyed by node id, so the owning node is retained on
+    the descriptor: with two sinks of one class the artifact path alone cannot
+    say which declared output produced it.
     """
 
     entries: list[tuple[dict[str, Any] | None, str]] = []
 
-    def visit(item: Any, *, source: str | None = None) -> None:
+    def visit(item: Any, *, source: str | None = None, node_id: str | None = None) -> None:
         if isinstance(item, dict):
             filename = item.get("filename")
             if isinstance(filename, str):
                 descriptor = dict(item)
                 descriptor["descriptor_sources"] = [source or "descriptor"]
+                if node_id is not None:
+                    descriptor["node_id"] = node_id
                 entries.append((descriptor, _resolve_comfy_output_filename(item, output_directory)))
                 return
             for key, child in item.items():
                 if key in {"abs_path", "path", "fullpath", "filename"} and isinstance(child, str):
                     entries.append((None, child))
                 else:
-                    visit(child, source=str(key))
+                    visit(
+                        child,
+                        source=str(key),
+                        node_id=node_id or _comfy_node_id_for_key(key),
+                    )
         elif isinstance(item, list):
             for child in item:
-                visit(child, source=source)
+                visit(child, source=source, node_id=node_id)
 
     visit(value)
 
@@ -4606,7 +4690,11 @@ def _artifact_records(
     output_directory: str | Path | None = None,
     fallback_paths: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Make output provenance explicit without pretending remote files are local."""
+    """Make output provenance explicit without pretending remote files are local.
+
+    Each record also carries the Comfy node that reported it: with two sinks of
+    one class, the artifact path alone cannot identify the declared output.
+    """
     entries = _collect_output_entries(comfy_outputs, output_directory=output_directory)
     if not entries and fallback_paths:
         entries = [(None, path) for path in fallback_paths]
@@ -4616,6 +4704,7 @@ def _artifact_records(
         descriptor = descriptor or {}
         record: dict[str, Any] = {
             "reported_path": output,
+            "node_id": descriptor.get("node_id"),
             "filename": descriptor.get("filename") or Path(output).name,
             "subfolder": descriptor.get("subfolder") or "",
             "type": descriptor.get("type") or "output",
