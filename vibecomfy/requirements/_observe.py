@@ -18,6 +18,8 @@ from collections.abc import Mapping
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
+from vibecomfy.node_approvals import PLACEMENT_CLASSES
+
 
 _PATH_FIELDS = ("root", "python", "comfyui_root", "models_root", "custom_nodes_root")
 _TIMEOUT_SECONDS = 15.0
@@ -53,7 +55,7 @@ def normalize_target(target: Mapping[str, Any] | Any) -> dict[str, Any]:
     if not isinstance(raw, Mapping):
         raise ValueError("target must be a selected target object")
     result = copy.deepcopy(dict(raw))
-    if result.get("placement_class") not in {"local", "attached", "runpod"}:
+    if result.get("placement_class") not in PLACEMENT_CLASSES:
         raise ValueError("target requires an explicit resolved placement_class")
     local = result.get("location", "local") == "local" and result["placement_class"] != "runpod"
     for field in _PATH_FIELDS:
