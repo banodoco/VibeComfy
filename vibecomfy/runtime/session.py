@@ -847,6 +847,14 @@ _RESULT_IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 _RESULT_MIME_RE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+\-]*/[a-z0-9][a-z0-9!#$&^_.+\-]*$")
 
 
+def _descriptor_identity(descriptor: Mapping[str, Any]) -> tuple[str, str, str]:
+    return (
+        str(descriptor.get("filename") or ""),
+        str(descriptor.get("subfolder") or "").replace("\\", "/").strip("/"),
+        str(descriptor.get("type") or "output").strip().lower(),
+    )
+
+
 def _build_managed_generation_result(
     *,
     run_dir: Path,
@@ -871,6 +879,20 @@ def _build_managed_generation_result(
             if isinstance(item, Mapping) and isinstance(item.get("path"), str) and isinstance(item.get("output"), str):
                 attribution_by_path[item["path"]] = item["output"]
 
+    # Comfy history is keyed by the producing node, so a descriptor that occurs
+    # under exactly one node id attributes its artifact to that node's declared
+    # sink exactly.  Imported workflows declare sinks by node id without names
+    # or filename prefixes, so this is their only attribution evidence.
+    producers_by_descriptor: dict[tuple[str, str, str], set[str]] = {}
+    raw_comfy_outputs = metadata.get("comfy_outputs")
+    if isinstance(raw_comfy_outputs, Mapping):
+        for node_id, node_outputs in raw_comfy_outputs.items():
+            for descriptor, _path in _collect_output_entries({"outputs": node_outputs}):
+                if descriptor is not None:
+                    producers_by_descriptor.setdefault(
+                        _descriptor_identity(descriptor), set()
+                    ).add(str(node_id))
+
     def declaration_for(artifact: Mapping[str, Any]) -> dict[str, Any] | None:
         reported = str(artifact.get("reported_path") or "")
         output_name = attribution_by_path.get(reported)
@@ -881,6 +903,14 @@ def _build_managed_generation_result(
             return None
         if len(declared) == 1 and len(artifacts) == 1:
             return declared[0]
+        descriptor = artifact.get("descriptor")
+        if isinstance(descriptor, Mapping):
+            producers = producers_by_descriptor.get(_descriptor_identity(descriptor), set())
+            if len(producers) == 1:
+                (producer,) = producers
+                matches = [item for item in declared if str(item.get("node_id")) == producer]
+                if len(matches) == 1:
+                    return matches[0]
         return None
 
     indexed: list[tuple[int, str, int, Mapping[str, Any], dict[str, Any]]] = []

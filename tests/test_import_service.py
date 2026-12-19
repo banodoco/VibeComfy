@@ -91,6 +91,68 @@ def test_import_service_carries_external_origin_into_bundle_provenance(tmp_path:
     assert artifacts.report["provenance"]["origin_pin"] == "4006"
 
 
+def test_import_exposes_single_loadaudio_as_audio_ref(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = {
+        "1": {"class_type": "SAMAudioPipelineLoader", "inputs": {"model_name": "facebook/sam-audio-large", "attention_backend": "pytorch", "precision": "auto", "initial_device": "cpu"}},
+        "2": {"class_type": "LoadAudio", "inputs": {"audio": "input.wav"}},
+        "3": {"class_type": "SAMAudioTextSeparator", "inputs": {"pipeline": ["1", 0], "audio": ["2", 0], "description": "man speaking", "predict_spans": False, "seed": 0, "inference_steps": 32, "chunk_duration": 10.0, "chunk_overlap": 1.0, "reranking_candidates": 1}},
+        "4": {"class_type": "SaveAudio", "inputs": {"audio": ["3", 0], "filename_prefix": "audio/sam_target"}},
+        "5": {"class_type": "SaveAudio", "inputs": {"audio": ["3", 1], "filename_prefix": "audio/sam_residual"}},
+    }
+    artifacts = import_workflow_bytes(
+        json.dumps(source).encode(), workflow_id="sam-audio-separation.api",
+    )
+    python_text = artifacts.python_bytes.decode()
+    assert "'audio_ref': InputSpec" in python_text
+    assert "field='audio'" in python_text
+    assert "type='COMBO'" in python_text
+    assert "media_semantics='audio'" in python_text
+
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    (folder / "workflow.py").write_bytes(artifacts.python_bytes)
+    (folder / "workflow.vibe.json").write_bytes(artifacts.companion_bytes)
+    (folder / "source.json").write_bytes(artifacts.source_bytes)
+    wf = load_bundle(folder / "workflow.py", trust=Provenance.USER_CONFIRMED).workflow
+    spec = wf.inputs["audio_ref"]
+    assert spec.field == "audio"
+    assert wf.nodes[spec.node_id].class_type == "LoadAudio"
+    assert spec.type == "COMBO"
+    assert spec.required is True
+    assert spec.media_semantics == "audio"
+    wf.set_input("audio_ref", "other.wav")
+    assert wf.nodes[spec.node_id].inputs["audio"] == "other.wav"
+    # Callers and entries that used the earlier inferred name keep working.
+    assert "audio" in spec.aliases
+    wf.set_input("audio", "legacy.wav")
+    assert wf.nodes[spec.node_id].inputs["audio"] == "legacy.wav"
+
+
+@pytest.mark.parametrize("class_type,field", [("LoadVideo", "file"), ("VHS_LoadVideo", "video")])
+def test_import_exposes_video_ref_and_keeps_video_alias(tmp_path: Path, monkeypatch, class_type: str, field: str) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = {
+        "1": {"class_type": class_type, "inputs": {field: "input.mp4"}},
+        "2": {"class_type": "SaveVideo", "inputs": {"video": ["1", 0], "filename_prefix": "video/out", "format": "auto", "codec": "auto"}},
+    }
+    artifacts = import_workflow_bytes(json.dumps(source).encode(), workflow_id="video-passthrough.api")
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    (folder / "workflow.py").write_bytes(artifacts.python_bytes)
+    (folder / "workflow.vibe.json").write_bytes(artifacts.companion_bytes)
+    (folder / "source.json").write_bytes(artifacts.source_bytes)
+    wf = load_bundle(folder / "workflow.py", trust=Provenance.USER_CONFIRMED).workflow
+    spec = wf.inputs["video_ref"]
+    assert spec.field == field
+    assert spec.media_semantics == "video"
+    assert "video" in spec.aliases
+    wf.set_input("video_ref", "new.mp4")
+    assert wf.nodes[spec.node_id].inputs[field] == "new.mp4"
+    wf.set_input("video", "legacy.mp4")
+    assert wf.nodes[spec.node_id].inputs[field] == "legacy.mp4"
+
+
 def test_import_rejects_external_digest_that_does_not_match_source(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="digest does not match"):
