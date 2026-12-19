@@ -99,11 +99,13 @@ ROOT_ALLOWLIST := \
 	Makefile \
 	E2-H3-onboarding-addendum.md \
 	E2-regression-batch-receipt.md \
+	candidate-dependencies.json \
 	comfy-inspection \
 	README.md \
 	cloud.yaml \
 	custom_nodes.lock \
 	docs \
+	draft_templates \
 	pyproject.toml \
 	ready_templates \
 	research \
@@ -112,6 +114,7 @@ ROOT_ALLOWLIST := \
 	tests \
 	tools \
 	uv.lock \
+	vendor \
 	vibecomfy
 
 ROOT_BANNED := \
@@ -130,7 +133,9 @@ ROOT_BANNED := \
 	recipes \
 	revised_plan.md \
 	user \
-	vendor \
+	vendor/ComfyUI \
+	vendor/workflow_templates \
+	vendor/external_workflows \
 	version_matrix.json \
 	workflow_corpus
 
