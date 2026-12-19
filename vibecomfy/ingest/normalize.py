@@ -182,6 +182,7 @@ from vibecomfy.workflow import (
     _graph_integrity_issues,
     litegraph_to_mode,
     mode_to_litegraph,
+    name_derived_outputs,
 )
 
 EXEC_SOURCE_MAX_BYTES = 48 * 1024
@@ -3079,6 +3080,7 @@ def _from_api_impl(
             and mode_to_litegraph(workflow.nodes[str(node_id)].mode) not in (2, 4)
         ):
             workflow.outputs.append(VibeOutput(node_id=str(node_id), output_type=workflow.nodes[str(node_id)].class_type))
+    name_derived_outputs(workflow.outputs)
     workflow.outputs.sort(key=lambda o: (int(o.node_id) if o.node_id.isdigit() else (1 << 30), o.node_id))
 
     for node_id, node in api_workflow.items():

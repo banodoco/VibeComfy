@@ -1144,10 +1144,11 @@ def test_run_external_server_does_not_apply_workflow_session_config(
     }
     assert result.artifacts == [{
         "reported_path": "external.mp4",
+        "node_id": "9",
         "filename": "external.mp4",
         "subfolder": "",
         "type": "output",
-        "descriptor": {"filename": "external.mp4"},
+        "descriptor": {"filename": "external.mp4", "node_id": "9"},
         "source": "external_comfy_server",
         "location": "http://external.test/view?filename=external.mp4&subfolder=&type=output",
         "path": None,
@@ -1326,6 +1327,7 @@ def test_artifact_records_keep_mixed_descriptors_and_paths_paired() -> None:
     assert artifacts == [
         {
             "reported_path": "clips/remote.mp4",
+            "node_id": None,
             "filename": "remote.mp4",
             "subfolder": "clips",
             "type": "output",
@@ -1340,6 +1342,7 @@ def test_artifact_records_keep_mixed_descriptors_and_paths_paired() -> None:
         },
         {
             "reported_path": "/remote/second.png",
+            "node_id": None,
             "filename": "second.png",
             "subfolder": "",
             "type": "output",
