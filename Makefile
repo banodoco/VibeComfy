@@ -101,9 +101,11 @@ ROOT_ALLOWLIST := \
 	E2-regression-batch-receipt.md \
 	comfy-inspection \
 	README.md \
+	candidate-dependencies.json \
 	cloud.yaml \
 	custom_nodes.lock \
 	docs \
+	draft_templates \
 	pyproject.toml \
 	ready_templates \
 	research \
@@ -112,6 +114,7 @@ ROOT_ALLOWLIST := \
 	tests \
 	tools \
 	uv.lock \
+	vendor \
 	vibecomfy
 
 ROOT_BANNED := \
@@ -130,7 +133,6 @@ ROOT_BANNED := \
 	recipes \
 	revised_plan.md \
 	user \
-	vendor \
 	version_matrix.json \
 	workflow_corpus
 
