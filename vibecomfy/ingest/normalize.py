@@ -1675,6 +1675,51 @@ def _promote_ui_native_port_carriers(
                 node[field_name] = value
 
 
+def _promote_schema_native_input_carriers(
+    node: dict[str, Any],
+    schema_provider: SchemaProvider | None,
+    class_type: str,
+    linked_input_names: list[str],
+    ui_node: Mapping[str, Any] | None,
+) -> None:
+    """Fill absent native input carriers from the declared schema input order.
+
+    A Comfy prompt dict keys every input by its exact server name but carries
+    no LiteGraph socket rows, so an API-only node has no serialized roster to
+    capture.  The schema the node is ingested against is then the only exact
+    source for that roster; a bundle built without it cannot resolve an
+    inbound edge's port.  Carrier presence stays authoritative: an explicitly
+    supplied roster, including ``None``, is never replaced, and a node that
+    does serialize LiteGraph socket rows keeps whatever its evidence supports.
+    """
+    if "native_input_names" in node:
+        return
+    if isinstance(ui_node, Mapping) and isinstance(ui_node.get("inputs"), (list, tuple)):
+        return
+    schema = schema_for(schema_provider, class_type)
+    inputs = getattr(schema, "inputs", None)
+    if not isinstance(inputs, Mapping) or not inputs:
+        return
+    # An autogrow (``*``) socket such as a wrapper's optional ``vace_model``
+    # is linked by name but never declared, so the prompt's own linked keys
+    # extend the declared roster.
+    dynamic_names = [
+        str(name) for name in linked_input_names if str(name) not in inputs
+    ]
+    node["native_input_names"] = [str(name) for name in inputs] + dynamic_names
+    if "native_input_types" not in node:
+        node["native_input_types"] = [
+            str(getattr(spec, "type")) if getattr(spec, "type", None) is not None else None
+            for spec in inputs.values()
+        ] + [None] * len(dynamic_names)
+    if "native_input_optional" not in node and not dynamic_names:
+        # The schema cannot say whether an undeclared port is optional; a
+        # partial optionality claim would misalign the roster.
+        node["native_input_optional"] = [
+            not bool(getattr(spec, "required", False)) for spec in inputs.values()
+        ]
+
+
 def _node_ui_carrier(node: Mapping[str, Any]) -> Mapping[str, Any] | None:
     """Return the supported LiteGraph furniture carrier for an API node."""
     direct = node.get("_ui")
@@ -2921,6 +2966,7 @@ def _from_api_impl(
             input_provenance = {}
         inputs: dict[str, Any] = {}
         widgets: dict[str, Any] = {}
+        linked_input_names: list[str] = []
         class_type = str(node.get("class_type", "Unknown"))
         for key, value in raw_inputs.items():
             if input_provenance.get(key) != "widget" and _is_api_input_link(
@@ -2929,6 +2975,7 @@ def _from_api_impl(
                 input_provenance=input_provenance,
                 input_name=key,
             ):
+                linked_input_names.append(str(key))
                 continue
             if key.startswith("widget_") or _is_exec_widget_key(class_type, key):
                 widgets[key] = value
@@ -3037,6 +3084,9 @@ def _from_api_impl(
                 if _vis_field in _ui_node:
                     metadata.setdefault(_vis_field, _ui_node[_vis_field])
         # ── enrich node metadata from schema ──
+        _promote_schema_native_input_carriers(
+            node, schema_provider, class_type, linked_input_names, _node_ui_carrier(node)
+        )
         output_names = _schema_output_names(schema_provider, class_type)
         if output_names:
             metadata.setdefault("output_names", output_names)

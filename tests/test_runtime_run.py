@@ -3615,3 +3615,77 @@ def test_smoke_runtime_uses_collision_resistant_directory(
     assert result["node_count"] == 2
     run_dir = tmp_path / "out" / "runs" / result["run_id"]
     assert run_dir.is_dir()
+
+
+def _two_unnamed_audio_sinks_fixture(tmp_path: Path) -> tuple[Path, dict, dict, dict]:
+    """An imported API workflow: two SaveAudio sinks declared by node id only."""
+    run_dir, metadata, attempt, evidence = _managed_generation_fixture(tmp_path)
+    root = tmp_path / "comfy-output" / "audio"
+    root.mkdir(parents=True)
+    rows = {"4": "sam_target_00001.flac", "5": "sam_residual_00001.flac"}
+    for name in rows.values():
+        (root / name).write_bytes(name.encode())
+    metadata["comfy_outputs"] = {
+        node_id: {"audio": [{"filename": name, "subfolder": "audio", "type": "output"}]}
+        for node_id, name in rows.items()
+    }
+    metadata["declared_outputs"] = [
+        {"declaration_ordinal": 0, "node_id": "4", "output_type": "SaveAudio"},
+        {"declaration_ordinal": 1, "node_id": "5", "output_type": "SaveAudio"},
+    ]
+    metadata["artifact_manifest"] = {"by_output": {}, "unmapped": [], "attribution": []}
+    # History order is not declaration order: residual is reported first.
+    metadata["artifacts"] = [
+        {
+            "reported_path": f"audio/{name}",
+            "path": str(root / name),
+            "filename": name,
+            "subfolder": "audio",
+            "type": "output",
+            "descriptor": {"filename": name, "subfolder": "audio", "type": "output"},
+            "source": "shared_filesystem",
+        }
+        for name in (rows["5"], rows["4"])
+    ]
+    metadata["media_validation"] = {"status": "not_required"}
+    return run_dir, metadata, attempt, evidence
+
+
+def test_managed_generation_result_attributes_unnamed_sinks_by_producing_node(
+    tmp_path: Path,
+) -> None:
+    run_dir, metadata, attempt, evidence = _two_unnamed_audio_sinks_fixture(tmp_path)
+    payload, unavailable = session_module._build_managed_generation_result(
+        run_dir=run_dir,
+        metadata=metadata,
+        attempt_bundle=attempt,
+        evidence=evidence,
+    )
+    assert unavailable == {}
+    assert payload is not None
+    rows = payload["outputs"]
+    assert [row["path"] for row in rows] == [
+        "outputs/audio/sam_target_00001.flac",
+        "outputs/audio/sam_residual_00001.flac",
+    ]
+    assert [(run_dir / row["path"]).read_bytes() for row in rows] == [
+        b"sam_target_00001.flac",
+        b"sam_residual_00001.flac",
+    ]
+    assert all(row["media_type"] == "audio/flac" for row in rows)
+
+
+def test_managed_generation_result_refuses_descriptor_reported_by_two_nodes(
+    tmp_path: Path,
+) -> None:
+    run_dir, metadata, attempt, evidence = _two_unnamed_audio_sinks_fixture(tmp_path)
+    shared = {"filename": "sam_target_00001.flac", "subfolder": "audio", "type": "output"}
+    metadata["comfy_outputs"] = {"4": {"audio": [shared]}, "5": {"audio": [shared]}}
+    payload, unavailable = session_module._build_managed_generation_result(
+        run_dir=run_dir,
+        metadata=metadata,
+        attempt_bundle=attempt,
+        evidence=evidence,
+    )
+    assert payload is None
+    assert unavailable["reason"] == "artifact attribution did not resolve to one declared VibeOutput"

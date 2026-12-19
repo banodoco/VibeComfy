@@ -1,0 +1,314 @@
+{
+ "LoadAudio": {
+  "api_node": false,
+  "category": "audio",
+  "deprecated": false,
+  "description": "",
+  "dev_only": false,
+  "display_name": "Load Audio",
+  "essentials_category": "Audio",
+  "experimental": false,
+  "has_intermediate_output": false,
+  "input": {
+   "required": {
+    "audio": [
+     "COMBO",
+     {
+      "audio_upload": true,
+      "multiselect": false,
+      "options": []
+     }
+    ]
+   }
+  },
+  "input_order": {
+   "required": [
+    "audio"
+   ]
+  },
+  "is_input_list": false,
+  "name": "LoadAudio",
+  "output": [
+   "AUDIO"
+  ],
+  "output_is_list": [
+   false
+  ],
+  "output_matchtypes": null,
+  "output_name": [
+   "AUDIO"
+  ],
+  "output_node": false,
+  "output_tooltips": [
+   null
+  ],
+  "price_badge": null,
+  "python_module": "comfy_extras.nodes_audio",
+  "search_aliases": [
+   "import audio",
+   "open audio",
+   "audio file"
+  ]
+ },
+ "SAMAudioPipelineLoader": {
+  "category": "audio/SAM-Audio",
+  "description": "Loads an official SAM-Audio checkpoint or a local model from ComfyUI/models/sam_audio. If Hugging Face denies gated access, the loader uses a pinned, checksum-verified public mirror of the same checkpoint.",
+  "display_name": "SAM-Audio Model Loader",
+  "has_intermediate_output": false,
+  "input": {
+   "optional": {
+    "initial_device": [
+     [
+      "cpu",
+      "gpu"
+     ],
+     {
+      "default": "cpu",
+      "tooltip": "GPU assigns checkpoint tensors directly to the GPU during loading. CPU gives ComfyUI its normal offloadable starting state."
+     }
+    ],
+    "precision": [
+     [
+      "auto",
+      "bf16",
+      "fp32"
+     ],
+     {
+      "default": "auto",
+      "tooltip": "Auto uses BF16 on supported GPUs and FP32 otherwise. BF16 roughly halves model memory and is usually faster."
+     }
+    ]
+   },
+   "required": {
+    "attention_backend": [
+     [
+      "pytorch",
+      "comfy_kitchen"
+     ],
+     {
+      "default": "pytorch",
+      "tooltip": "PyTorch SDPA is the accurate default. Comfy Kitchen uses its quantized INT8 attention kernel when supported."
+     }
+    ],
+    "model_name": [
+     [
+      "facebook/sam-audio-small",
+      "facebook/sam-audio-base",
+      "facebook/sam-audio-large",
+      "facebook/sam-audio-small-tv",
+      "facebook/sam-audio-base-tv",
+      "facebook/sam-audio-large-tv"
+     ],
+     {
+      "default": "facebook/sam-audio-large",
+      "tooltip": "Models download into models/sam_audio; valid local model folders appear automatically."
+     }
+    ]
+   }
+  },
+  "input_order": {
+   "optional": [
+    "precision",
+    "initial_device"
+   ],
+   "required": [
+    "model_name",
+    "attention_backend"
+   ]
+  },
+  "is_input_list": false,
+  "name": "SAMAudioPipelineLoader",
+  "output": [
+   "SAM_AUDIO_PIPELINE"
+  ],
+  "output_is_list": [
+   false
+  ],
+  "output_name": [
+   "pipeline"
+  ],
+  "output_node": false,
+  "python_module": "custom_nodes.ComfyUI-SAM-Audio",
+  "search_aliases": []
+ },
+ "SAMAudioTextSeparator": {
+  "category": "audio/SAM-Audio",
+  "description": "Separates a described sound from audio. Short lowercase noun or verb phrases such as 'man speaking' or 'dog barking' best match SAM-Audio training.",
+  "display_name": "SAM-Audio Text Separate",
+  "has_intermediate_output": false,
+  "input": {
+   "optional": {
+    "reranking_candidates": [
+     "INT",
+     {
+      "default": 1,
+      "max": 8,
+      "min": 1,
+      "step": 1,
+      "tooltip": "Generate multiple candidates and select one with Meta's Judge. Values above 1 lazily download and load the optional Judge model."
+     }
+    ]
+   },
+   "required": {
+    "audio": [
+     "AUDIO"
+    ],
+    "chunk_duration": [
+     "FLOAT",
+     {
+      "default": 10.0,
+      "max": 3600.0,
+      "min": 0.0,
+      "step": 0.5,
+      "tooltip": "Seconds processed per pass. Use 0 to process the entire clip at once."
+     }
+    ],
+    "chunk_overlap": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "max": 60.0,
+      "min": 0.0,
+      "step": 0.1,
+      "tooltip": "Seconds shared by adjacent chunks for a smooth crossfade."
+     }
+    ],
+    "description": [
+     "STRING",
+     {
+      "default": "man speaking",
+      "multiline": false,
+      "tooltip": "A concise lowercase description of the sound to isolate."
+     }
+    ],
+    "inference_steps": [
+     "INT",
+     {
+      "default": 32,
+      "max": 128,
+      "min": 2,
+      "step": 2,
+      "tooltip": "Number of midpoint function evaluations. Higher values are slower and may improve quality."
+     }
+    ],
+    "pipeline": [
+     "SAM_AUDIO_PIPELINE"
+    ],
+    "predict_spans": [
+     "BOOLEAN",
+     {
+      "default": false,
+      "tooltip": "Ask supported models to locate non-ambient sound events before separation. Uses additional memory and time."
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "control_after_generate": true,
+      "default": 0,
+      "max": 18446744073709551615,
+      "min": 0,
+      "tooltip": "Controls SAM-Audio's initial noise for reproducible separation."
+     }
+    ]
+   }
+  },
+  "input_order": {
+   "optional": [
+    "reranking_candidates"
+   ],
+   "required": [
+    "pipeline",
+    "audio",
+    "description",
+    "predict_spans",
+    "seed",
+    "inference_steps",
+    "chunk_duration",
+    "chunk_overlap"
+   ]
+  },
+  "is_input_list": false,
+  "name": "SAMAudioTextSeparator",
+  "output": [
+   "AUDIO",
+   "AUDIO"
+  ],
+  "output_is_list": [
+   false,
+   false
+  ],
+  "output_name": [
+   "target",
+   "residual"
+  ],
+  "output_node": false,
+  "python_module": "custom_nodes.ComfyUI-SAM-Audio",
+  "search_aliases": []
+ },
+ "SaveAudio": {
+  "api_node": false,
+  "category": "audio",
+  "deprecated": true,
+  "description": "",
+  "dev_only": false,
+  "display_name": "Save Audio (FLAC) (DEPRECATED)",
+  "essentials_category": "Audio",
+  "experimental": false,
+  "has_intermediate_output": false,
+  "input": {
+   "hidden": {
+    "extra_pnginfo": [
+     "EXTRA_PNGINFO"
+    ],
+    "prompt": [
+     "PROMPT"
+    ]
+   },
+   "required": {
+    "audio": [
+     "AUDIO",
+     {}
+    ],
+    "filename_prefix": [
+     "STRING",
+     {
+      "default": "audio/ComfyUI",
+      "multiline": false
+     }
+    ]
+   }
+  },
+  "input_order": {
+   "hidden": [
+    "prompt",
+    "extra_pnginfo"
+   ],
+   "required": [
+    "audio",
+    "filename_prefix"
+   ]
+  },
+  "is_input_list": false,
+  "name": "SaveAudio",
+  "output": [
+   "AUDIO"
+  ],
+  "output_is_list": [
+   false
+  ],
+  "output_matchtypes": null,
+  "output_name": [
+   "audio"
+  ],
+  "output_node": true,
+  "output_tooltips": [
+   null
+  ],
+  "price_badge": null,
+  "python_module": "comfy_extras.nodes_audio",
+  "search_aliases": [
+   "export flac"
+  ]
+ }
+}

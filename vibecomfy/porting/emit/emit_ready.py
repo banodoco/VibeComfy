@@ -289,7 +289,19 @@ def _infer_public_input_bindings(
         for field in fields:
             media = media_loader_kind(class_type, field)
             if media and (media == "image" or isinstance(fields[field], str)):
-                add(media, str(node_id), field, type="IMAGE" if media == "image" else None, required=True, aliases=(f"input_{media}",), media_semantics=media)
+                # Ready templates name the file pickers image/audio_ref/video_ref.
+                # LoadImage.image stays untyped here: it is a CHOICE file
+                # picker whose type is derived at registration.
+                name, input_type = {
+                    "image": ("image", None),
+                    "audio": ("audio_ref", "COMBO"),
+                    "video": ("video_ref", "COMBO"),
+                }[media]
+                # Earlier inference named audio/video pickers after the media
+                # kind; keep that name as an alias so existing callers and
+                # entries that pass `audio`/`video` resolve to the same input.
+                aliases = (f"input_{media}",) if name == media else (f"input_{media}", media)
+                add(name, str(node_id), field, type=input_type, required=True, aliases=aliases, media_semantics=media)
         if (
             "seed" in fields
             and isinstance(fields["seed"], int)
