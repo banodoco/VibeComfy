@@ -622,6 +622,18 @@ def test_credential_guard_does_not_make_unsupported_node_queries_valid(world):
     assert any(gap["code"] == "source_ref_unresolved" for gap in result["gaps"])
 
 
+def test_credential_reference_and_bare_fragment_in_gap_metadata_are_preserved(world):
+    source, target, _ = world
+    result = plan(source, target=target)
+    gap = {"code": "source_unknown", "credential_ref": "provider/account-1",
+           "detail": "No source selected; https://example.test/docs#token"}
+    result["gaps"].append(copy.deepcopy(gap))
+    body = {key: value for key, value in result.items() if key != "digest"}
+    expected = hashlib.sha256(("vibecomfy.requirements-plan.v1\0" + json.dumps(
+        body, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)).encode()).hexdigest()
+    assert (plan_digest(result), result["gaps"][-1]) == (expected, gap)
+
+
 def test_credential_reference_and_opaque_workflow_limit_remain_explicit(world):
     source, target, _ = world
     public = {"tokenizer": "public/tokenizer", "max_tokens": 12, "token_count": 4,
