@@ -540,17 +540,17 @@ def _validate_v1_sidecar(
             if field in out and not isinstance(out[field], str): raise WorkflowBundleError(f"node {uid} {field} must be a string")
         if "z_order" in out: _integer(out["z_order"], f"node {uid} z_order")
         canonical_nodes[uid] = out
-    expected = _semantic_edges(workflow)
-    virtual = _virtual_legs(workflow)
+    raw_links = presentation.links
+    if not isinstance(raw_links, list):
+        raise WorkflowBundleError("workflow sidecar links must be a list")
+    expected = _semantic_edges(workflow) if raw_links else set()
+    virtual = _virtual_legs(workflow) if raw_links else set()
     valid_scopes = {str(item["scope_path"]) for item in projection.get("nodes", ()) if isinstance(item, Mapping)}
     valid_scopes.update(
         str(item["scope_path"])
         for item in projection.get("definitions", ())
         if isinstance(item, Mapping) and isinstance(item.get("scope_path"), str)
     )
-    raw_links = presentation.links
-    if not isinstance(raw_links, list):
-        raise WorkflowBundleError("workflow sidecar links must be a list")
     canonical_links: list[dict[str, Any]] = []
     seen_occ: dict[Any, list[int]] = {}
     native_ids: dict[tuple[str, int], Any] = {}

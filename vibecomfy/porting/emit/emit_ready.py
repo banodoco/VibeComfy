@@ -304,17 +304,48 @@ def _infer_public_input_bindings(
             and _has_proven_schema_type(node)
         ):
             add("seed", str(node_id), "noise_seed", type="INT")
-        if "width" in fields and isinstance(fields["width"], int):
+        if (
+            "width" in fields
+            and isinstance(fields["width"], int)
+            and not isinstance(fields["width"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("width", str(node_id), "width", type="INT")
-        if "height" in fields and isinstance(fields["height"], int):
+        if (
+            "height" in fields
+            and isinstance(fields["height"], int)
+            and not isinstance(fields["height"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("height", str(node_id), "height", type="INT")
-        if "length" in fields and isinstance(fields["length"], int):
+        if (
+            "length" in fields
+            and isinstance(fields["length"], int)
+            and not isinstance(fields["length"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("frames", str(node_id), "length", type="INT")
-        if "frames" in fields and isinstance(fields["frames"], int):
+        if (
+            "frames" in fields
+            and isinstance(fields["frames"], int)
+            and not isinstance(fields["frames"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("frames", str(node_id), "frames", type="INT")
-        if "fps" in fields and isinstance(fields["fps"], (int, float)):
+        if (
+            "fps" in fields
+            and isinstance(fields["fps"], (int, float))
+            and not isinstance(fields["fps"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("fps", str(node_id), "fps", type="FLOAT")
-        if class_type == "VHS_VideoCombine" and "frame_rate" in fields and isinstance(fields["frame_rate"], (int, float)):
+        if (
+            class_type == "VHS_VideoCombine"
+            and "frame_rate" in fields
+            and isinstance(fields["frame_rate"], (int, float))
+            and not isinstance(fields["frame_rate"], bool)
+            and _has_proven_schema_type(node)
+        ):
             add("fps", str(node_id), "frame_rate", type="FLOAT")
 
     if prompt_candidate is not None:
