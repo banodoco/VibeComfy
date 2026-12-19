@@ -3078,11 +3078,18 @@ def load_bundle(
         ).suffix.lower() == ".json"
         operation = "imported" if inherited_import else "ephemeral"
         source_provenance = getattr(reference.source, "provenance", None)
+        bound_provenance = source_provenance or {"operation": operation}
+        if inherited_import and isinstance(bound_provenance, Mapping):
+            # The operation is bound by how the reference reached us: raw UI/API
+            # JSON is import evidence only, so a stale in-memory provenance flag
+            # must not rebundle an import as authored authority. Keep every
+            # other provenance input exactly as loaded.
+            bound_provenance = {**bound_provenance, "operation": "imported"}
         return _make_bundle(
             reference,
             python_path=None,
             ui_sidecar=None,
-            provenance=source_provenance or {"operation": operation},
+            provenance=bound_provenance,
             operation=operation,
             authority_kind="import_evidence" if inherited_import else "canonical",
         )

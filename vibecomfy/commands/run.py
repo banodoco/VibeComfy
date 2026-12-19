@@ -781,11 +781,16 @@ def _cmd_run_attempt(args: argparse.Namespace, attempt: RunContext) -> int:
                 else None
             )
             attempt.phase = "compile"
-            record = bundle.compile(
-                run_inputs=run_inputs,
-                schema_provider=schema_provider,
-                models_root=prepared_models_root,
-            )
+            compile_kwargs: dict[str, object] = {
+                "run_inputs": run_inputs,
+                "schema_provider": schema_provider,
+            }
+            if prepared_models_root is not None:
+                # Approval re-reads the models root only when a preparation
+                # pass established one; a ``None`` here is "no override", not
+                # a caller binding, so it must not reach the compile boundary.
+                compile_kwargs["models_root"] = prepared_models_root
+            record = bundle.compile(**compile_kwargs)
         except Exception as exc:
             attempt.error = exc
             print(f"run failed: {exc}", file=sys.stderr)
