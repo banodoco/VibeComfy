@@ -1291,6 +1291,23 @@ def _cmd_nodes_generate_widget_schema(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_nodes_resolve(args: argparse.Namespace) -> int:
+    from vibecomfy.node_packs._resolver import resolve_candidates
+
+    report = resolve_candidates(classes=tuple(args.class_type), models=tuple(args.model))
+    payload = report.to_dict()
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
+    for proposal in payload["classes"]:
+        print(f"{proposal['repo']}@{proposal['commit']} -> {', '.join(proposal['classes'])}")
+    for proposal in payload["models"]:
+        print(f"{proposal['hf_url']} lfs_oid={proposal['lfs_oid']} ({proposal['digest_status']})")
+    for refusal in payload["refused"]:
+        print(f"refused {refusal['kind']} {refusal['input']}: {refusal['reason']}", file=sys.stderr)
+    return 0
+
+
 def register(subparsers) -> None:
     nodes = subparsers.add_parser("nodes")
     nodes_sub = nodes.add_subparsers(dest="subcmd", required=True)
@@ -1423,3 +1440,18 @@ def register(subparsers) -> None:
     nodes_widget_schema.add_argument("--server-url", default=None)
     nodes_widget_schema.add_argument("--json", action="store_true", default=False)
     nodes_widget_schema.set_defaults(func=_cmd_nodes_generate_widget_schema)
+
+    nodes_resolve = nodes_sub.add_parser(
+        "resolve",
+        help="Read-only candidate proposals for unknown node classes and model files.",
+    )
+    nodes_resolve.add_argument(
+        "--class", dest="class_type", action="append", default=[], metavar="CLASS_TYPE",
+        help="Unknown node class type to propose a source for (repeatable).",
+    )
+    nodes_resolve.add_argument(
+        "--model", action="append", default=[], metavar="HF_URL",
+        help="Hugging Face model repository URL to propose files from (repeatable).",
+    )
+    nodes_resolve.add_argument("--json", action="store_true", default=False)
+    nodes_resolve.set_defaults(func=_cmd_nodes_resolve)
