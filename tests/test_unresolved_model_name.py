@@ -49,6 +49,7 @@ def test_explicit_class_specific_model_name_directories_are_preserved():
     expected = {
         "LatentUpscaleModelLoader": "latent_upscale_models",
         "LoadWanVideoT5TextEncoder": "text_encoders",
+        "UpscaleModelLoader": "upscale_models",
         "WanVideoTextEncodeCached": "text_encoders",
         "WanVideoVAELoader": "vae",
         "WanVideoModelLoader": "diffusion_models",

@@ -54,6 +54,7 @@ _CLASS_FIELD_SUBDIRS = {
     ("LoadDACHunyuanVAE", "vae_name"): "hunyuan_foley",
     ("CLIPVisionLoader", "clip_name"): "clip_vision",
     ("LatentUpscaleModelLoader", "model_name"): "latent_upscale_models",
+    ("UpscaleModelLoader", "model_name"): "upscale_models",
     ("LoadWanVideoT5TextEncoder", "model_name"): "text_encoders",
     ("WanVideoTextEncodeCached", "model_name"): "text_encoders",
     ("WanVideoVAELoader", "model_name"): "vae",
