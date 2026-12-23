@@ -10,8 +10,10 @@ import vibecomfy.fetch as fetch
 from vibecomfy.ingest.loader import load_workflow_json
 from vibecomfy.model_assets import (
     _asset_for_reference,
+    _subdir_for_model_reference,
     entries_from_scratchpad_path,
     extract_from_raw_workflow,
+    referenced_model_requirements,
     resolve_referenced_assets,
 )
 from vibecomfy.registry.models_loader import ModelEntry, ModelSource, ModelTarget
@@ -419,6 +421,72 @@ def test_resolve_referenced_assets_preserves_classified_unresolved_references() 
         ("5", "relative-path", False, "checkpoints"),
     }
     assert all({"node_id", "class_type", "field", "value", "subdir"} <= set(item) for item in unresolved)
+
+
+def test_upscale_model_loader_reference_resolves_to_upscale_models(tmp_path: Path) -> None:
+    """F53: UpscaleModelLoader.model_name owns the upscale_models directory."""
+    workflow = VibeWorkflow("upscale", WorkflowSource("upscale"))
+    workflow.nodes["1"] = VibeNode(
+        "1", "UpscaleModelLoader", inputs={"model_name": "4x-UltraSharp.pth"},
+    )
+    registry = [
+        ModelEntry(
+            id="ultrasharp",
+            source=ModelSource(kind="url", url="https://example.test/4x-UltraSharp.pth"),
+            canonical_name="4x-UltraSharp.pth",
+            min_size=1,
+            targets=(ModelTarget(node_pack="comfy_core", path="upscale_models/4x-UltraSharp.pth"),),
+        )
+    ]
+
+    assert _subdir_for_model_reference("UpscaleModelLoader", "model_name") == "upscale_models"
+    resolved, unresolved = resolve_referenced_assets(workflow, registry=registry)
+
+    assert unresolved == []
+    assert resolved == [
+        {
+            **_expected_asset(
+                "4x-UltraSharp.pth", "https://example.test/4x-UltraSharp.pth", "upscale_models",
+            ),
+            "node_id": "1",
+            "class_type": "UpscaleModelLoader",
+            "field": "model_name",
+            "value": "4x-UltraSharp.pth",
+            "reference_type": "registry-backed",
+            "downloadable": True,
+        }
+    ]
+    assert fetch.local_path(resolved[0], root=tmp_path) == (
+        tmp_path / "upscale_models/4x-UltraSharp.pth"
+    )
+
+
+def test_upscale_model_loader_without_metadata_stays_unresolved_without_fabricated_digest() -> None:
+    """F53 negative: an unregistered picker surfaces unresolved; no digest is invented."""
+    workflow = VibeWorkflow("upscale", WorkflowSource("upscale"))
+    workflow.nodes["1"] = VibeNode(
+        "1", "UpscaleModelLoader", inputs={"model_name": "unregistered-4x.pth"},
+    )
+
+    resolved, unresolved = resolve_referenced_assets(workflow, registry=[])
+
+    assert resolved == []
+    assert unresolved == [
+        {
+            "name": "unregistered-4x.pth",
+            "subdir": "upscale_models",
+            "node_id": "1",
+            "class_type": "UpscaleModelLoader",
+            "field": "model_name",
+            "value": "unregistered-4x.pth",
+            "reference_type": "relative-path",
+            "downloadable": False,
+            "unresolved": True,
+        }
+    ]
+    assert "sha256" not in unresolved[0] and "size_bytes" not in unresolved[0]
+    with pytest.raises(ValueError, match="cannot emit ready requirements for unresolved model references"):
+        referenced_model_requirements(workflow, require_resolved=True, registry=[])
 
 
 @pytest.mark.parametrize('value', [
