@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 from vibecomfy.commands._output import emit
 from vibecomfy.porting.object_info.consume import get_class, list_classes as _list_classes
 from vibecomfy.porting.object_info.serialize import (
@@ -1147,6 +1147,207 @@ def _cmd_schemas_ensure(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
+# core class provenance (plan 146, DP-3)
+#
+# ``CORE_COMFY_CLASSES`` is generated, never hand-maintained. The snapshot
+# ``comfy_core@cpu-runtime.json`` supplies the class universe; the committed
+# class-level upstream manifest ``comfy_core_upstream_classes.json`` (captured
+# from an unpatched ComfyUI checkout by ``tools/capture_core_upstream_classes.py``)
+# supplies class-granularity origin. A class is admitted only when its module is
+# ``nodes`` / ``comfy_extras.*`` *and* the manifest carries it in that same
+# module; ``comfy_api_nodes.*`` is routed to ``SPEND_BEARING_API_CLASSES``; any
+# other module fails the build closed. This is advisory static provenance — the
+# runtime authority remains Plan 133 ``M9``'s sealed ``/object_info``.
+# ---------------------------------------------------------------------------
+
+CORE_CLASSES_REPO_ROOT = Path(__file__).resolve().parents[2]
+CORE_CLASSES_SNAPSHOT_RELPATH = "vibecomfy/porting/cache/object_info/comfy_core@cpu-runtime.json"
+CORE_CLASSES_MANIFEST_RELPATH = "vibecomfy/porting/cache/object_info/comfy_core_upstream_classes.json"
+CORE_CLASSES_MODULE_RELPATH = "vibecomfy/node_packs/_core_classes.py"
+CORE_CLASSES_CAPTURE_SCRIPT = "tools/capture_core_upstream_classes.py"
+PINNED_COMFYUI_COMMIT = "6bfaacc67c2103481e5f0c84d75257cd0581d86a"
+
+CORE_MODULE_NAME = "nodes"
+CORE_MODULE_PREFIX = "comfy_extras."
+SPEND_BEARING_MODULE_PREFIX = "comfy_api_nodes."
+
+
+class CoreClassProvenanceError(ValueError):
+    """The snapshot or upstream manifest breaks the class-provenance contract."""
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def classify_core_classes(
+    snapshot: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    *,
+    snapshot_sha256: str,
+    commit: str = PINNED_COMFYUI_COMMIT,
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Split ``snapshot`` into (core, spend-bearing API) class sets, fail-closed.
+
+    Guards (plan 146 ``DP-3`` ``F6`` / R2 #1 / R3 #1 / R4 #1):
+
+    * the manifest pins the same ComfyUI commit and snapshot integrity hash;
+    * every snapshot class resolves to ``nodes`` / ``comfy_extras.*`` /
+      ``comfy_api_nodes.*`` — anything else (``custom_nodes.*``, empty, ``.``)
+      raises, so a custom node cannot be laundered into a core module;
+    * every admitted core class is present in the class-level upstream manifest
+      in the *same* module, so a non-core class cannot be smuggled into the
+      snapshot under a core ``python_module``.
+    """
+    if manifest.get("comfyui_commit") != commit:
+        raise CoreClassProvenanceError(
+            f"upstream manifest pins {manifest.get('comfyui_commit')!r}, expected {commit!r}"
+        )
+    if manifest.get("recorded_snapshot_sha256") != snapshot_sha256:
+        raise CoreClassProvenanceError(
+            "upstream manifest recorded_snapshot_sha256 does not match the committed snapshot"
+        )
+    manifest_classes = manifest.get("classes")
+    if not isinstance(manifest_classes, Mapping):
+        raise CoreClassProvenanceError("upstream manifest is missing its 'classes' mapping")
+
+    core: set[str] = set()
+    spend_bearing: set[str] = set()
+    for name, entry in snapshot.items():
+        module = str((entry or {}).get("python_module") or "")
+        if module == CORE_MODULE_NAME or module.startswith(CORE_MODULE_PREFIX):
+            origin = manifest_classes.get(name)
+            if not isinstance(origin, Mapping) or origin.get("python_module") != module:
+                raise CoreClassProvenanceError(
+                    f"core class {name!r} (python_module {module!r}) is not a registered "
+                    f"upstream node in that module at {commit}"
+                )
+            core.add(name)
+        elif module.startswith(SPEND_BEARING_MODULE_PREFIX):
+            spend_bearing.add(name)
+        else:
+            raise CoreClassProvenanceError(
+                f"class {name!r} has forbidden python_module {module!r} "
+                f"(allowlist: {CORE_MODULE_NAME!r}, {CORE_MODULE_PREFIX}*, {SPEND_BEARING_MODULE_PREFIX}*)"
+            )
+    overlap = core & spend_bearing
+    if overlap:
+        raise CoreClassProvenanceError(
+            f"classes routed to both core and spend-bearing: {sorted(overlap)}"
+        )
+    return frozenset(core), frozenset(spend_bearing)
+
+
+def _py_str(value: str) -> str:
+    """Render ``value`` as a double-quoted Python string literal, repo style."""
+    return json_module.dumps(value, ensure_ascii=True)
+
+
+def _frozenset_literal(name: str, values: frozenset[str] | set[str]) -> str:
+    rows = "".join(f"        {_py_str(value)},\n" for value in sorted(values))
+    return f"{name}: frozenset[str] = frozenset(\n    {{\n{rows}    }}\n)\n"
+
+
+def render_core_classes_module(
+    core: frozenset[str],
+    spend_bearing: frozenset[str],
+    *,
+    snapshot_sha256: str,
+    manifest_sha256: str,
+    commit: str = PINNED_COMFYUI_COMMIT,
+) -> str:
+    """Render the deterministic ``vibecomfy/node_packs/_core_classes.py`` source."""
+    header = f'''"""Generated module — do not edit by hand.
+
+Regenerate with::
+
+    python -m vibecomfy.commands.schemas regen-core-classes
+
+Provenance (plan 146, ``DP-3``):
+
+* pinned ComfyUI commit: ``{commit}``
+* snapshot: ``{CORE_CLASSES_SNAPSHOT_RELPATH}`` (sha256 ``{snapshot_sha256}``)
+* upstream manifest: ``{CORE_CLASSES_MANIFEST_RELPATH}`` (sha256 ``{manifest_sha256}``)
+* capture script: ``{CORE_CLASSES_CAPTURE_SCRIPT}``
+
+ADVISORY ONLY: this static set declares the pinned revision. Plan 133 ``M9``'s
+sealed ``/object_info`` remains the runtime authority. ``CORE_COMFY_CLASSES``
+admits only ``python_module == "nodes"`` or ``comfy_extras.*`` classes that
+resolve at class granularity in the committed upstream manifest;
+``SPEND_BEARING_API_CLASSES`` holds the ``comfy_api_nodes.*`` partner/API nodes
+that host-side admission must refuse before any Modal or local submission.
+"""
+
+from __future__ import annotations
+
+COMFYUI_COMMIT = {_py_str(commit)}
+CORE_SNAPSHOT_RELPATH = {_py_str(CORE_CLASSES_SNAPSHOT_RELPATH)}
+CORE_SNAPSHOT_SHA256 = {_py_str(snapshot_sha256)}
+UPSTREAM_MANIFEST_RELPATH = {_py_str(CORE_CLASSES_MANIFEST_RELPATH)}
+UPSTREAM_MANIFEST_SHA256 = {_py_str(manifest_sha256)}
+CORE_MODULE_NAME = {_py_str(CORE_MODULE_NAME)}
+CORE_MODULE_PREFIX = {_py_str(CORE_MODULE_PREFIX)}
+SPEND_BEARING_MODULE_PREFIX = {_py_str(SPEND_BEARING_MODULE_PREFIX)}
+
+'''
+    body = _frozenset_literal("CORE_COMFY_CLASSES", core)
+    body += "\n" + _frozenset_literal("SPEND_BEARING_API_CLASSES", spend_bearing)
+    return header + body
+
+
+def generate_core_classes_module(
+    repo_root: Path | None = None,
+) -> tuple[str, frozenset[str], frozenset[str]]:
+    """Read the committed snapshot + manifest and return ``(source, core, spend)``."""
+    root = CORE_CLASSES_REPO_ROOT if repo_root is None else Path(repo_root)
+    snapshot_path = root / CORE_CLASSES_SNAPSHOT_RELPATH
+    manifest_path = root / CORE_CLASSES_MANIFEST_RELPATH
+    snapshot = json_module.loads(snapshot_path.read_text(encoding="utf-8"))
+    manifest = json_module.loads(manifest_path.read_text(encoding="utf-8"))
+    snapshot_sha256 = _sha256_file(snapshot_path)
+    core, spend_bearing = classify_core_classes(snapshot, manifest, snapshot_sha256=snapshot_sha256)
+    source = render_core_classes_module(
+        core,
+        spend_bearing,
+        snapshot_sha256=snapshot_sha256,
+        manifest_sha256=_sha256_file(manifest_path),
+    )
+    return source, core, spend_bearing
+
+
+def _cmd_schemas_regen_core_classes(args: argparse.Namespace) -> int:
+    """``schemas regen-core-classes`` — regenerate ``_core_classes.py`` from the pins."""
+    repo_root = CORE_CLASSES_REPO_ROOT
+    source, core, spend_bearing = generate_core_classes_module(repo_root)
+    module_path = repo_root / CORE_CLASSES_MODULE_RELPATH
+    current = module_path.read_text(encoding="utf-8") if module_path.is_file() else None
+    result: dict[str, Any] = {
+        "status": "ok",
+        "module": CORE_CLASSES_MODULE_RELPATH,
+        "comfyui_commit": PINNED_COMFYUI_COMMIT,
+        "core_classes": len(core),
+        "spend_bearing_api_classes": len(spend_bearing),
+        "up_to_date": current == source,
+    }
+    if getattr(args, "check", False):
+        if current != source:
+            result["status"] = "drift"
+            return emit(result, json=args.json, text_renderer=lambda _: (
+                f"{CORE_CLASSES_MODULE_RELPATH} is stale — run `schemas regen-core-classes`"
+            ))
+        return emit(result, json=args.json, text_renderer=lambda _: (
+            f"{CORE_CLASSES_MODULE_RELPATH} up to date "
+            f"({len(core)} core, {len(spend_bearing)} spend-bearing API)"
+        ))
+    module_path.write_text(source, encoding="utf-8")
+    msg = (
+        f"wrote {CORE_CLASSES_MODULE_RELPATH}: {len(core)} core + "
+        f"{len(spend_bearing)} spend-bearing API classes"
+    )
+    return emit(result, json=args.json, text_renderer=lambda _: msg)
+
+
+# ---------------------------------------------------------------------------
 # registration
 # ---------------------------------------------------------------------------
 
@@ -1240,3 +1441,16 @@ def register(subparsers) -> None:
         help="Skip rung 3 (embedded comfy-as-library). Rung 2 cannot be disabled on this command",
     )
     ensure.set_defaults(func=_cmd_schemas_ensure)
+
+    # --- schemas regen-core-classes --------------------------------------
+    regen_core_classes = schemas_sub.add_parser(
+        "regen-core-classes",
+        help="Regenerate vibecomfy/node_packs/_core_classes.py from the pinned snapshot + upstream manifest",
+    )
+    regen_core_classes.add_argument("--json", action="store_true", help="Output as JSON")
+    regen_core_classes.add_argument(
+        "--check",
+        action="store_true",
+        help="Exit non-zero without writing if the committed module is stale",
+    )
+    regen_core_classes.set_defaults(func=_cmd_schemas_regen_core_classes)

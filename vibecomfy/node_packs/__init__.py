@@ -19,7 +19,10 @@ __all__ = [
     "InstalledPackGitRef",
     "find_installed_pack_ref",
     # _install
+    "COMFYUI_COMMIT",
     "CORE_COMFY_CLASSES",
+    "SPEND_BEARING_API_CLASSES",
+    "SpendBearingApiClassError",
     "DEFAULT_INSTALL_ROOT",
     "INSTALL_STATE_DIR",
     "InstallBatchResult",
@@ -68,7 +71,12 @@ def _init_module_map() -> dict[str, str]:
     }
     _git_names = {"InstalledPackGitRef", "find_installed_pack_ref"}
     _install_names = {
+        "COMFYUI_COMMIT",
         "CORE_COMFY_CLASSES",
+        "SPEND_BEARING_API_CLASSES",
+        "SpendBearingApiClassError",
+        "refuse_unapproved_spend_bearing_api_classes",
+        "spend_bearing_api_classes_for_workflow",
         "DEFAULT_INSTALL_ROOT",
         "INSTALL_STATE_DIR",
         "InstallBatchResult",

@@ -8,13 +8,14 @@ import shlex
 import stat
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Callable, Literal, Mapping, Protocol, Sequence
+from typing import Any, Callable, Iterable, Literal, Mapping, Protocol, Sequence
 from urllib.parse import urlparse
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 from packaging.requirements import InvalidRequirement, Requirement
 from ._defs import CustomNodePack, get_known_node_packs, resolve_node_packs, unresolved_class_types
 from ._lockfile import LockEntry, upsert_lockfile_entry
+from ._core_classes import COMFYUI_COMMIT, CORE_COMFY_CLASSES, SPEND_BEARING_API_CLASSES
 from vibecomfy.registry.pack_resolver import PackNotFoundError, PackRef
 
 # resolve_pack is imported lazily inside install_pack() so that monkeypatching
@@ -45,94 +46,13 @@ def default_install_root() -> Path:
 
     configured = resolved_path(Slot.custom_nodes)
     return configured if configured is not None else Path("custom_nodes")
-CORE_COMFY_CLASSES = frozenset(
-    {
-        # core Comfy built-ins (original)
-        "CFGGuider",
-        "CLIPLoader",
-        "CLIPTextEncode",
-        "DualCLIPLoader",
-        "ImageScaleBy",
-        "KSamplerSelect",
-        "LoadImage",
-        "LoraLoaderModelOnly",
-        "ManualSigmas",
-        "PrimitiveBoolean",
-        "PrimitiveFloat",
-        "PrimitiveStringMultiline",
-        "RandomNoise",
-        "SamplerCustomAdvanced",
-        "SaveImage",
-        "UNETLoader",
-        "VAEDecodeTiled",
-        "VAELoader",
-        # core Comfy built-ins confirmed from comfy_core / comfy_extras object_info snapshots
-        "AudioConcat",
-        "AudioEncoderEncode",
-        "AudioEncoderLoader",
-        "BasicScheduler",
-        "CheckpointLoaderSimple",
-        "ComfyMathExpression",
-        "ComfySwitchNode",
-        "ConditioningZeroOut",
-        "CreateVideo",
-        "EmptyAceStep1.5LatentAudio",
-        "EmptyAudio",
-        "EmptyImage",
-        "GetVideoComponents",
-        "ImageBlend",
-        "ImageBatchExtendWithOverlap",
-        "ImageBatchMulti",
-        "KSampler",
-        "LoadAudio",
-        "LoadVideo",
-        "LoadVideosFromFolder",
-        "LTXVAddGuideMulti",
-        "LTXVAudioVAEEncode",
-        "LTXVGemmaCLIPModelLoader",
-        "LTXVImgToVideoConditionOnly",
-        "LTXVImgToVideoInplace",
-        "LTXVLatentUpsampler",
-        "LTXVPreprocessMasks",
-        "LTXVSetVideoLatentNoiseMasks",
-        "MaskPreview",
-        "MaskToImage",
-        # Stock ComfyUI H3 nodes at the engine-pinned 6bfaacc6 revision.
-        "BasicGuider",
-        "EmptyMiniMaxH3LatentAV",
-        "MiniMaxH3AddGuide",
-        "MiniMaxH3FunControlNetApply",
-        "MiniMaxH3ImageToVideo",
-        "MiniMaxH3ReferenceToVideo",
-        "MiniMaxH3SigmaShift",
-        "ModelPatchLoader",
-        "ModelSamplingAuraFlow",
-        "ModelSamplingSD3",
-        "NormalizeAudioLoudness",
-        "PreviewAudio",
-        "PreviewImage",
-        "PrimitiveInt",
-        "PrimitiveNode",
-        "PrimitiveString",
-        "Reroute",
-        "ResizeImageMaskNode",
-        # comfy_extras.nodes_audio at the shipped official 426f5eea pin.
-        "SaveAudio",
-        "SaveAudioMP3",
-        "SaveVideo",
-        "SetLatentNoiseMask",
-        "SimpleMath+",
-        "SolidMask",
-        "StringConcatenate",
-        "TextEncodeAceStepAudio1.5",
-        "TextGenerateLTX2Prompt",
-        "TrimAudioDuration",
-        "VAEDecode",
-        "VAEDecodeAudio",
-        "VAEEncode",
-        "VRAM_Debug",
-    }
-)
+# ``CORE_COMFY_CLASSES`` / ``SPEND_BEARING_API_CLASSES`` are generated (plan 146
+# ``DP-3``), never hand-maintained. The single source of truth is
+# ``vibecomfy/node_packs/_core_classes.py``; regenerate with
+# ``python -m vibecomfy.commands.schemas regen-core-classes``. The static set is
+# advisory; Plan 133 ``M9``'s sealed ``/object_info`` remains the runtime
+# authority.
+
 class Runner(Protocol):
     def __call__(self, args: Sequence[str], *, check: bool, capture_output: bool, text: bool, cwd: str | Path | None = None) -> subprocess.CompletedProcess[str]: ...
 @dataclass(frozen=True)
@@ -1299,6 +1219,30 @@ def required_class_types_for_workflow(workflow: VibeWorkflow) -> set[str]:
 
 def missing_class_types_for_workflow(workflow: VibeWorkflow) -> set[str]:
     return required_class_types_for_workflow(workflow) - _known_schema_classes()
+
+class SpendBearingApiClassError(ValueError):
+    """A workflow references unapproved spend-bearing partner/API classes."""
+
+    def __init__(self, class_types: set[str]) -> None:
+        self.class_types = frozenset(class_types)
+        super().__init__(
+            "workflow references unapproved spend-bearing partner/API classes "
+            f"({', '.join(sorted(self.class_types))}); PaidCallApproval is human/operator-only"
+        )
+
+
+def spend_bearing_api_classes_for_workflow(workflow: VibeWorkflow) -> set[str]:
+    """Return the spend-bearing partner/API classes a workflow references (plan 146 ``DP-3`` ``F6``)."""
+    return {node.class_type for node in workflow.nodes.values()} & SPEND_BEARING_API_CLASSES
+
+
+def refuse_unapproved_spend_bearing_api_classes(
+    workflow: VibeWorkflow, *, approved: Iterable[str] = ()
+) -> None:
+    """Fail closed before any dispatch when a workflow references an unapproved API class."""
+    offending = spend_bearing_api_classes_for_workflow(workflow) - set(approved)
+    if offending:
+        raise SpendBearingApiClassError(offending)
 
 
 def _pack_by_name(name: str | None) -> CustomNodePack | None:

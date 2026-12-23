@@ -1,0 +1,3398 @@
+{
+  "capture_method": "ast-node-id-extraction",
+  "capture_script": "tools/capture_core_upstream_classes.py",
+  "classes": {
+    "APG": {
+      "blob_sha": "6e69b73f702740e39021620e0072818ac6b14395",
+      "python_module": "comfy_extras.nodes_apg",
+      "source_path": "comfy_extras/nodes_apg.py"
+    },
+    "ARVideoI2V": {
+      "blob_sha": "9d8f64b208e2e00c63aa439fe6ce0309d3655d29",
+      "python_module": "comfy_extras.nodes_ar_video",
+      "source_path": "comfy_extras/nodes_ar_video.py"
+    },
+    "AddLayer": {
+      "blob_sha": "166b8ec4dcb65f6d487a0eccda6d200af2ed3ec7",
+      "python_module": "comfy_extras.nodes_compositor",
+      "source_path": "comfy_extras/nodes_compositor.py"
+    },
+    "AddNoise": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "AddTextPrefix": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "AddTextSuffix": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "AdjustBrightness": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "AdjustContrast": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "AlignYourStepsScheduler": {
+      "blob_sha": "f89a809bbee5acf8dd9eea0dd62f346c1ac44c27",
+      "python_module": "comfy_extras.nodes_align_your_steps",
+      "source_path": "comfy_extras/nodes_align_your_steps.py"
+    },
+    "AnimaLLLiteApply": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "ApplyTextureToMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "AudioAdjustVolume": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "AudioConcat": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "AudioEncoderEncode": {
+      "blob_sha": "f525cf62581f166e7edc483b00254d4b5dad19f5",
+      "python_module": "comfy_extras.nodes_audio_encoder",
+      "source_path": "comfy_extras/nodes_audio_encoder.py"
+    },
+    "AudioEncoderLoader": {
+      "blob_sha": "f525cf62581f166e7edc483b00254d4b5dad19f5",
+      "python_module": "comfy_extras.nodes_audio_encoder",
+      "source_path": "comfy_extras/nodes_audio_encoder.py"
+    },
+    "AudioEqualizer3Band": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "AudioMerge": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "AutogrowNamesTestNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "AutogrowPrefixTestNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "BakeAmbientOcclusion": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "BakeNormalMapFromMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "BakeTextureFromVoxel": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "BasicGuider": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "BasicScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "BatchImagesMasksLatentsNode": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "BatchImagesNode": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "BatchLatentsNode": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "BatchMasksNode": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "BerniniConditioning": {
+      "blob_sha": "0537e08063bee203133d0315eb766a5524f5c70a",
+      "python_module": "comfy_extras.nodes_bernini",
+      "source_path": "comfy_extras/nodes_bernini.py"
+    },
+    "BetaSamplingScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "BlockSparseAttention": {
+      "blob_sha": "006d1eb352f946a7c85595edf75d3cda9ac79194",
+      "python_module": "comfy_extras.nodes_sparse_attention",
+      "source_path": "comfy_extras/nodes_sparse_attention.py"
+    },
+    "BuildJsonPromptIdeogram": {
+      "blob_sha": "206f5aa710e21c6011220d5003cb4602a43dc72a",
+      "python_module": "comfy_extras.nodes_json_prompt",
+      "source_path": "comfy_extras/nodes_json_prompt.py"
+    },
+    "BuildPoseFile": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "CFGGuider": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "CFGNorm": {
+      "blob_sha": "b585c560f6a77ba4bb78f1e842a24a361a7f319e",
+      "python_module": "comfy_extras.nodes_cfg",
+      "source_path": "comfy_extras/nodes_cfg.py"
+    },
+    "CFGOverride": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "CFGZeroStar": {
+      "blob_sha": "b585c560f6a77ba4bb78f1e842a24a361a7f319e",
+      "python_module": "comfy_extras.nodes_cfg",
+      "source_path": "comfy_extras/nodes_cfg.py"
+    },
+    "CLIPAttentionMultiply": {
+      "blob_sha": "f4ee6a689edb2e073006959e3baf954c4df1787b",
+      "python_module": "comfy_extras.nodes_attention_multiply",
+      "source_path": "comfy_extras/nodes_attention_multiply.py"
+    },
+    "CLIPLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CLIPMergeAdd": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "CLIPMergeSimple": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "CLIPMergeSubtract": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "CLIPSave": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "CLIPSetLastLayer": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CLIPTextEncode": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CLIPTextEncodeControlnet": {
+      "blob_sha": "ac43a63b47667e5c9b1d8425e2c643c4bc4c79dc",
+      "python_module": "comfy_extras.nodes_cond",
+      "source_path": "comfy_extras/nodes_cond.py"
+    },
+    "CLIPTextEncodeFlux": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "CLIPTextEncodeHiDream": {
+      "blob_sha": "65248561bd60fddb00230d5b53dd077236a9a884",
+      "python_module": "comfy_extras.nodes_hidream",
+      "source_path": "comfy_extras/nodes_hidream.py"
+    },
+    "CLIPTextEncodeHunyuanDiT": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "CLIPTextEncodeKandinsky5": {
+      "blob_sha": "96cca0386064991f79f2bb7a06021cb67f511992",
+      "python_module": "comfy_extras.nodes_kandinsky5",
+      "source_path": "comfy_extras/nodes_kandinsky5.py"
+    },
+    "CLIPTextEncodeLumina2": {
+      "blob_sha": "bc543c242159af8b5ac1f800492ddb9b3f7e6933",
+      "python_module": "comfy_extras.nodes_lumina2",
+      "source_path": "comfy_extras/nodes_lumina2.py"
+    },
+    "CLIPTextEncodePixArtAlpha": {
+      "blob_sha": "f878a33b5c4ee0a23f9bd65a49d4576cfc48a1b3",
+      "python_module": "comfy_extras.nodes_pixart",
+      "source_path": "comfy_extras/nodes_pixart.py"
+    },
+    "CLIPTextEncodeSD3": {
+      "blob_sha": "40e84656bf4f6c15b60942f6eee2fd5d8181c10e",
+      "python_module": "comfy_extras.nodes_sd3",
+      "source_path": "comfy_extras/nodes_sd3.py"
+    },
+    "CLIPTextEncodeSDXL": {
+      "blob_sha": "08fbbd827aa46d7c00b70a49acca92973b8155a4",
+      "python_module": "comfy_extras.nodes_clip_sdxl",
+      "source_path": "comfy_extras/nodes_clip_sdxl.py"
+    },
+    "CLIPTextEncodeSDXLRefiner": {
+      "blob_sha": "08fbbd827aa46d7c00b70a49acca92973b8155a4",
+      "python_module": "comfy_extras.nodes_clip_sdxl",
+      "source_path": "comfy_extras/nodes_clip_sdxl.py"
+    },
+    "CLIPVisionEncode": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CLIPVisionLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "Canny": {
+      "blob_sha": "a0205f52dc5ab22eaa44730565c3975ed76d1d83",
+      "python_module": "comfy_extras.nodes_canny",
+      "source_path": "comfy_extras/nodes_canny.py"
+    },
+    "CaseConverter": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "CenterCropImages": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "CheckpointLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CheckpointLoaderSimple": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "CheckpointSave": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "ChromaRadianceOptions": {
+      "blob_sha": "059344f3cd2272ef5b58791e6880135ff905edbd",
+      "python_module": "comfy_extras.nodes_chroma_radiance",
+      "source_path": "comfy_extras/nodes_chroma_radiance.py"
+    },
+    "ColorToRGBInt": {
+      "blob_sha": "6d10b26f4a04dad7730c185fe56c487c1b3d4829",
+      "python_module": "comfy_extras.nodes_color",
+      "source_path": "comfy_extras/nodes_color.py"
+    },
+    "ColorTransfer": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "CombineHooks2": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CombineHooks4": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CombineHooks8": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "ComboOptionTestNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ComfyAndNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ComfyMathExpression": {
+      "blob_sha": "a17aa5783f7f0430b1fd52ee928570915f858940",
+      "python_module": "comfy_extras.nodes_math",
+      "source_path": "comfy_extras/nodes_math.py"
+    },
+    "ComfyNotNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ComfyNumberConvert": {
+      "blob_sha": "d7e557e95b9ef167fc7705b8325603c315c11754",
+      "python_module": "comfy_extras.nodes_number_convert",
+      "source_path": "comfy_extras/nodes_number_convert.py"
+    },
+    "ComfyOrNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ComfySoftSwitchNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ComfySwitchNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "ConcatenateVideo": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "ConditioningAverage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningCombine": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningConcat": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningLoader": {
+      "blob_sha": "ac43a63b47667e5c9b1d8425e2c643c4bc4c79dc",
+      "python_module": "comfy_extras.nodes_cond",
+      "source_path": "comfy_extras/nodes_cond.py"
+    },
+    "ConditioningMultiply": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningSetArea": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningSetAreaPercentage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningSetAreaPercentageVideo": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "ConditioningSetAreaStrength": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningSetDefaultCombine": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "ConditioningSetMask": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningSetProperties": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "ConditioningSetPropertiesAndCombine": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "ConditioningSetTimestepRange": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConditioningStableAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "ConditioningTimestepsRange": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "ConditioningZeroOut": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ContextWindowsManual": {
+      "blob_sha": "c7aad1c6f6b692466dd010d2d34b6aac7ca2bb6a",
+      "python_module": "comfy_extras.nodes_context_windows",
+      "source_path": "comfy_extras/nodes_context_windows.py"
+    },
+    "ControlNetApply": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ControlNetApplyAdvanced": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ControlNetApplySD3": {
+      "blob_sha": "40e84656bf4f6c15b60942f6eee2fd5d8181c10e",
+      "python_module": "comfy_extras.nodes_sd3",
+      "source_path": "comfy_extras/nodes_sd3.py"
+    },
+    "ControlNetInpaintingAliMamaApply": {
+      "blob_sha": "eb476f49713eb2048af159d36db4b7119ee89a6f",
+      "python_module": "comfy_extras.nodes_controlnet",
+      "source_path": "comfy_extras/nodes_controlnet.py"
+    },
+    "ControlNetLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ConvertArrayToString": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "ConvertDictionaryToString": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "ConvertStringToComboNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "CosmosImageToVideoLatent": {
+      "blob_sha": "a6fc0b4b4d7e3be5f7efd9ca78f765a1caa2d586",
+      "python_module": "comfy_extras.nodes_cosmos",
+      "source_path": "comfy_extras/nodes_cosmos.py"
+    },
+    "CosmosPredict2ImageToVideoLatent": {
+      "blob_sha": "a6fc0b4b4d7e3be5f7efd9ca78f765a1caa2d586",
+      "python_module": "comfy_extras.nodes_cosmos",
+      "source_path": "comfy_extras/nodes_cosmos.py"
+    },
+    "CreateBoundingBoxes": {
+      "blob_sha": "de3709b91009c9068bea60e2762db851f3b02584",
+      "python_module": "comfy_extras.nodes_bounding_boxes",
+      "source_path": "comfy_extras/nodes_bounding_boxes.py"
+    },
+    "CreateCameraInfo": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "CreateHookKeyframe": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookKeyframesFromFloats": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookKeyframesInterpolated": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookLora": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookLoraModelOnly": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookModelAsLora": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateHookModelAsLoraModelOnly": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "CreateList": {
+      "blob_sha": "f43177a848f61b2bb7579ef02e0d2d4600daa8e5",
+      "python_module": "comfy_extras.nodes_toolkit",
+      "source_path": "comfy_extras/nodes_toolkit.py"
+    },
+    "CreateVideo": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "CropByBBoxes": {
+      "blob_sha": "badb467868fdff8c292c9950ddbbc3073f837c8c",
+      "python_module": "comfy_extras.nodes_sdpose",
+      "source_path": "comfy_extras/nodes_sdpose.py"
+    },
+    "CropMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "CurveEditor": {
+      "blob_sha": "078d0114fd65b7352fce7b2c9129ed758b6e5c69",
+      "python_module": "comfy_extras.nodes_curve",
+      "source_path": "comfy_extras/nodes_curve.py"
+    },
+    "CustomCombo": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "DA3GeometryToMesh": {
+      "blob_sha": "02011251591d2ffa332cc0b023e0173e59f87218",
+      "python_module": "comfy_extras.nodes_depth_anything_3",
+      "source_path": "comfy_extras/nodes_depth_anything_3.py"
+    },
+    "DA3GeometryToPointCloud": {
+      "blob_sha": "02011251591d2ffa332cc0b023e0173e59f87218",
+      "python_module": "comfy_extras.nodes_depth_anything_3",
+      "source_path": "comfy_extras/nodes_depth_anything_3.py"
+    },
+    "DA3Inference": {
+      "blob_sha": "02011251591d2ffa332cc0b023e0173e59f87218",
+      "python_module": "comfy_extras.nodes_depth_anything_3",
+      "source_path": "comfy_extras/nodes_depth_anything_3.py"
+    },
+    "DA3Render": {
+      "blob_sha": "02011251591d2ffa332cc0b023e0173e59f87218",
+      "python_module": "comfy_extras.nodes_depth_anything_3",
+      "source_path": "comfy_extras/nodes_depth_anything_3.py"
+    },
+    "DCTestNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "DecimateMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "DiffControlNetLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "DifferentialDiffusion": {
+      "blob_sha": "4fa61ad0e5be031a1dd8cc08ee6bb1e7c040df48",
+      "python_module": "comfy_extras.nodes_differential_diffusion",
+      "source_path": "comfy_extras/nodes_differential_diffusion.py"
+    },
+    "DiffusersLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "DisableNoise": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "DrawBBoxes": {
+      "blob_sha": "653f3af2f248f5895ab82da1c7dbe3519dc94fd6",
+      "python_module": "comfy_extras.nodes_rtdetr",
+      "source_path": "comfy_extras/nodes_rtdetr.py"
+    },
+    "DualCFGGuider": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "DualCLIPLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "DualModelGuider": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "EasyCache": {
+      "blob_sha": "9e907d371c56cab1793b28232b241327527af44e",
+      "python_module": "comfy_extras.nodes_easycache",
+      "source_path": "comfy_extras/nodes_easycache.py"
+    },
+    "EmptyARVideoLatent": {
+      "blob_sha": "9d8f64b208e2e00c63aa439fe6ce0309d3655d29",
+      "python_module": "comfy_extras.nodes_ar_video",
+      "source_path": "comfy_extras/nodes_ar_video.py"
+    },
+    "EmptyAceStep1.5LatentAudio": {
+      "blob_sha": "eaf234d5be8e59200891f4053344ccd58250151f",
+      "python_module": "comfy_extras.nodes_ace",
+      "source_path": "comfy_extras/nodes_ace.py"
+    },
+    "EmptyAceStepLatentAudio": {
+      "blob_sha": "eaf234d5be8e59200891f4053344ccd58250151f",
+      "python_module": "comfy_extras.nodes_ace",
+      "source_path": "comfy_extras/nodes_ace.py"
+    },
+    "EmptyAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "EmptyChromaRadianceLatentImage": {
+      "blob_sha": "059344f3cd2272ef5b58791e6880135ff905edbd",
+      "python_module": "comfy_extras.nodes_chroma_radiance",
+      "source_path": "comfy_extras/nodes_chroma_radiance.py"
+    },
+    "EmptyCosmosLatentVideo": {
+      "blob_sha": "a6fc0b4b4d7e3be5f7efd9ca78f765a1caa2d586",
+      "python_module": "comfy_extras.nodes_cosmos",
+      "source_path": "comfy_extras/nodes_cosmos.py"
+    },
+    "EmptyFlux2LatentImage": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "EmptyHiDreamO1LatentImage": {
+      "blob_sha": "caa980b6eb91c0edb69f576f7e5a49f1e625d466",
+      "python_module": "comfy_extras.nodes_hidream_o1",
+      "source_path": "comfy_extras/nodes_hidream_o1.py"
+    },
+    "EmptyHunyuanImageLatent": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "EmptyHunyuanLatentVideo": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "EmptyHunyuanVideo15Latent": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "EmptyImage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "EmptyLTXVLatentVideo": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "EmptyLatentAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "EmptyLatentHunyuan3Dv2": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "EmptyLatentImage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "EmptyMiniMaxH3LatentAV": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "EmptyMiniMaxMusic3LatentAudio": {
+      "blob_sha": "e22103b0821b6926871c5e34878a3f560e762314",
+      "python_module": "comfy_extras.nodes_minimax_music",
+      "source_path": "comfy_extras/nodes_minimax_music.py"
+    },
+    "EmptyMochiLatentVideo": {
+      "blob_sha": "3aaf23e69ae511cda8a32aeef33940476798351c",
+      "python_module": "comfy_extras.nodes_mochi",
+      "source_path": "comfy_extras/nodes_mochi.py"
+    },
+    "EmptyQwenImageLayeredLatentImage": {
+      "blob_sha": "4e7a150a23f9235e48c8fb1d8f18bf759eb33916",
+      "python_module": "comfy_extras.nodes_qwen",
+      "source_path": "comfy_extras/nodes_qwen.py"
+    },
+    "EmptySD3LatentImage": {
+      "blob_sha": "40e84656bf4f6c15b60942f6eee2fd5d8181c10e",
+      "python_module": "comfy_extras.nodes_sd3",
+      "source_path": "comfy_extras/nodes_sd3.py"
+    },
+    "EmptyTrellis2LatentStructure": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "EmptyYuE2LatentAudio": {
+      "blob_sha": "ad8b39cd9c6350f9f2355543b5a1804e1b6ea564",
+      "python_module": "comfy_extras.nodes_yue2",
+      "source_path": "comfy_extras/nodes_yue2.py"
+    },
+    "EndLoop": {
+      "blob_sha": "622b42a46c4a9fc2ecff2026305d1f1d95b780bd",
+      "python_module": "comfy_extras.nodes_loop",
+      "source_path": "comfy_extras/nodes_loop.py"
+    },
+    "Epsilon Scaling": {
+      "blob_sha": "8c397f132a83907c5bd78a9d5bdbcac26aab01c0",
+      "python_module": "comfy_extras.nodes_eps",
+      "source_path": "comfy_extras/nodes_eps.py"
+    },
+    "ExponentialScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "ExtendIntermediateSigmas": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "FeatherMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "File3DToSplat": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "FillHoles": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "FlipSigmas": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "Flux2Scheduler": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FluxDisableGuidance": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FluxGuidance": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FluxKVCache": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FluxKontextImageScale": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FluxKontextMultiReferenceLatentMethod": {
+      "blob_sha": "e9986c9e7227c4217029961addaed447b0a66b2c",
+      "python_module": "comfy_extras.nodes_flux",
+      "source_path": "comfy_extras/nodes_flux.py"
+    },
+    "FrameInterpolate": {
+      "blob_sha": "44708e5ec4bce04832a548d63d6ceef69ce98ecd",
+      "python_module": "comfy_extras.nodes_frame_interpolation",
+      "source_path": "comfy_extras/nodes_frame_interpolation.py"
+    },
+    "FrameInterpolationModelLoader": {
+      "blob_sha": "44708e5ec4bce04832a548d63d6ceef69ce98ecd",
+      "python_module": "comfy_extras.nodes_frame_interpolation",
+      "source_path": "comfy_extras/nodes_frame_interpolation.py"
+    },
+    "FreSca": {
+      "blob_sha": "a7d181bdf6029c46695ca59a72940315cdedd8c4",
+      "python_module": "comfy_extras.nodes_fresca",
+      "source_path": "comfy_extras/nodes_fresca.py"
+    },
+    "FreeU": {
+      "blob_sha": "ccbd1fd905102fbe408d3bf764b653b13f3b431b",
+      "python_module": "comfy_extras.nodes_freelunch",
+      "source_path": "comfy_extras/nodes_freelunch.py"
+    },
+    "FreeU_V2": {
+      "blob_sha": "ccbd1fd905102fbe408d3bf764b653b13f3b431b",
+      "python_module": "comfy_extras.nodes_freelunch",
+      "source_path": "comfy_extras/nodes_freelunch.py"
+    },
+    "GITSScheduler": {
+      "blob_sha": "434a24387b41085edd8aa6109292144528618871",
+      "python_module": "comfy_extras.nodes_gits",
+      "source_path": "comfy_extras/nodes_gits.py"
+    },
+    "GLIGENLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "GLIGENTextBoxApply": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "GLSLShader": {
+      "blob_sha": "c7161973a64be376f454b9a6e53eddabd9449181",
+      "python_module": "comfy_extras.nodes_glsl",
+      "source_path": "comfy_extras/nodes_glsl.py"
+    },
+    "GenerateTracks": {
+      "blob_sha": "d1f924a402f6b610abbd24620f6f90430b744c65",
+      "python_module": "comfy_extras.nodes_wanmove",
+      "source_path": "comfy_extras/nodes_wanmove.py"
+    },
+    "Get3DComponents": {
+      "blob_sha": "7ed36498f2bea2c051867ee394954014ebb8fb7a",
+      "python_module": "comfy_extras.nodes_mesh_io",
+      "source_path": "comfy_extras/nodes_mesh_io.py"
+    },
+    "GetICLoRAParameters": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "GetImageSize": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "GetItemFromList": {
+      "blob_sha": "f43177a848f61b2bb7579ef02e0d2d4600daa8e5",
+      "python_module": "comfy_extras.nodes_toolkit",
+      "source_path": "comfy_extras/nodes_toolkit.py"
+    },
+    "GetMeshInfo": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "GetSplatCount": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "GetVideoComponents": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "GrowMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "HiDreamO1PatchSeamSmoothing": {
+      "blob_sha": "caa980b6eb91c0edb69f576f7e5a49f1e625d466",
+      "python_module": "comfy_extras.nodes_hidream_o1",
+      "source_path": "comfy_extras/nodes_hidream_o1.py"
+    },
+    "HiDreamO1ReferenceImages": {
+      "blob_sha": "caa980b6eb91c0edb69f576f7e5a49f1e625d466",
+      "python_module": "comfy_extras.nodes_hidream_o1",
+      "source_path": "comfy_extras/nodes_hidream_o1.py"
+    },
+    "Hunyuan3Dv2Conditioning": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "Hunyuan3Dv2ConditioningMultiView": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "HunyuanImageToVideo": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "HunyuanRefinerLatent": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "HunyuanVideo15ImageToVideo": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "HunyuanVideo15LatentUpscaleWithModel": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "HunyuanVideo15SuperResolution": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "HyperTile": {
+      "blob_sha": "2a96416be5c227fb836cb460b74db459a2d7a87c",
+      "python_module": "comfy_extras.nodes_hypertile",
+      "source_path": "comfy_extras/nodes_hypertile.py"
+    },
+    "HypernetworkLoader": {
+      "blob_sha": "2d3f1bd051ce1a5ecee163af0db44e8c45961b6d",
+      "python_module": "comfy_extras.nodes_hypernetwork",
+      "source_path": "comfy_extras/nodes_hypernetwork.py"
+    },
+    "Ideogram4Scheduler": {
+      "blob_sha": "4070db17c2bbf91c197b4eb5bab1189566107597",
+      "python_module": "comfy_extras.nodes_ideogram4",
+      "source_path": "comfy_extras/nodes_ideogram4.py"
+    },
+    "ImageAddNoise": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageBatch": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ImageBlend": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ImageBlur": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ImageColorSpace": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageColorToMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "ImageCompare": {
+      "blob_sha": "64c3505c0fce18126b0703686495dba40db8fe60",
+      "python_module": "comfy_extras.nodes_image_compare",
+      "source_path": "comfy_extras/nodes_image_compare.py"
+    },
+    "ImageCompositeMasked": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "ImageCompositor": {
+      "blob_sha": "166b8ec4dcb65f6d487a0eccda6d200af2ed3ec7",
+      "python_module": "comfy_extras.nodes_compositor",
+      "source_path": "comfy_extras/nodes_compositor.py"
+    },
+    "ImageCrop": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageCropToMask": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageCropV2": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageDeduplication": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ImageFlip": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageFromBatch": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageGrid": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ImageHistogram": {
+      "blob_sha": "078d0114fd65b7352fce7b2c9129ed758b6e5c69",
+      "python_module": "comfy_extras.nodes_curve",
+      "source_path": "comfy_extras/nodes_curve.py"
+    },
+    "ImageInvert": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ImageMergeTileList": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageOnlyCheckpointLoader": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "ImageOnlyCheckpointSave": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "ImagePadForOutpaint": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ImageQuantize": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ImageRGBToYUV": {
+      "blob_sha": "cbdc4d013c41d868130946b6c0260c6e030b6c00",
+      "python_module": "comfy_extras.nodes_morphology",
+      "source_path": "comfy_extras/nodes_morphology.py"
+    },
+    "ImageRotate": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageScale": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ImageScaleBy": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ImageScaleToMaxDimension": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageScaleToTotalPixels": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ImageSharpen": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ImageStitch": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ImageToMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "ImageUpscaleWithModel": {
+      "blob_sha": "d1e0401b9a2a9ae7022f7e732c6d4401d5b94021",
+      "python_module": "comfy_extras.nodes_upscale_model",
+      "source_path": "comfy_extras/nodes_upscale_model.py"
+    },
+    "ImageYUVToRGB": {
+      "blob_sha": "cbdc4d013c41d868130946b6c0260c6e030b6c00",
+      "python_module": "comfy_extras.nodes_morphology",
+      "source_path": "comfy_extras/nodes_morphology.py"
+    },
+    "InpaintModelConditioning": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "InstructPixToPixConditioning": {
+      "blob_sha": "9c80834f07ec606779c64a801d543a8b94b8f29a",
+      "python_module": "comfy_extras.nodes_ip2p",
+      "source_path": "comfy_extras/nodes_ip2p.py"
+    },
+    "InvertBooleanNode": {
+      "blob_sha": "a1b2c2c5cce4d7b01b8d8a81c1d5f126d24d7dbb",
+      "python_module": "comfy_extras.nodes_logic",
+      "source_path": "comfy_extras/nodes_logic.py"
+    },
+    "InvertMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "JoinAudioChannels": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "JoinImageWithAlpha": {
+      "blob_sha": "8cb674c434bc65393bcc99031fe93da82af3a478",
+      "python_module": "comfy_extras.nodes_compositing",
+      "source_path": "comfy_extras/nodes_compositing.py"
+    },
+    "JsonExtractString": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "KSampler": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "KSamplerAdvanced": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "KSamplerSelect": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "Kandinsky5ImageToVideo": {
+      "blob_sha": "96cca0386064991f79f2bb7a06021cb67f511992",
+      "python_module": "comfy_extras.nodes_kandinsky5",
+      "source_path": "comfy_extras/nodes_kandinsky5.py"
+    },
+    "KarrasScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "LTXAVTextEncoderLoader": {
+      "blob_sha": "9eeed8fe5fadbe769662f3181ee826ab4f3d8ba4",
+      "python_module": "comfy_extras.nodes_lt_audio",
+      "source_path": "comfy_extras/nodes_lt_audio.py"
+    },
+    "LTXVAddGeneratedKeyframes": {
+      "blob_sha": "3cf07d8fb34b24f9551e4a6a04deffe01f564ab6",
+      "python_module": "comfy_extras.nodes_lt_keyframes",
+      "source_path": "comfy_extras/nodes_lt_keyframes.py"
+    },
+    "LTXVAddGuide": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVAddLatentGuide": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVAudioVAEDecode": {
+      "blob_sha": "9eeed8fe5fadbe769662f3181ee826ab4f3d8ba4",
+      "python_module": "comfy_extras.nodes_lt_audio",
+      "source_path": "comfy_extras/nodes_lt_audio.py"
+    },
+    "LTXVAudioVAEEncode": {
+      "blob_sha": "9eeed8fe5fadbe769662f3181ee826ab4f3d8ba4",
+      "python_module": "comfy_extras.nodes_lt_audio",
+      "source_path": "comfy_extras/nodes_lt_audio.py"
+    },
+    "LTXVAudioVAELoader": {
+      "blob_sha": "9eeed8fe5fadbe769662f3181ee826ab4f3d8ba4",
+      "python_module": "comfy_extras.nodes_lt_audio",
+      "source_path": "comfy_extras/nodes_lt_audio.py"
+    },
+    "LTXVConcatAVLatent": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVConditioning": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVContextWindows": {
+      "blob_sha": "c7aad1c6f6b692466dd010d2d34b6aac7ca2bb6a",
+      "python_module": "comfy_extras.nodes_context_windows",
+      "source_path": "comfy_extras/nodes_context_windows.py"
+    },
+    "LTXVCropGuides": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVDualCFGGuider": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVDurationPredictor": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVEmptyLatentAudio": {
+      "blob_sha": "9eeed8fe5fadbe769662f3181ee826ab4f3d8ba4",
+      "python_module": "comfy_extras.nodes_lt_audio",
+      "source_path": "comfy_extras/nodes_lt_audio.py"
+    },
+    "LTXVFreezeLatent": {
+      "blob_sha": "3cf07d8fb34b24f9551e4a6a04deffe01f564ab6",
+      "python_module": "comfy_extras.nodes_lt_keyframes",
+      "source_path": "comfy_extras/nodes_lt_keyframes.py"
+    },
+    "LTXVGeneratedKeyframesToGuides": {
+      "blob_sha": "3cf07d8fb34b24f9551e4a6a04deffe01f564ab6",
+      "python_module": "comfy_extras.nodes_lt_keyframes",
+      "source_path": "comfy_extras/nodes_lt_keyframes.py"
+    },
+    "LTXVImgToVideo": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVImgToVideoInplace": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVLatentUpsampler": {
+      "blob_sha": "7e7975495cb6a722d5aa06700c2354edd2861022",
+      "python_module": "comfy_extras.nodes_lt_upsampler",
+      "source_path": "comfy_extras/nodes_lt_upsampler.py"
+    },
+    "LTXVModalityGuidance": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVPreprocess": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVReferenceAudio": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVScheduler": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVSeparateAVLatent": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LTXVSeparateGeneratedKeyframes": {
+      "blob_sha": "3cf07d8fb34b24f9551e4a6a04deffe01f564ab6",
+      "python_module": "comfy_extras.nodes_lt_keyframes",
+      "source_path": "comfy_extras/nodes_lt_keyframes.py"
+    },
+    "LTXVSpatioTemporalGuidance": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "LaplaceScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "LatentAdd": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentApplyOperation": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentApplyOperationCFG": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentBatch": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentBatchSeedBehavior": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentBlend": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentComposite": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentCompositeMasked": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "LatentConcat": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentCrop": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentCut": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentCutToBatch": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentFlip": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentFromBatch": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentInterpolate": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentMultiply": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentOperationSharpen": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentOperationTonemapReinhard": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentRotate": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentSubtract": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "LatentUpscale": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentUpscaleBy": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LatentUpscaleModelLoader": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "LayersFromBoundingBoxes": {
+      "blob_sha": "166b8ec4dcb65f6d487a0eccda6d200af2ed3ec7",
+      "python_module": "comfy_extras.nodes_compositor",
+      "source_path": "comfy_extras/nodes_compositor.py"
+    },
+    "LazyCache": {
+      "blob_sha": "9e907d371c56cab1793b28232b241327527af44e",
+      "python_module": "comfy_extras.nodes_easycache",
+      "source_path": "comfy_extras/nodes_easycache.py"
+    },
+    "Load3D": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "Load3DAdvanced": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "LoadAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "LoadBackgroundRemovalModel": {
+      "blob_sha": "c7b33a821720c5271354781d6c076b2b281d9d1e",
+      "python_module": "comfy_extras.nodes_bg_removal",
+      "source_path": "comfy_extras/nodes_bg_removal.py"
+    },
+    "LoadDA3Model": {
+      "blob_sha": "02011251591d2ffa332cc0b023e0173e59f87218",
+      "python_module": "comfy_extras.nodes_depth_anything_3",
+      "source_path": "comfy_extras/nodes_depth_anything_3.py"
+    },
+    "LoadImage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoadImageDataSetFromFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "LoadImageMask": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoadImageOutput": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoadImageTextDataSetFromFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "LoadLatent": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoadMediaPipeFaceLandmarker": {
+      "blob_sha": "343d88dbb9c8d8df2a019f8436fa8c896108770a",
+      "python_module": "comfy_extras.nodes_mediapipe",
+      "source_path": "comfy_extras/nodes_mediapipe.py"
+    },
+    "LoadMoGeModel": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "LoadTrainingDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "LoadVideo": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "LoadVideoDataSetFromFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "LoadVideoTextDataSetFromFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "LoopIteration": {
+      "blob_sha": "622b42a46c4a9fc2ecff2026305d1f1d95b780bd",
+      "python_module": "comfy_extras.nodes_loop",
+      "source_path": "comfy_extras/nodes_loop.py"
+    },
+    "LoopProgress": {
+      "blob_sha": "622b42a46c4a9fc2ecff2026305d1f1d95b780bd",
+      "python_module": "comfy_extras.nodes_loop",
+      "source_path": "comfy_extras/nodes_loop.py"
+    },
+    "LoopResult": {
+      "blob_sha": "622b42a46c4a9fc2ecff2026305d1f1d95b780bd",
+      "python_module": "comfy_extras.nodes_loop",
+      "source_path": "comfy_extras/nodes_loop.py"
+    },
+    "LoraLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoraLoaderBypass": {
+      "blob_sha": "3f68064e5f9c1102bc49b7ca56c6605549835d57",
+      "python_module": "comfy_extras.nodes_lora_debug",
+      "source_path": "comfy_extras/nodes_lora_debug.py"
+    },
+    "LoraLoaderBypassModelOnly": {
+      "blob_sha": "3f68064e5f9c1102bc49b7ca56c6605549835d57",
+      "python_module": "comfy_extras.nodes_lora_debug",
+      "source_path": "comfy_extras/nodes_lora_debug.py"
+    },
+    "LoraLoaderModelOnly": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "LoraModelLoader": {
+      "blob_sha": "0dde97fc9a58e0056b3b8ed88e293c71ba0bf70f",
+      "python_module": "comfy_extras.nodes_train",
+      "source_path": "comfy_extras/nodes_train.py"
+    },
+    "LoraSave": {
+      "blob_sha": "bcd249c29a5a0a07d886f8da93c8c3b1343b4291",
+      "python_module": "comfy_extras.nodes_lora_extract",
+      "source_path": "comfy_extras/nodes_lora_extract.py"
+    },
+    "LossGraphNode": {
+      "blob_sha": "0dde97fc9a58e0056b3b8ed88e293c71ba0bf70f",
+      "python_module": "comfy_extras.nodes_train",
+      "source_path": "comfy_extras/nodes_train.py"
+    },
+    "LotusConditioning": {
+      "blob_sha": "9fe4c5c7b74974a22151d8d1480d385f8d06a033",
+      "python_module": "comfy_extras.nodes_lotus",
+      "source_path": "comfy_extras/nodes_lotus.py"
+    },
+    "Mahiro": {
+      "blob_sha": "7bd5f6652881719341f4afc55a7981a098821fcb",
+      "python_module": "comfy_extras.nodes_mahiro",
+      "source_path": "comfy_extras/nodes_mahiro.py"
+    },
+    "MakeTrainingDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ManualSigmas": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "MarigoldV2PostProcess": {
+      "blob_sha": "539281b5335974c534e7a20aab03d19e9664f7c1",
+      "python_module": "comfy_extras.nodes_marigold",
+      "source_path": "comfy_extras/nodes_marigold.py"
+    },
+    "MaskComposite": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "MaskPreview": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "MaskToImage": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "MediaPipeFaceLandmarker": {
+      "blob_sha": "343d88dbb9c8d8df2a019f8436fa8c896108770a",
+      "python_module": "comfy_extras.nodes_mediapipe",
+      "source_path": "comfy_extras/nodes_mediapipe.py"
+    },
+    "MediaPipeFaceMask": {
+      "blob_sha": "343d88dbb9c8d8df2a019f8436fa8c896108770a",
+      "python_module": "comfy_extras.nodes_mediapipe",
+      "source_path": "comfy_extras/nodes_mediapipe.py"
+    },
+    "MediaPipeFaceMeshVisualize": {
+      "blob_sha": "343d88dbb9c8d8df2a019f8436fa8c896108770a",
+      "python_module": "comfy_extras.nodes_mediapipe",
+      "source_path": "comfy_extras/nodes_mediapipe.py"
+    },
+    "MergeImageLists": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "MergeMeshes": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "MergeSplat": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "MergeTextLists": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "MeshSmoothNormals": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "MeshTextureToImage": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "MeshToFile3D": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "MiniMaxH3AddGuide": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "MiniMaxH3FunControlNetApply": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "MiniMaxH3ImageToVideo": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "MiniMaxH3ReferenceToVideo": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "MiniMaxH3SigmaShift": {
+      "blob_sha": "1baa33cb36d4502f3e35afcc7db02e5abae4bee1",
+      "python_module": "comfy_extras.nodes_minimax_h3",
+      "source_path": "comfy_extras/nodes_minimax_h3.py"
+    },
+    "MiniMaxMusic3TextEncode": {
+      "blob_sha": "e22103b0821b6926871c5e34878a3f560e762314",
+      "python_module": "comfy_extras.nodes_minimax_music",
+      "source_path": "comfy_extras/nodes_minimax_music.py"
+    },
+    "MoGeGeometryToFOV": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "MoGeInference": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "MoGePanoramaInference": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "MoGePointMapToMesh": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "MoGeRender": {
+      "blob_sha": "1861ef3ef29c472022ba4d14789ab704298c0c6e",
+      "python_module": "comfy_extras.nodes_moge",
+      "source_path": "comfy_extras/nodes_moge.py"
+    },
+    "ModelAttentionBackend": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelComputeDtype": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelMergeAdd": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "ModelMergeAuraflow": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeBlocks": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "ModelMergeCosmos14B": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeCosmos7B": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeCosmosPredict2_14B": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeCosmosPredict2_2B": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeFlux1": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeKrea2": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeLTXV": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeMochiPreview": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeQwenImage": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSD1": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSD2": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSD35_Large": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSD3_2B": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSDXL": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelMergeSimple": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "ModelMergeSubtract": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "ModelMergeWAN2_1": {
+      "blob_sha": "e563d950bdd1a16de677f08a07ddb82b3a8bb3a7",
+      "python_module": "comfy_extras.nodes_model_merging_model_specific",
+      "source_path": "comfy_extras/nodes_model_merging_model_specific.py"
+    },
+    "ModelNoiseScale": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelPatchLoader": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "ModelSamplingAuraFlow": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingContinuousEDM": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingContinuousV": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingDiscrete": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingFlux": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingLTXV": {
+      "blob_sha": "9ca4bce3fc295bff800c09f1810998dd6a8d39fe",
+      "python_module": "comfy_extras.nodes_lt",
+      "source_path": "comfy_extras/nodes_lt.py"
+    },
+    "ModelSamplingSD3": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSamplingStableCascade": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ModelSave": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "Morphology": {
+      "blob_sha": "cbdc4d013c41d868130946b6c0260c6e030b6c00",
+      "python_module": "comfy_extras.nodes_morphology",
+      "source_path": "comfy_extras/nodes_morphology.py"
+    },
+    "MultiGPU_Options": {
+      "blob_sha": "d2f6fe67a08fe0a7df917bb6a821ae576a43ee4b",
+      "python_module": "comfy_extras.nodes_multigpu",
+      "source_path": "comfy_extras/nodes_multigpu.py"
+    },
+    "MultiGPU_WorkUnits": {
+      "blob_sha": "d2f6fe67a08fe0a7df917bb6a821ae576a43ee4b",
+      "python_module": "comfy_extras.nodes_multigpu",
+      "source_path": "comfy_extras/nodes_multigpu.py"
+    },
+    "NAGuidance": {
+      "blob_sha": "b571818486f123b535e80d9d858d2708a252b599",
+      "python_module": "comfy_extras.nodes_nag",
+      "source_path": "comfy_extras/nodes_nag.py"
+    },
+    "NormalizeImages": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "NormalizeVideoLatentStart": {
+      "blob_sha": "96cca0386064991f79f2bb7a06021cb67f511992",
+      "python_module": "comfy_extras.nodes_kandinsky5",
+      "source_path": "comfy_extras/nodes_kandinsky5.py"
+    },
+    "OpticalFlowLoader": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "OptimalStepsScheduler": {
+      "blob_sha": "19629790f77c01c78bbdb47e06ccd26994769ea7",
+      "python_module": "comfy_extras.nodes_optimalsteps",
+      "source_path": "comfy_extras/nodes_optimalsteps.py"
+    },
+    "PaintMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "Painter": {
+      "blob_sha": "df7a0b76a5eaf430693c0bded05827a88d044e02",
+      "python_module": "comfy_extras.nodes_painter",
+      "source_path": "comfy_extras/nodes_painter.py"
+    },
+    "PairConditioningCombine": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "PairConditioningSetDefaultCombine": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "PairConditioningSetProperties": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "PairConditioningSetPropertiesAndCombine": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "PatchModelAddDownscale": {
+      "blob_sha": "8175424520db97d4a78ce4ac574043d35cd8c452",
+      "python_module": "comfy_extras.nodes_model_downscale",
+      "source_path": "comfy_extras/nodes_model_downscale.py"
+    },
+    "PerpNeg": {
+      "blob_sha": "a7a72d1bc8afc0faf1be7c2130d4b71a0cb5c010",
+      "python_module": "comfy_extras.nodes_perpneg",
+      "source_path": "comfy_extras/nodes_perpneg.py"
+    },
+    "PerpNegGuider": {
+      "blob_sha": "a7a72d1bc8afc0faf1be7c2130d4b71a0cb5c010",
+      "python_module": "comfy_extras.nodes_perpneg",
+      "source_path": "comfy_extras/nodes_perpneg.py"
+    },
+    "PerturbedAttentionGuidance": {
+      "blob_sha": "c875e1e06b54ecd3d1057b35e56c8e7b22bf1082",
+      "python_module": "comfy_extras.nodes_pag",
+      "source_path": "comfy_extras/nodes_pag.py"
+    },
+    "PhotoMakerEncode": {
+      "blob_sha": "72fad16733b6f98e2fdc520b265693685fecce69",
+      "python_module": "comfy_extras.nodes_photomaker",
+      "source_path": "comfy_extras/nodes_photomaker.py"
+    },
+    "PhotoMakerLoader": {
+      "blob_sha": "72fad16733b6f98e2fdc520b265693685fecce69",
+      "python_module": "comfy_extras.nodes_photomaker",
+      "source_path": "comfy_extras/nodes_photomaker.py"
+    },
+    "PiDConditioning": {
+      "blob_sha": "a3ffd96711f3d7e849d8996215a022c1139968ac",
+      "python_module": "comfy_extras.nodes_pid",
+      "source_path": "comfy_extras/nodes_pid.py"
+    },
+    "Pixal3DConditioning": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "Pixal3DMultiViewConditioning": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "PolyexponentialScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "PorterDuffImageComposite": {
+      "blob_sha": "8cb674c434bc65393bcc99031fe93da82af3a478",
+      "python_module": "comfy_extras.nodes_compositing",
+      "source_path": "comfy_extras/nodes_compositing.py"
+    },
+    "Preview3D": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "Preview3DAdvanced": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "PreviewAny": {
+      "blob_sha": "0dbc1ca66718a334d8a3179bdc6e98aed1955d1e",
+      "python_module": "comfy_extras.nodes_preview_any",
+      "source_path": "comfy_extras/nodes_preview_any.py"
+    },
+    "PreviewAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "PreviewGaussianSplat": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "PreviewImage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "PreviewPointCloud": {
+      "blob_sha": "bdb9f7a82ca0c9a32fec543f495407012e9ecfa2",
+      "python_module": "comfy_extras.nodes_load_3d",
+      "source_path": "comfy_extras/nodes_load_3d.py"
+    },
+    "PrimitiveBoolean": {
+      "blob_sha": "98ca9420ba2b5ed6015de057adaf6eb59a7e03b1",
+      "python_module": "comfy_extras.nodes_primitive",
+      "source_path": "comfy_extras/nodes_primitive.py"
+    },
+    "PrimitiveBoundingBox": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "PrimitiveFloat": {
+      "blob_sha": "98ca9420ba2b5ed6015de057adaf6eb59a7e03b1",
+      "python_module": "comfy_extras.nodes_primitive",
+      "source_path": "comfy_extras/nodes_primitive.py"
+    },
+    "PrimitiveInt": {
+      "blob_sha": "98ca9420ba2b5ed6015de057adaf6eb59a7e03b1",
+      "python_module": "comfy_extras.nodes_primitive",
+      "source_path": "comfy_extras/nodes_primitive.py"
+    },
+    "PrimitiveString": {
+      "blob_sha": "98ca9420ba2b5ed6015de057adaf6eb59a7e03b1",
+      "python_module": "comfy_extras.nodes_primitive",
+      "source_path": "comfy_extras/nodes_primitive.py"
+    },
+    "PrimitiveStringMultiline": {
+      "blob_sha": "98ca9420ba2b5ed6015de057adaf6eb59a7e03b1",
+      "python_module": "comfy_extras.nodes_primitive",
+      "source_path": "comfy_extras/nodes_primitive.py"
+    },
+    "QuadrupleCLIPLoader": {
+      "blob_sha": "65248561bd60fddb00230d5b53dd077236a9a884",
+      "python_module": "comfy_extras.nodes_hidream",
+      "source_path": "comfy_extras/nodes_hidream.py"
+    },
+    "QwenImage21Cache": {
+      "blob_sha": "4e7a150a23f9235e48c8fb1d8f18bf759eb33916",
+      "python_module": "comfy_extras.nodes_qwen",
+      "source_path": "comfy_extras/nodes_qwen.py"
+    },
+    "QwenImageDiffsynthControlnet": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "RTDETR_detect": {
+      "blob_sha": "653f3af2f248f5895ab82da1c7dbe3519dc94fd6",
+      "python_module": "comfy_extras.nodes_rtdetr",
+      "source_path": "comfy_extras/nodes_rtdetr.py"
+    },
+    "RandomCropImages": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "RandomNoise": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "RebatchImages": {
+      "blob_sha": "2185385f093a683d3b3a85ad6133b50755425604",
+      "python_module": "comfy_extras.nodes_rebatch",
+      "source_path": "comfy_extras/nodes_rebatch.py"
+    },
+    "RebatchLatents": {
+      "blob_sha": "2185385f093a683d3b3a85ad6133b50755425604",
+      "python_module": "comfy_extras.nodes_rebatch",
+      "source_path": "comfy_extras/nodes_rebatch.py"
+    },
+    "RecordAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "ReferenceLatent": {
+      "blob_sha": "d0d20ae7a404aa91b6cf9bb823194a7ed2de0699",
+      "python_module": "comfy_extras.nodes_edit_model",
+      "source_path": "comfy_extras/nodes_edit_model.py"
+    },
+    "ReferenceTimbreAudio": {
+      "blob_sha": "eaf234d5be8e59200891f4053344ccd58250151f",
+      "python_module": "comfy_extras.nodes_ace",
+      "source_path": "comfy_extras/nodes_ace.py"
+    },
+    "RegexExtract": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "RegexMatch": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "RegexReplace": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "RemeshMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "RemoveBackground": {
+      "blob_sha": "c7b33a821720c5271354781d6c076b2b281d9d1e",
+      "python_module": "comfy_extras.nodes_bg_removal",
+      "source_path": "comfy_extras/nodes_bg_removal.py"
+    },
+    "RenderMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "RenderSplat": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "RenderUVAtlas": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "RenormCFG": {
+      "blob_sha": "bc543c242159af8b5ac1f800492ddb9b3f7e6933",
+      "python_module": "comfy_extras.nodes_lumina2",
+      "source_path": "comfy_extras/nodes_lumina2.py"
+    },
+    "RepeatImageBatch": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "RepeatLatentBatch": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "ReplaceText": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ReplaceVideoLatentFrames": {
+      "blob_sha": "1f93e34d647ac53ee499376844c8ea178bbccca3",
+      "python_module": "comfy_extras.nodes_latent",
+      "source_path": "comfy_extras/nodes_latent.py"
+    },
+    "RescaleCFG": {
+      "blob_sha": "97adc8cd81ebe1a331fe9589d81afe7d6dd8d7ea",
+      "python_module": "comfy_extras.nodes_model_advanced",
+      "source_path": "comfy_extras/nodes_model_advanced.py"
+    },
+    "ResizeAndPadImage": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "ResizeImageMaskNode": {
+      "blob_sha": "27f51c44fd4bdb74e9d5f0eef82be8b29e1c20c0",
+      "python_module": "comfy_extras.nodes_post_processing",
+      "source_path": "comfy_extras/nodes_post_processing.py"
+    },
+    "ResizeImagesByLongerEdge": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ResizeImagesByShorterEdge": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ResolutionBucket": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ResolutionSelector": {
+      "blob_sha": "945a05538c5485bc318994b5de2bc927fd10a989",
+      "python_module": "comfy_extras.nodes_resolution",
+      "source_path": "comfy_extras/nodes_resolution.py"
+    },
+    "RotateMesh": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "SAM3DBody_FaceExpression": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "SAM3DBody_Loader": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "SAM3DBody_Predict": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "SAM3DBody_Render": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "SAM3DBody_Smooth": {
+      "blob_sha": "5fa14db01d5259102d8c5e10c92e54d0bff92f16",
+      "python_module": "comfy_extras.nodes_sam3d_body",
+      "source_path": "comfy_extras/nodes_sam3d_body.py"
+    },
+    "SAM3_Detect": {
+      "blob_sha": "f88aec9251c3c23f434c62108c87d297e96d5774",
+      "python_module": "comfy_extras.nodes_sam3",
+      "source_path": "comfy_extras/nodes_sam3.py"
+    },
+    "SAM3_TrackPreview": {
+      "blob_sha": "f88aec9251c3c23f434c62108c87d297e96d5774",
+      "python_module": "comfy_extras.nodes_sam3",
+      "source_path": "comfy_extras/nodes_sam3.py"
+    },
+    "SAM3_TrackToMask": {
+      "blob_sha": "f88aec9251c3c23f434c62108c87d297e96d5774",
+      "python_module": "comfy_extras.nodes_sam3",
+      "source_path": "comfy_extras/nodes_sam3.py"
+    },
+    "SAM3_VideoTrack": {
+      "blob_sha": "f88aec9251c3c23f434c62108c87d297e96d5774",
+      "python_module": "comfy_extras.nodes_sam3",
+      "source_path": "comfy_extras/nodes_sam3.py"
+    },
+    "SCAIL2ColoredMask": {
+      "blob_sha": "55c9897e3ce3996222ebf6be69eb8f8be90c7ee4",
+      "python_module": "comfy_extras.nodes_scail",
+      "source_path": "comfy_extras/nodes_scail.py"
+    },
+    "SDPoseDrawKeypoints": {
+      "blob_sha": "badb467868fdff8c292c9950ddbbc3073f837c8c",
+      "python_module": "comfy_extras.nodes_sdpose",
+      "source_path": "comfy_extras/nodes_sdpose.py"
+    },
+    "SDPoseFaceBBoxes": {
+      "blob_sha": "badb467868fdff8c292c9950ddbbc3073f837c8c",
+      "python_module": "comfy_extras.nodes_sdpose",
+      "source_path": "comfy_extras/nodes_sdpose.py"
+    },
+    "SDPoseKeypointExtractor": {
+      "blob_sha": "badb467868fdff8c292c9950ddbbc3073f837c8c",
+      "python_module": "comfy_extras.nodes_sdpose",
+      "source_path": "comfy_extras/nodes_sdpose.py"
+    },
+    "SDTurboScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SD_4XUpscale_Conditioning": {
+      "blob_sha": "5c247fb495f715fb40d5240d5077a6f52ec6e3d7",
+      "python_module": "comfy_extras.nodes_sdupscale",
+      "source_path": "comfy_extras/nodes_sdupscale.py"
+    },
+    "SUPIRApply": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "SV3D_Conditioning": {
+      "blob_sha": "b0eba819bdc3fe837ebb0eda53e24f199ad5360f",
+      "python_module": "comfy_extras.nodes_stable3d",
+      "source_path": "comfy_extras/nodes_stable3d.py"
+    },
+    "SVD_img2vid_Conditioning": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "SamplerARVideo": {
+      "blob_sha": "9d8f64b208e2e00c63aa439fe6ce0309d3655d29",
+      "python_module": "comfy_extras.nodes_ar_video",
+      "source_path": "comfy_extras/nodes_ar_video.py"
+    },
+    "SamplerCustom": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerCustomAdvanced": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerDPMAdaptative": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerDPMPP_2M_SDE": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerDPMPP_2S_Ancestral": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerDPMPP_3M_SDE": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerDPMPP_SDE": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerER_SDE": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerEulerAncestral": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerEulerAncestralCFGPP": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerEulerCFGpp": {
+      "blob_sha": "77a561e30a72b511935c9999431a6e20a9bcdca5",
+      "python_module": "comfy_extras.nodes_advanced_samplers",
+      "source_path": "comfy_extras/nodes_advanced_samplers.py"
+    },
+    "SamplerLCM": {
+      "blob_sha": "77a561e30a72b511935c9999431a6e20a9bcdca5",
+      "python_module": "comfy_extras.nodes_advanced_samplers",
+      "source_path": "comfy_extras/nodes_advanced_samplers.py"
+    },
+    "SamplerLCMUpscale": {
+      "blob_sha": "77a561e30a72b511935c9999431a6e20a9bcdca5",
+      "python_module": "comfy_extras.nodes_advanced_samplers",
+      "source_path": "comfy_extras/nodes_advanced_samplers.py"
+    },
+    "SamplerLMS": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerSASolver": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplerSEEDS2": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SamplingPercentToSigma": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "Save3DAdvanced": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "SaveAnimatedPNG": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "SaveAnimatedWEBP": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "SaveAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "SaveAudioAdvanced": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "SaveAudioMP3": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "SaveAudioOpus": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "SaveConditioning": {
+      "blob_sha": "ac43a63b47667e5c9b1d8425e2c643c4bc4c79dc",
+      "python_module": "comfy_extras.nodes_cond",
+      "source_path": "comfy_extras/nodes_cond.py"
+    },
+    "SaveGLB": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "SaveGaussianSplat": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "SaveImage": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "SaveImageAdvanced": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "SaveImageDataSetToFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "SaveImageTextDataSetToFolder": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "SaveLatent": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "SaveLoRA": {
+      "blob_sha": "0dde97fc9a58e0056b3b8ed88e293c71ba0bf70f",
+      "python_module": "comfy_extras.nodes_train",
+      "source_path": "comfy_extras/nodes_train.py"
+    },
+    "SavePointCloud": {
+      "blob_sha": "c0de41f07c1a88ec4a0f7848de0e140f7e869d2d",
+      "python_module": "comfy_extras.nodes_save_3d",
+      "source_path": "comfy_extras/nodes_save_3d.py"
+    },
+    "SaveSVGNode": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "SaveText": {
+      "blob_sha": "82efc247fa048f77e1dd6db9e9adf25bc48f43df",
+      "python_module": "comfy_extras.nodes_text",
+      "source_path": "comfy_extras/nodes_text.py"
+    },
+    "SaveTrainingDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "SaveVideo": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "SaveWEBM": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "ScaleROPE": {
+      "blob_sha": "808eee29bf669ba25f6b615678bc8f0c74c83e7e",
+      "python_module": "comfy_extras.nodes_rope",
+      "source_path": "comfy_extras/nodes_rope.py"
+    },
+    "SeedNode": {
+      "blob_sha": "e64f1d7e3cbcb1f882b4370a5b2413af8b7cc228",
+      "python_module": "comfy_extras.nodes_seed",
+      "source_path": "comfy_extras/nodes_seed.py"
+    },
+    "SeedVR2Conditioning": {
+      "blob_sha": "2b95a749eea9391c30f094c4920b79bd8c5ff617",
+      "python_module": "comfy_extras.nodes_seedvr",
+      "source_path": "comfy_extras/nodes_seedvr.py"
+    },
+    "SeedVR2PostProcessing": {
+      "blob_sha": "2b95a749eea9391c30f094c4920b79bd8c5ff617",
+      "python_module": "comfy_extras.nodes_seedvr",
+      "source_path": "comfy_extras/nodes_seedvr.py"
+    },
+    "SeedVR2Preprocess": {
+      "blob_sha": "2b95a749eea9391c30f094c4920b79bd8c5ff617",
+      "python_module": "comfy_extras.nodes_seedvr",
+      "source_path": "comfy_extras/nodes_seedvr.py"
+    },
+    "SeedVR2TemporalChunk": {
+      "blob_sha": "2b95a749eea9391c30f094c4920b79bd8c5ff617",
+      "python_module": "comfy_extras.nodes_seedvr",
+      "source_path": "comfy_extras/nodes_seedvr.py"
+    },
+    "SeedVR2TemporalMerge": {
+      "blob_sha": "2b95a749eea9391c30f094c4920b79bd8c5ff617",
+      "python_module": "comfy_extras.nodes_seedvr",
+      "source_path": "comfy_extras/nodes_seedvr.py"
+    },
+    "SelectCLIPDevice": {
+      "blob_sha": "d2f6fe67a08fe0a7df917bb6a821ae576a43ee4b",
+      "python_module": "comfy_extras.nodes_multigpu",
+      "source_path": "comfy_extras/nodes_multigpu.py"
+    },
+    "SelectModelDevice": {
+      "blob_sha": "d2f6fe67a08fe0a7df917bb6a821ae576a43ee4b",
+      "python_module": "comfy_extras.nodes_multigpu",
+      "source_path": "comfy_extras/nodes_multigpu.py"
+    },
+    "SelectVAEDevice": {
+      "blob_sha": "d2f6fe67a08fe0a7df917bb6a821ae576a43ee4b",
+      "python_module": "comfy_extras.nodes_multigpu",
+      "source_path": "comfy_extras/nodes_multigpu.py"
+    },
+    "SelfAttentionGuidance": {
+      "blob_sha": "9dbf1b6f90c17c4f8d566edf19e082b1e0d01d82",
+      "python_module": "comfy_extras.nodes_sag",
+      "source_path": "comfy_extras/nodes_sag.py"
+    },
+    "SenseNovaSamplingOptions": {
+      "blob_sha": "5ed13af5ac0cfef6202a6874160824fcac084446",
+      "python_module": "comfy_extras.nodes_sensenova",
+      "source_path": "comfy_extras/nodes_sensenova.py"
+    },
+    "SetClipHooks": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "SetFirstSigma": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SetHookKeyframes": {
+      "blob_sha": "056369e8683e87aad53d4be800d54022489baaa7",
+      "python_module": "comfy_extras.nodes_hooks",
+      "source_path": "comfy_extras/nodes_hooks.py"
+    },
+    "SetLatentNoiseMask": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "SetUnionControlNetType": {
+      "blob_sha": "eb476f49713eb2048af159d36db4b7119ee89a6f",
+      "python_module": "comfy_extras.nodes_controlnet",
+      "source_path": "comfy_extras/nodes_controlnet.py"
+    },
+    "SheetSage2AudioToABC": {
+      "blob_sha": "f525cf62581f166e7edc483b00254d4b5dad19f5",
+      "python_module": "comfy_extras.nodes_audio_encoder",
+      "source_path": "comfy_extras/nodes_audio_encoder.py"
+    },
+    "ShuffleDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ShuffleImageTextDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ShuffleVideoDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ShuffleVideoTextDataset": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "SkipLayerGuidanceDiT": {
+      "blob_sha": "8cc1f551ec5bf2f542cd3fa5025df2add0ed3630",
+      "python_module": "comfy_extras.nodes_slg",
+      "source_path": "comfy_extras/nodes_slg.py"
+    },
+    "SkipLayerGuidanceDiTSimple": {
+      "blob_sha": "8cc1f551ec5bf2f542cd3fa5025df2add0ed3630",
+      "python_module": "comfy_extras.nodes_slg",
+      "source_path": "comfy_extras/nodes_slg.py"
+    },
+    "SkipLayerGuidanceSD3": {
+      "blob_sha": "40e84656bf4f6c15b60942f6eee2fd5d8181c10e",
+      "python_module": "comfy_extras.nodes_sd3",
+      "source_path": "comfy_extras/nodes_sd3.py"
+    },
+    "SolidMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "SplatToFile3D": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "SplatToMesh": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "SplitAudioChannels": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "SplitImageToTileList": {
+      "blob_sha": "9949fd1bd23ba26f721e5c5c9d235186d60eb573",
+      "python_module": "comfy_extras.nodes_images",
+      "source_path": "comfy_extras/nodes_images.py"
+    },
+    "SplitImageWithAlpha": {
+      "blob_sha": "8cb674c434bc65393bcc99031fe93da82af3a478",
+      "python_module": "comfy_extras.nodes_compositing",
+      "source_path": "comfy_extras/nodes_compositing.py"
+    },
+    "SplitSigmas": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "SplitSigmasDenoise": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "StableCascade_EmptyLatentImage": {
+      "blob_sha": "fd157b228b672f5b0aaa4bf8284bdb0bc9241757",
+      "python_module": "comfy_extras.nodes_stable_cascade",
+      "source_path": "comfy_extras/nodes_stable_cascade.py"
+    },
+    "StableCascade_StageB_Conditioning": {
+      "blob_sha": "fd157b228b672f5b0aaa4bf8284bdb0bc9241757",
+      "python_module": "comfy_extras.nodes_stable_cascade",
+      "source_path": "comfy_extras/nodes_stable_cascade.py"
+    },
+    "StableCascade_StageC_VAEEncode": {
+      "blob_sha": "fd157b228b672f5b0aaa4bf8284bdb0bc9241757",
+      "python_module": "comfy_extras.nodes_stable_cascade",
+      "source_path": "comfy_extras/nodes_stable_cascade.py"
+    },
+    "StableCascade_SuperResolutionControlnet": {
+      "blob_sha": "fd157b228b672f5b0aaa4bf8284bdb0bc9241757",
+      "python_module": "comfy_extras.nodes_stable_cascade",
+      "source_path": "comfy_extras/nodes_stable_cascade.py"
+    },
+    "StableZero123_Conditioning": {
+      "blob_sha": "b0eba819bdc3fe837ebb0eda53e24f199ad5360f",
+      "python_module": "comfy_extras.nodes_stable3d",
+      "source_path": "comfy_extras/nodes_stable3d.py"
+    },
+    "StableZero123_Conditioning_Batched": {
+      "blob_sha": "b0eba819bdc3fe837ebb0eda53e24f199ad5360f",
+      "python_module": "comfy_extras.nodes_stable3d",
+      "source_path": "comfy_extras/nodes_stable3d.py"
+    },
+    "StartLoop": {
+      "blob_sha": "622b42a46c4a9fc2ecff2026305d1f1d95b780bd",
+      "python_module": "comfy_extras.nodes_loop",
+      "source_path": "comfy_extras/nodes_loop.py"
+    },
+    "StringCompare": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringConcatenate": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringContains": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringFormat": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringLength": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringReplace": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringSubstring": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StringTrim": {
+      "blob_sha": "21929ae630e7043b138a63838258a418c192d922",
+      "python_module": "comfy_extras.nodes_string",
+      "source_path": "comfy_extras/nodes_string.py"
+    },
+    "StripWhitespace": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "StyleModelApply": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "StyleModelLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "T5TokenizerOptions": {
+      "blob_sha": "ac43a63b47667e5c9b1d8425e2c643c4bc4c79dc",
+      "python_module": "comfy_extras.nodes_cond",
+      "source_path": "comfy_extras/nodes_cond.py"
+    },
+    "TCFG": {
+      "blob_sha": "1a6767770ee091c1a05eef0af9a8ca667b0c72dd",
+      "python_module": "comfy_extras.nodes_tcfg",
+      "source_path": "comfy_extras/nodes_tcfg.py"
+    },
+    "TemporalScoreRescaling": {
+      "blob_sha": "8c397f132a83907c5bd78a9d5bdbcac26aab01c0",
+      "python_module": "comfy_extras.nodes_eps",
+      "source_path": "comfy_extras/nodes_eps.py"
+    },
+    "TextEncodeAceStepAudio": {
+      "blob_sha": "eaf234d5be8e59200891f4053344ccd58250151f",
+      "python_module": "comfy_extras.nodes_ace",
+      "source_path": "comfy_extras/nodes_ace.py"
+    },
+    "TextEncodeAceStepAudio1.5": {
+      "blob_sha": "eaf234d5be8e59200891f4053344ccd58250151f",
+      "python_module": "comfy_extras.nodes_ace",
+      "source_path": "comfy_extras/nodes_ace.py"
+    },
+    "TextEncodeBooguEdit": {
+      "blob_sha": "f3951c29039d0ec873a7158d12bdf3d1d539636b",
+      "python_module": "comfy_extras.nodes_boogu",
+      "source_path": "comfy_extras/nodes_boogu.py"
+    },
+    "TextEncodeHunyuanVideo_ImageToVideo": {
+      "blob_sha": "477a11e094289aed4f59676200c53ee6a320c361",
+      "python_module": "comfy_extras.nodes_hunyuan",
+      "source_path": "comfy_extras/nodes_hunyuan.py"
+    },
+    "TextEncodeJoyImageEdit": {
+      "blob_sha": "539dc44b229ac7bd92af467965c8a4368a418ce3",
+      "python_module": "comfy_extras.nodes_joyimage",
+      "source_path": "comfy_extras/nodes_joyimage.py"
+    },
+    "TextEncodeMageFlowEdit": {
+      "blob_sha": "a3b0d394c29d72c2bbdecbc80b0d972a63ddcab2",
+      "python_module": "comfy_extras.nodes_mage",
+      "source_path": "comfy_extras/nodes_mage.py"
+    },
+    "TextEncodeQwenImage21": {
+      "blob_sha": "4e7a150a23f9235e48c8fb1d8f18bf759eb33916",
+      "python_module": "comfy_extras.nodes_qwen",
+      "source_path": "comfy_extras/nodes_qwen.py"
+    },
+    "TextEncodeQwenImageEdit": {
+      "blob_sha": "4e7a150a23f9235e48c8fb1d8f18bf759eb33916",
+      "python_module": "comfy_extras.nodes_qwen",
+      "source_path": "comfy_extras/nodes_qwen.py"
+    },
+    "TextEncodeQwenImageEditPlus": {
+      "blob_sha": "4e7a150a23f9235e48c8fb1d8f18bf759eb33916",
+      "python_module": "comfy_extras.nodes_qwen",
+      "source_path": "comfy_extras/nodes_qwen.py"
+    },
+    "TextEncodeZImageOmni": {
+      "blob_sha": "ce946b3772d46dcb55e8645ae2a135c2454bfac7",
+      "python_module": "comfy_extras.nodes_zimage",
+      "source_path": "comfy_extras/nodes_zimage.py"
+    },
+    "TextGenerate": {
+      "blob_sha": "243834cef8bc64f7b55f4329fdc81056835733e9",
+      "python_module": "comfy_extras.nodes_textgen",
+      "source_path": "comfy_extras/nodes_textgen.py"
+    },
+    "TextGenerateLTX2Prompt": {
+      "blob_sha": "243834cef8bc64f7b55f4329fdc81056835733e9",
+      "python_module": "comfy_extras.nodes_textgen",
+      "source_path": "comfy_extras/nodes_textgen.py"
+    },
+    "TextOverlay": {
+      "blob_sha": "2d7c5c2419ead6f86f33cf60c1fea42b263d30cc",
+      "python_module": "comfy_extras.nodes_text_overlay",
+      "source_path": "comfy_extras/nodes_text_overlay.py"
+    },
+    "TextToLowercase": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "TextToUppercase": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "ThresholdMask": {
+      "blob_sha": "956f0b5e7465fb8ae967b6ec25d0bfd72128509e",
+      "python_module": "comfy_extras.nodes_mask",
+      "source_path": "comfy_extras/nodes_mask.py"
+    },
+    "TomePatchModel": {
+      "blob_sha": "3667fac3acd5b51380e7c8c55bee67181b8e0c3e",
+      "python_module": "comfy_extras.nodes_tomesd",
+      "source_path": "comfy_extras/nodes_tomesd.py"
+    },
+    "TorchCompileModel": {
+      "blob_sha": "d4506b1a9c0d9893215782c0f6f14496f2fda797",
+      "python_module": "comfy_extras.nodes_torch_compile",
+      "source_path": "comfy_extras/nodes_torch_compile.py"
+    },
+    "TrainLoraNode": {
+      "blob_sha": "0dde97fc9a58e0056b3b8ed88e293c71ba0bf70f",
+      "python_module": "comfy_extras.nodes_train",
+      "source_path": "comfy_extras/nodes_train.py"
+    },
+    "TransformSplat": {
+      "blob_sha": "a53317b4e56dda33f95cfca83f3d0ba03d2a8be7",
+      "python_module": "comfy_extras.nodes_gaussian_splat",
+      "source_path": "comfy_extras/nodes_gaussian_splat.py"
+    },
+    "Trellis2Conditioning": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "Trellis2ShapeStage": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "Trellis2TextureStage": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "Trellis2UpsampleStage": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "TrimAudioDuration": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "TrimVideoLatent": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "TripleCLIPLoader": {
+      "blob_sha": "40e84656bf4f6c15b60942f6eee2fd5d8181c10e",
+      "python_module": "comfy_extras.nodes_sd3",
+      "source_path": "comfy_extras/nodes_sd3.py"
+    },
+    "TripoSplatConditioning": {
+      "blob_sha": "c892213e4f95725d45b5b744bee5f2f728508656",
+      "python_module": "comfy_extras.nodes_triposplat",
+      "source_path": "comfy_extras/nodes_triposplat.py"
+    },
+    "TripoSplatPreprocessImage": {
+      "blob_sha": "c892213e4f95725d45b5b744bee5f2f728508656",
+      "python_module": "comfy_extras.nodes_triposplat",
+      "source_path": "comfy_extras/nodes_triposplat.py"
+    },
+    "TripoSplatSamplingPreview": {
+      "blob_sha": "c892213e4f95725d45b5b744bee5f2f728508656",
+      "python_module": "comfy_extras.nodes_triposplat",
+      "source_path": "comfy_extras/nodes_triposplat.py"
+    },
+    "TruncateText": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "UNETLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "UNetCrossAttentionMultiply": {
+      "blob_sha": "f4ee6a689edb2e073006959e3baf954c4df1787b",
+      "python_module": "comfy_extras.nodes_attention_multiply",
+      "source_path": "comfy_extras/nodes_attention_multiply.py"
+    },
+    "UNetSelfAttentionMultiply": {
+      "blob_sha": "f4ee6a689edb2e073006959e3baf954c4df1787b",
+      "python_module": "comfy_extras.nodes_attention_multiply",
+      "source_path": "comfy_extras/nodes_attention_multiply.py"
+    },
+    "UNetTemporalAttentionMultiply": {
+      "blob_sha": "f4ee6a689edb2e073006959e3baf954c4df1787b",
+      "python_module": "comfy_extras.nodes_attention_multiply",
+      "source_path": "comfy_extras/nodes_attention_multiply.py"
+    },
+    "USOStyleReference": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "UnwrapMesh": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "UpscaleModelLoader": {
+      "blob_sha": "d1e0401b9a2a9ae7022f7e732c6d4401d5b94021",
+      "python_module": "comfy_extras.nodes_upscale_model",
+      "source_path": "comfy_extras/nodes_upscale_model.py"
+    },
+    "VAEDecode": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAEDecodeAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "VAEDecodeAudioTiled": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "VAEDecodeHunyuan3D": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "VAEDecodeTiled": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAEDecodeTripoSplat": {
+      "blob_sha": "c892213e4f95725d45b5b744bee5f2f728508656",
+      "python_module": "comfy_extras.nodes_triposplat",
+      "source_path": "comfy_extras/nodes_triposplat.py"
+    },
+    "VAEEncode": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAEEncodeAudio": {
+      "blob_sha": "9f689df62ed9ef4e4290b96e757e3da7ed4e5bc8",
+      "python_module": "comfy_extras.nodes_audio",
+      "source_path": "comfy_extras/nodes_audio.py"
+    },
+    "VAEEncodeForInpaint": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAEEncodeTiled": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAELoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "VAESave": {
+      "blob_sha": "962d2a0bb138294e3e138cdc4bbfe48834d80e00",
+      "python_module": "comfy_extras.nodes_model_merging",
+      "source_path": "comfy_extras/nodes_model_merging.py"
+    },
+    "VOIDInpaintConditioning": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "VOIDQuadmaskPreprocess": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "VOIDSampler": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "VOIDWarpedNoise": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "VOIDWarpedNoiseSource": {
+      "blob_sha": "7527baf43e5ee0339c2d53ea48376e7c596cb7bf",
+      "python_module": "comfy_extras.nodes_void",
+      "source_path": "comfy_extras/nodes_void.py"
+    },
+    "VPScheduler": {
+      "blob_sha": "c73a8f6dcc0183e1b46a9525b1212590c45ecd77",
+      "python_module": "comfy_extras.nodes_custom_sampler",
+      "source_path": "comfy_extras/nodes_custom_sampler.py"
+    },
+    "VaeDecodeShapeTrellis": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "VaeDecodeStructureTrellis2": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "VaeDecodeTextureTrellis": {
+      "blob_sha": "07fdeb0a5f0f27c0257ae38b590f40b9914cb07a",
+      "python_module": "comfy_extras.nodes_trellis2",
+      "source_path": "comfy_extras/nodes_trellis2.py"
+    },
+    "Video Slice": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "VideoCrop": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "VideoFrameSample": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "VideoLinearCFGGuidance": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "VideoRandomTemporalCrop": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "VideoTemporalCrop": {
+      "blob_sha": "361328bc9f76754f81c36a494637ec555929b170",
+      "python_module": "comfy_extras.nodes_dataset",
+      "source_path": "comfy_extras/nodes_dataset.py"
+    },
+    "VideoTriangleCFGGuidance": {
+      "blob_sha": "01d48d4d46464eda511145cfda3b70704bb454bb",
+      "python_module": "comfy_extras.nodes_video_model",
+      "source_path": "comfy_extras/nodes_video_model.py"
+    },
+    "VideoTrim": {
+      "blob_sha": "70876a96b77a293a3eea96f1dba77b4f5fbf05ab",
+      "python_module": "comfy_extras.nodes_video",
+      "source_path": "comfy_extras/nodes_video.py"
+    },
+    "VoxelToMesh": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "VoxelToMeshBasic": {
+      "blob_sha": "82439449515a92a7033c2e097ec753cc7da3dde1",
+      "python_module": "comfy_extras.nodes_hunyuan3d",
+      "source_path": "comfy_extras/nodes_hunyuan3d.py"
+    },
+    "Wan22FunControlToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "Wan22ImageToVideoLatent": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanAnimate2Cache": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanAnimate2ToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanAnimateToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanCameraEmbedding": {
+      "blob_sha": "280d136af37d9c0443735d0a4af0a509f762a7f7",
+      "python_module": "comfy_extras.nodes_camera_trajectory",
+      "source_path": "comfy_extras/nodes_camera_trajectory.py"
+    },
+    "WanCameraImageToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanContextWindowsManual": {
+      "blob_sha": "c7aad1c6f6b692466dd010d2d34b6aac7ca2bb6a",
+      "python_module": "comfy_extras.nodes_context_windows",
+      "source_path": "comfy_extras/nodes_context_windows.py"
+    },
+    "WanDancerEncodeAudio": {
+      "blob_sha": "fdb2b5e5717a1b2605066a254996474ffbacdade",
+      "python_module": "comfy_extras.nodes_wandancer",
+      "source_path": "comfy_extras/nodes_wandancer.py"
+    },
+    "WanDancerPadKeyframes": {
+      "blob_sha": "fdb2b5e5717a1b2605066a254996474ffbacdade",
+      "python_module": "comfy_extras.nodes_wandancer",
+      "source_path": "comfy_extras/nodes_wandancer.py"
+    },
+    "WanDancerPadKeyframesList": {
+      "blob_sha": "fdb2b5e5717a1b2605066a254996474ffbacdade",
+      "python_module": "comfy_extras.nodes_wandancer",
+      "source_path": "comfy_extras/nodes_wandancer.py"
+    },
+    "WanDancerVideo": {
+      "blob_sha": "fdb2b5e5717a1b2605066a254996474ffbacdade",
+      "python_module": "comfy_extras.nodes_wandancer",
+      "source_path": "comfy_extras/nodes_wandancer.py"
+    },
+    "WanFirstLastFrameToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanFunControlToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanFunInpaintToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanHuMoImageToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanImageToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanInfiniteTalkToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanMoveConcatTrack": {
+      "blob_sha": "d1f924a402f6b610abbd24620f6f90430b744c65",
+      "python_module": "comfy_extras.nodes_wanmove",
+      "source_path": "comfy_extras/nodes_wanmove.py"
+    },
+    "WanMoveTrackToVideo": {
+      "blob_sha": "d1f924a402f6b610abbd24620f6f90430b744c65",
+      "python_module": "comfy_extras.nodes_wanmove",
+      "source_path": "comfy_extras/nodes_wanmove.py"
+    },
+    "WanMoveTracksFromCoords": {
+      "blob_sha": "d1f924a402f6b610abbd24620f6f90430b744c65",
+      "python_module": "comfy_extras.nodes_wanmove",
+      "source_path": "comfy_extras/nodes_wanmove.py"
+    },
+    "WanMoveVisualizeTracks": {
+      "blob_sha": "d1f924a402f6b610abbd24620f6f90430b744c65",
+      "python_module": "comfy_extras.nodes_wanmove",
+      "source_path": "comfy_extras/nodes_wanmove.py"
+    },
+    "WanPhantomSubjectToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanSCAILToVideo": {
+      "blob_sha": "55c9897e3ce3996222ebf6be69eb8f8be90c7ee4",
+      "python_module": "comfy_extras.nodes_scail",
+      "source_path": "comfy_extras/nodes_scail.py"
+    },
+    "WanSoundImageToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanSoundImageToVideoExtend": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanTrackToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WanUni3CControlnetApply": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "WanVaceToVideo": {
+      "blob_sha": "82b132358c893829215f98d3e2bb5be907fc253c",
+      "python_module": "comfy_extras.nodes_wan",
+      "source_path": "comfy_extras/nodes_wan.py"
+    },
+    "WebcamCapture": {
+      "blob_sha": "6349ac017afcece4442c63c8ce17ad7ae659c0fa",
+      "python_module": "comfy_extras.nodes_webcam",
+      "source_path": "comfy_extras/nodes_webcam.py"
+    },
+    "WeldVertices": {
+      "blob_sha": "d730cbff98ba07ec1ad1f848ce3b189af64eb6ce",
+      "python_module": "comfy_extras.nodes_mesh_postprocess",
+      "source_path": "comfy_extras/nodes_mesh_postprocess.py"
+    },
+    "YuE2GenerateABC": {
+      "blob_sha": "ad8b39cd9c6350f9f2355543b5a1804e1b6ea564",
+      "python_module": "comfy_extras.nodes_yue2",
+      "source_path": "comfy_extras/nodes_yue2.py"
+    },
+    "YuE2GenerateMusic": {
+      "blob_sha": "ad8b39cd9c6350f9f2355543b5a1804e1b6ea564",
+      "python_module": "comfy_extras.nodes_yue2",
+      "source_path": "comfy_extras/nodes_yue2.py"
+    },
+    "ZImageFunControlnet": {
+      "blob_sha": "eb461de6354dd5fb3eb452f2b74220fa74d94451",
+      "python_module": "comfy_extras.nodes_model_patch",
+      "source_path": "comfy_extras/nodes_model_patch.py"
+    },
+    "unCLIPCheckpointLoader": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "unCLIPConditioning": {
+      "blob_sha": "9bbba5a29e159b01102e5b1de00ed87be64ca539",
+      "python_module": "nodes",
+      "source_path": "nodes.py"
+    },
+    "wanBlockSwap": {
+      "blob_sha": "f9c1357c3050972a7a468b8f2439239d28fc7676",
+      "python_module": "comfy_extras.nodes_nop",
+      "source_path": "comfy_extras/nodes_nop.py"
+    }
+  },
+  "comfyui_commit": "6bfaacc67c2103481e5f0c84d75257cd0581d86a",
+  "recorded_snapshot_sha256": "db79f6bda81927f696aed8a941b81a4b243a52111d9605e5267099a112091ada"
+}
