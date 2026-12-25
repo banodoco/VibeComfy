@@ -55,7 +55,7 @@ from .dependencies import RuntimeDependencyError
 from .attempt import build_attempt_bundle, build_shared_fields, write_attempt_json
 from .run_context import RunContext
 from .run_logs import declare_log
-from .client import ComfyClient, PushUnavailable
+from .client import ComfyClient, PushUnavailable, attach_observer
 from .drift import enforce_strict_drift
 from .execution import (
     authorized_queue_payload,
@@ -1718,8 +1718,12 @@ def _allocate_request_root(
 
 
 class EmbeddedSession:
-    def __init__(self, config: SessionConfig | None = None) -> None:
+    def __init__(self, config: SessionConfig | None = None, *, on_event: Any = None) -> None:
         self.config = config or SessionConfig()
+        # The run's event observer: every Comfy event read while the attempt
+        # runs is handed to it, so the caller follows the prompt's steps and
+        # previews instead of hearing only that it ended.
+        self.on_event = on_event
         self.last_fingerprint: tuple[Any, ...] | None = None
         self._process_configuration: _RuntimeConfigurationSnapshot | None = None
         self._context: Any | None = None
@@ -2007,7 +2011,10 @@ class EmbeddedSession:
             await _maybe_flush_for_policy(self, fp)
             timings["memory_policy_sec"] = round(time.monotonic() - phase_start, 3)
             client_id = uuid.uuid4().hex
-            watchdog = await _start_watchdog(server_url=ws_url, client_id=client_id, api_dict=api_dict)
+            watchdog = attach_observer(
+                await _start_watchdog(server_url=ws_url, client_id=client_id, api_dict=api_dict),
+                self.on_event,
+            )
             phase = "drift"
             if strict_drift:
                 enforce_strict_drift(workflow, lockfile_path=self.config.extra.get("lockfile"))
@@ -2218,8 +2225,10 @@ class EmbeddedSession:
 
 
 class ServerSession:
-    def __init__(self, config: SessionConfig | None = None) -> None:
+    def __init__(self, config: SessionConfig | None = None, *, on_event: Any = None) -> None:
         self.config = config or SessionConfig()
+        # The run's event observer; see ``EmbeddedSession.on_event``.
+        self.on_event = on_event
         self.last_fingerprint: tuple[Any, ...] | None = None
         self.process: asyncio.subprocess.Process | None = None
         self.url: str | None = None
@@ -2503,7 +2512,10 @@ class ServerSession:
             await _maybe_flush_for_policy(self, fp)
             timings["memory_policy_sec"] = round(time.monotonic() - phase_start, 3)
             client_id = uuid.uuid4().hex
-            watchdog = await _start_watchdog(server_url=self.url, client_id=client_id, api_dict=api_dict)
+            watchdog = attach_observer(
+                await _start_watchdog(server_url=self.url, client_id=client_id, api_dict=api_dict),
+                self.on_event,
+            )
             phase = "drift"
             if strict_drift:
                 enforce_strict_drift(workflow, lockfile_path=self.config.extra.get("lockfile"))
@@ -2512,7 +2524,7 @@ class ServerSession:
             # One client for the attempt: it subscribes to the engine's events
             # before it posts the prompt, and the wait below reads that
             # subscription instead of polling the history.
-            engine_client = ComfyClient(self.url)
+            engine_client = attach_observer(ComfyClient(self.url), self.on_event)
             try:
                 queued_execution = await queue_server_prompt(
                     record,
@@ -4332,7 +4344,11 @@ async def _wait_for_server_history(
 async def _await_pushed_completion(
     await_push: Any, prompt_id: str, *, deadline: float, timeout_sec: float
 ) -> None:
-    """Wait on the subscription opened before submit; every read is bounded."""
+    """Wait on the subscription opened before submit; every read is bounded.
+
+    Every event read on the way reaches the client's own observer, so the
+    caller follows the run instead of hearing only that it ended.
+    """
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec))

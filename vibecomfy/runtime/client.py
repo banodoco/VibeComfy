@@ -17,6 +17,11 @@ EVENT_STREAM_PATH = "/ws"
 EVENT_STREAM_OPEN_TIMEOUT_S = 10.0
 MAX_EVENT_BYTES = 2**24
 _TERMINAL_EVENT_TYPES = frozenset({"execution_success", "execution_error", "execution_interrupted"})
+# ComfyUI's binary event frames (``protocol.py``): the leading four bytes are
+# the event type, and everything after them is what that type carries.
+_PREVIEW_IMAGE = 1
+_PREVIEW_IMAGE_WITH_METADATA = 4
+_PREVIEW_MIME_TYPES = {1: "image/jpeg", 2: "image/png"}
 
 
 class PushUnavailable(RuntimeError):
@@ -43,6 +48,67 @@ def _decode_event(raw: object) -> dict[str, Any]:
     if not isinstance(event, dict):
         raise ValueError("Comfy event frame is not an object")
     return event
+
+
+def _decode_preview_frame(raw: bytes) -> dict[str, Any]:
+    """One ComfyUI binary frame as the preview event it carries.
+
+    The engine sends a latent preview as a binary frame rather than JSON, so a
+    reader that only parses text drops every preview. ``PREVIEW_IMAGE`` carries
+    an image format then the encoded image; ``PREVIEW_IMAGE_WITH_METADATA``
+    carries a JSON metadata blob (which names the prompt when the engine knows
+    it) then the encoded image.
+    """
+    if len(raw) < 4:
+        raise ValueError("Comfy binary event frame is truncated")
+    event_type = int.from_bytes(raw[:4], "big")
+    if event_type == _PREVIEW_IMAGE:
+        if len(raw) < 8:
+            raise ValueError("Comfy preview frame is truncated")
+        image_type = int.from_bytes(raw[4:8], "big")
+        return {
+            "type": "preview",
+            "data": {"image": raw[8:], "image_type": _PREVIEW_MIME_TYPES.get(image_type, "application/octet-stream")},
+        }
+    if event_type == _PREVIEW_IMAGE_WITH_METADATA:
+        if len(raw) < 8:
+            raise ValueError("Comfy preview frame is truncated")
+        length = int.from_bytes(raw[4:8], "big")
+        if len(raw) < 8 + length:
+            raise ValueError("Comfy preview frame metadata is truncated")
+        try:
+            metadata = json.loads(raw[8:8 + length].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ValueError("Comfy preview frame metadata is not JSON") from None
+        if not isinstance(metadata, dict):
+            raise ValueError("Comfy preview frame metadata is not an object")
+        return {"type": "preview", "data": {**metadata, "image": raw[8 + length:]}}
+    raise ValueError(f"unsupported Comfy binary event type {event_type}")
+
+
+def decode_frame(raw: object) -> dict[str, Any]:
+    """One engine frame as an event: JSON text, or the preview a binary frame carries.
+
+    Every frame the engine sends is one of these two, so a reader that decodes
+    through here never mistakes a preview for a malformed frame — and never
+    drops it either; whoever reads the stream decides what to do with it.
+    """
+    if isinstance(raw, (bytes, bytearray)):
+        return _decode_preview_frame(bytes(raw))
+    return _decode_event(raw)
+
+
+def attach_observer(target: Any, on_event: Any) -> Any:
+    """Name a run's observer on a runtime object that follows the engine.
+
+    Every object on the run's path — the client that owns the subscription, the
+    watchdog that reads the same frames — carries the observer as ``on_event``.
+    Naming it after construction is what keeps the run's own callers (and the
+    stand-ins tests put in their place) working unchanged.
+    """
+    if on_event is not None and target is not None and hasattr(target, "__dict__"):
+        target.on_event = on_event
+    return target
 
 
 def _is_terminal_event(event: Mapping[str, Any], prompt_id: str) -> bool:
@@ -76,10 +142,15 @@ class ComfyEventStream:
     transport failure, never a hang.
     """
 
-    def __init__(self, server_url: str, *, client_id: str | None = None, connect: Any = None) -> None:
+    def __init__(self, server_url: str, *, client_id: str | None = None, connect: Any = None,
+                 on_event: Any = None) -> None:
         self.server_url = server_url.rstrip("/")
         self.client_id = client_id or uuid.uuid4().hex
         self._connect = connect or _connect_event_socket
+        # Every event read on this subscription is handed to the observer as it
+        # arrives, so a caller sees each step and each preview while the prompt
+        # runs instead of only its end.
+        self.on_event = on_event
         self._socket: Any = None
 
     @property
@@ -97,10 +168,16 @@ class ComfyEventStream:
         if self._socket is None:
             self._socket = await self._connect(self.url)
 
-    async def wait_for_prompt(self, prompt_id: str, *, deadline: float) -> None:
-        """Return once the engine announces this prompt's terminal event."""
+    async def wait_for_prompt(self, prompt_id: str, *, deadline: float, on_event: Any = None) -> None:
+        """Return once the engine announces this prompt's terminal event.
+
+        Every event read on the way — a progress step, a preview — is delivered
+        to ``on_event`` as it arrives, so the caller follows the prompt instead
+        of hearing only that it ended.
+        """
         if self._socket is None:
             raise PushUnavailable("the event stream was not subscribed")
+        observer = on_event if on_event is not None else self.on_event
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -111,7 +188,10 @@ class ComfyEventStream:
                 raise TimeoutError(
                     f"Comfy prompt {prompt_id!r} reached no outcome before the deadline"
                 ) from exc
-            if _is_terminal_event(_decode_event(raw), prompt_id):
+            event = decode_frame(raw)
+            if observer is not None:
+                observer(event)
+            if _is_terminal_event(event, prompt_id):
                 # The subscription lives exactly as long as the prompt it was
                 # opened for: nothing waits on this socket again.
                 await self.aclose()
@@ -153,11 +233,14 @@ def _raise_for_status_with_body(response: httpx.Response, *, max_chars: int = 20
 
 
 class ComfyClient:
-    def __init__(self, server_url: str) -> None:
+    def __init__(self, server_url: str, *, on_event: Any = None) -> None:
         self.server_url = server_url.rstrip("/")
         # Completion by push: the subscription opened before this client posts a
         # prompt, and read by whoever waits for that prompt's outcome.
         self.events: ComfyEventStream | None = None
+        # The observer every event on this client's subscription is delivered
+        # to, so a caller sees the prompt's steps and previews as they arrive.
+        self.on_event = on_event
 
     async def ready(self) -> bool:
         try:
@@ -181,7 +264,7 @@ class ComfyClient:
 
     async def _subscribe_before_submit(self) -> None:
         """Open the event socket, or leave this attempt on the history poll."""
-        stream = ComfyEventStream(self.server_url)
+        stream = ComfyEventStream(self.server_url, on_event=self.on_event)
         try:
             await stream.subscribe()
         except Exception:  # noqa: BLE001 -- a route with no socket keeps the history poll
@@ -189,8 +272,12 @@ class ComfyClient:
             return
         self.events = stream
 
-    async def await_prompt_completion(self, prompt_id: str, *, deadline: float) -> None:
+    async def await_prompt_completion(self, prompt_id: str, *, deadline: float, on_event: Any = None) -> None:
         """Return once this engine announces the prompt's terminal event.
+
+        Each event read on the way is delivered to ``on_event`` — this call's
+        observer, else the one this client was opened with — so the caller
+        follows the prompt instead of hearing only that it ended.
 
         Raises :class:`PushUnavailable` when no subscription was opened before
         the prompt was submitted; the caller then polls the engine's history.
@@ -198,7 +285,7 @@ class ComfyClient:
         stream = self.events
         if stream is None:
             raise PushUnavailable("no event subscription was opened before this prompt was submitted")
-        await stream.wait_for_prompt(prompt_id, deadline=deadline)
+        await stream.wait_for_prompt(prompt_id, deadline=deadline, on_event=on_event)
 
     async def aclose(self) -> None:
         stream, self.events = self.events, None
