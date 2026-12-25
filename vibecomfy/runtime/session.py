@@ -55,7 +55,7 @@ from .dependencies import RuntimeDependencyError
 from .attempt import build_attempt_bundle, build_shared_fields, write_attempt_json
 from .run_context import RunContext
 from .run_logs import declare_log
-from .client import ComfyClient
+from .client import ComfyClient, PushUnavailable
 from .drift import enforce_strict_drift
 from .execution import (
     authorized_queue_payload,
@@ -2509,11 +2509,15 @@ class ServerSession:
                 enforce_strict_drift(workflow, lockfile_path=self.config.extra.get("lockfile"))
             phase = "queue"
             phase_start = time.monotonic()
+            # One client for the attempt: it subscribes to the engine's events
+            # before it posts the prompt, and the wait below reads that
+            # subscription instead of polling the history.
+            engine_client = ComfyClient(self.url)
             try:
                 queued_execution = await queue_server_prompt(
                     record,
                     bundle,
-                    client=ComfyClient(self.url),
+                    client=engine_client,
                 )
                 queued = queued_execution.queued
             except asyncio.TimeoutError:
@@ -2538,7 +2542,9 @@ class ServerSession:
             timings["queue_prompt_sec"] = round(time.monotonic() - phase_start, 3)
             phase = "history"
             phase_start = time.monotonic()
-            history = await _wait_for_server_history(self.url, prompt_id, config=self.config)
+            history = await _wait_for_server_history(
+                self.url, prompt_id, config=self.config, client=engine_client
+            )
             attempt_bundle["comfy_history_observation"] = _history_observation(history, prompt_id)
             write_attempt_json(run_dir, attempt_bundle)
             output_verification = _validate_declared_output_contract(workflow, history, prompt_id)
@@ -4295,6 +4301,98 @@ async def _wait_for_server_history(
     )
     deadline = time.monotonic() + timeout_sec
     client = client if client is not None else ComfyClient(server_url)
+    await_push = getattr(client, "await_prompt_completion", None)
+    if await_push is not None:
+        try:
+            await _await_pushed_completion(
+                await_push, prompt_id, deadline=deadline, timeout_sec=timeout_sec
+            )
+        except PushUnavailable:
+            # No subscription was opened for this attempt: the engine's own
+            # history is the only source, so poll it.
+            pass
+        else:
+            # The engine said this prompt ended: read its terminal entry once.
+            history = await _read_server_history(
+                client, prompt_id, deadline=deadline, timeout_sec=timeout_sec
+            )
+            if _history_outcome(history, prompt_id) == "terminal":
+                return history
+            # The event can outrun the entry it announces; the poll below is
+            # the same fallback the absent subscription takes.
+    return await _poll_server_history(
+        client,
+        prompt_id,
+        deadline=deadline,
+        timeout_sec=timeout_sec,
+        poll_interval_sec=poll_interval_sec,
+    )
+
+
+async def _await_pushed_completion(
+    await_push: Any, prompt_id: str, *, deadline: float, timeout_sec: float
+) -> None:
+    """Wait on the subscription opened before submit; every read is bounded."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec))
+    try:
+        await asyncio.wait_for(await_push(prompt_id, deadline=deadline), timeout=remaining)
+    except asyncio.TimeoutError as exc:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec)) from exc
+
+
+async def _read_server_history(
+    client: Any, prompt_id: str, *, deadline: float, timeout_sec: float
+) -> dict[str, Any]:
+    """One bounded history read for an attempt whose completion was pushed."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec))
+    try:
+        # The client has its own transport timeout, but the execution
+        # deadline must also bound an already-in-flight HTTP request.
+        history = await asyncio.wait_for(client.history(prompt_id), timeout=remaining)
+    except asyncio.TimeoutError as exc:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec)) from exc
+    if not isinstance(history, dict):
+        raise _malformed_terminal_result(
+            prompt_id,
+            f"history response must be an object, got {type(history).__name__}",
+        )
+    return history
+
+
+def _history_outcome(history: dict[str, Any], prompt_id: str) -> str:
+    """Read one history body: ``terminal`` when it ends the prompt, else ``pending``."""
+    if prompt_id not in history:
+        if history:
+            raise _malformed_terminal_result(
+                prompt_id,
+                "non-empty history response omitted the requested prompt",
+            )
+        return "pending"
+    entry = history[prompt_id]
+    status = _terminal_field(entry, "status")
+    if status is _MISSING_TERMINAL_FIELD:
+        _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
+    if _status_has_execution_error(status):
+        _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
+    status_str = _terminal_field(status, "status_str")
+    if isinstance(status_str, str) and status_str in {"pending", "queued", "running"}:
+        return "pending"
+    _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
+    return "terminal"
+
+
+def _prompt_timeout_message(prompt_id: str | None, timeout_sec: float) -> str:
+    return f"Comfy prompt {_bounded_terminal_value(prompt_id)} did not complete within {timeout_sec:.3g}s"
+
+
+async def _poll_server_history(
+    client: Any, prompt_id: str, *, deadline: float, timeout_sec: float, poll_interval_sec: float
+) -> dict[str, Any]:
+    """The fallback: ask the engine's own history until this prompt has ended."""
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -4304,45 +4402,19 @@ async def _wait_for_server_history(
             # deadline must also bound an already-in-flight HTTP request.
             history = await asyncio.wait_for(client.history(prompt_id), timeout=remaining)
         except asyncio.TimeoutError as exc:
-            raise TimeoutError(
-                f"Comfy prompt {_bounded_terminal_value(prompt_id)} did not complete "
-                f"within {timeout_sec:.3g}s"
-            ) from exc
+            raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec)) from exc
         if not isinstance(history, dict):
             raise _malformed_terminal_result(
                 prompt_id,
                 f"history response must be an object, got {type(history).__name__}",
             )
-        if prompt_id not in history:
-            if history:
-                raise _malformed_terminal_result(
-                    prompt_id,
-                    "non-empty history response omitted the requested prompt",
-                )
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            await asyncio.sleep(min(poll_interval_sec, remaining))
-            continue
-
-        entry = history[prompt_id]
-        status = _terminal_field(entry, "status")
-        if status is _MISSING_TERMINAL_FIELD:
-            _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
-        if _status_has_execution_error(status):
-            _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
-        status_str = _terminal_field(status, "status_str")
-        if isinstance(status_str, str) and status_str in {"pending", "queued", "running"}:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            await asyncio.sleep(min(poll_interval_sec, remaining))
-            continue
-        _decode_terminal_result(entry, prompt_id=prompt_id, status_required=True)
-        return history
-    raise TimeoutError(
-        f"Comfy prompt {_bounded_terminal_value(prompt_id)} did not complete within {timeout_sec:.3g}s"
-    )
+        if _history_outcome(history, prompt_id) == "terminal":
+            return history
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        await asyncio.sleep(min(poll_interval_sec, remaining))
+    raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec))
 
 
 def _history_entry(history: Any, prompt_id: str | None) -> dict[str, Any] | None:
