@@ -29,6 +29,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from .client import decode_frame
+
 logger = logging.getLogger(__name__)
 
 
@@ -197,12 +199,17 @@ class Watchdog:
         prompt_id: str | None = None,
         vram_poll_interval_s: float = DEFAULT_VRAM_POLL_INTERVAL_S,
         timeout_s: float | None = None,
+        on_event: Any = None,
     ) -> None:
         self.server_url = server_url.rstrip("/")
         self.client_id = client_id
         self.vram_poll_interval_s = max(0.5, float(vram_poll_interval_s))
         self.timeout_s = timeout_s
         self._node_class_by_id = _node_class_index(api_dict)
+        # Every status message and preview frame this subscription reads is
+        # handed to the observer as it arrives, so a caller follows the run
+        # instead of reading a report after it.
+        self.on_event = on_event
 
         self._state = WatchdogState(
             prompt_id=prompt_id,
@@ -338,22 +345,36 @@ class Watchdog:
     async def _handle_ws_message(self, raw: Any) -> None:
         """Parse a single WS frame and update state.
 
-        Comfy emits JSON text frames documented in the project README.
-        We accept both ``str`` and ``bytes`` payloads. Binary frames (preview
-        images) are ignored; we only care about JSON status updates.
+        Comfy emits JSON text frames documented in the project README and sends
+        latent previews as binary frames (``protocol.py``). ``decode_frame``
+        reads both: a status message feeds the state, and every frame — preview
+        included — is handed to the observer, so a preview reaches the caller
+        instead of being dropped.
         """
         if isinstance(raw, (bytes, bytearray)):
-            try:
-                text = raw.decode("utf-8")
-            except UnicodeDecodeError:
-                return  # binary preview frame; ignore
-        else:
-            text = str(raw)
+            payload = bytes(raw)
+            if payload[:1] != b"{":
+                # A binary frame: the preview image the engine is showing.
+                try:
+                    self._notify(decode_frame(payload))
+                except ValueError:
+                    return
+                return
+            raw = payload.decode("utf-8", "replace")
         try:
-            msg = json.loads(text)
-        except (ValueError, TypeError):
+            event = decode_frame(raw)
+        except ValueError:
             return
-        self.feed(msg)
+        self.feed(event)
+
+    def _notify(self, event: Mapping[str, Any]) -> None:
+        """Hand one decoded event to the observer; observation never raises."""
+        if self.on_event is None:
+            return
+        try:
+            self.on_event(event)
+        except Exception:  # pragma: no cover - observation must never affect execution
+            logger.exception("watchdog: error in event observer")
 
     # -- feed (also used by tests) -------------------------------------------
 
@@ -364,6 +385,7 @@ class Watchdog:
         """
         if not isinstance(msg, Mapping):
             return
+        self._notify(msg)
         msg_type = msg.get("type")
         data = msg.get("data") or {}
         if not isinstance(data, Mapping):

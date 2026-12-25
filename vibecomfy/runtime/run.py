@@ -18,7 +18,7 @@ from vibecomfy.workflow_bundle import ApprovedProjectionRecord, WorkflowBundle, 
 from .attempt import build_attempt_bundle, write_attempt_json
 from .run_context import RunContext
 from .run_logs import declare_log
-from .client import ComfyClient
+from .client import ComfyClient, attach_observer
 from .dependencies import RuntimeDependencyError
 from .execution import queue_server_prompt
 from .drift import enforce_strict_drift
@@ -449,7 +449,16 @@ async def run(
     run_context: RunContext | None = None,
     server_client: Any | None = None,
     artifact_client: Any | None = None,
+    on_event: Any = None,
 ) -> RunResult:
+    """Run one already-approved job against ``server_url``.
+
+    ``on_event`` is this run's observer: every Comfy event read while the
+    attempt runs — each progress step, each preview — is handed to it as it
+    arrives, so the caller follows the job instead of hearing only that it
+    ended. A caller that supplies ``server_client`` keeps that client's own
+    observer.
+    """
     if server_client is not None and (
         server_url is None
         or getattr(server_client, "server_url", None) != server_url.rstrip("/")
@@ -744,12 +753,18 @@ async def run(
                     workflow, lockfile_path=resolved_config.extra.get("lockfile")
                 )
             phase = "queue"
+            # When this run owns the client, one client owns the whole attempt:
+            # the subscription it opens before submitting is the one the
+            # history wait reads, and every event read on it reaches the
+            # observer. A caller with no observer keeps the history wait's own
+            # client, exactly as before.
+            attempt_client = (
+                server_client if server_client is not None
+                else attach_observer(ComfyClient(active_url), on_event)
+            )
             try:
                 queued = (
-                    await queue_server_prompt(
-                        record, bundle,
-                        client=server_client if server_client is not None else ComfyClient(active_url),
-                    )
+                    await queue_server_prompt(record, bundle, client=attempt_client)
                 ).queued
             except asyncio.TimeoutError:
                 raise
@@ -770,9 +785,9 @@ async def run(
             )
             queue_acceptance = {"status": "accepted", "prompt_id": prompt_id}
             phase = "history"
-            history_kwargs = {"config": resolved_config}
-            if server_client is not None:
-                history_kwargs["client"] = server_client
+            history_kwargs: dict[str, Any] = {"config": resolved_config}
+            if server_client is not None or on_event is not None:
+                history_kwargs["client"] = attempt_client
             history = await _wait_for_server_history(active_url, prompt_id, **history_kwargs)
             attempt_bundle["comfy_history_observation"] = _history_observation(history, prompt_id)
             write_attempt_json(run_dir, attempt_bundle)
@@ -1065,6 +1080,7 @@ def run_sync(
     run_context: RunContext | None = None,
     server_client: Any | None = None,
     artifact_client: Any | None = None,
+    on_event: Any = None,
 ) -> RunResult:
     kwargs = {
         "server_url": server_url,
@@ -1091,7 +1107,10 @@ def run_sync(
         kwargs["server_client"] = server_client
     if artifact_client is not None:
         kwargs["artifact_client"] = artifact_client
+    if on_event is not None:
+        kwargs["on_event"] = on_event
     return asyncio.run(run(record, bundle, **kwargs))
+
 
 async def run_embedded(
     record: ApprovedProjectionRecord,
@@ -1107,11 +1126,12 @@ async def run_embedded(
     dependency_mode: str = "reuse",
     dependency_report: Mapping[str, Any] | None = None,
     run_context: RunContext | None = None,
+    on_event: Any = None,
 ) -> RunResult:
     if not isinstance(record, ApprovedProjectionRecord) or not isinstance(bundle, WorkflowBundle):
         raise WorkflowBundleError("runtime run requires an ApprovedProjectionRecord and WorkflowBundle")
     bundle.require_canonical_authority("runtime execution")
-    session = EmbeddedSession(config or SessionConfig.from_workflow_metadata(bundle.workflow))
+    session = EmbeddedSession(config or SessionConfig.from_workflow_metadata(bundle.workflow), on_event=on_event)
     try:
         kwargs: dict[str, Any] = {
             "backend": backend,
