@@ -58,21 +58,59 @@ def validation_errors_payload(issues: list[ValidationIssue]) -> list[dict[str, A
     return list(grouped.values())
 
 
-# ── Field-level compatibility policy ─────────────────────────────────────────
+# ── Unknown payload inputs ───────────────────────────────────────────────────
 #
-# Unknown inputs remain validation errors UNLESS a typed, evidence-backed
-# entry proves a known version mismatch for that exact (class_type, input)
-# field against the static schema. There is no class-wide suppression: a
-# compatibility entry covers one field and one set of issue codes, and every
-# entry must be cross-referenced from ``docs/node_pack_reconciliation.md``
-# (the "Known snapshot drift issues" table) with its root cause.
+# An input name the node's object_info does not list is never an error by
+# itself. Two authorities decide it, in this order:
 #
-# These entries exist because the static schema snapshot is KNOWN to be stale
-# for the runtime the workflow targets (a newer custom-node version added or
-# widened the field). Fields with an entry are treated as compatible: they do
-# not fail validation and they are NOT proposed for queue normalization
-# (dropping or coercing a compatible field would corrupt a payload the runtime
-# accepts). Every other field on the same class stays fail-closed.
+#   1. The node's V3 dynamic template (``dynamic_fields``): when object_info
+#      carries one, it states the node's dynamic namespace completely, so a
+#      name inside that namespace which the template does not declare is
+#      refused.
+#   2. POST /prompt, for a node whose schema does not state the slot: the
+#      name is reported as a warning and the runtime decides.
+#
+# A name that is not shaped like a dynamic slot at all stays a hard error,
+# because for such a node the schema states its complete input list.
+#
+# Separately, a typed, evidence-backed compatibility entry may prove a known
+# version mismatch for one exact (class_type, input) field against the static
+# schema: the static schema snapshot is KNOWN to be stale for the runtime the
+# workflow targets (a newer custom-node version added or widened the field).
+# There is no class-wide suppression: a compatibility entry covers one field
+# and one set of issue codes, and every entry must be cross-referenced from
+# ``docs/node_pack_reconciliation.md`` (the "Known snapshot drift issues"
+# table) with its root cause. Fields with an entry are treated as compatible:
+# they do not fail validation and they are NOT proposed for queue
+# normalization (dropping or coercing a compatible field would corrupt a
+# payload the runtime accepts).
+
+# ── Dynamic payload input classification ────────────────────────────────────
+#
+# Several node families declare one compact controller in object_info and
+# expand its slots at queue time, so the top-level input map is not the whole
+# truth for them. Classify an undeclared payload input against the node's own
+# declaration:
+#
+#   ``template_declared`` — the node's V3 dynamic template states this name.
+#   ``template_veto``     — inside a template's namespace, outside what it
+#                           declares (a prefix or range the template forbids).
+#   ``dynamic_slot``      — shaped like a dynamic slot the schema does not
+#                           state (a legacy node): warn, let POST /prompt
+#                           decide.
+#   ``not_dynamic``       — not a dynamic slot: the schema states the node's
+#                           complete input list, so this is a hard error.
+
+_TEMPLATE_DECLARED = "template_declared"
+_TEMPLATE_VETO = "template_veto"
+_DYNAMIC_SLOT = "dynamic_slot"
+_NOT_DYNAMIC = "not_dynamic"
+
+# ComfyUI serializes positional UI widget aliases as ``widget_N`` (and
+# ``unused_widget_N`` for unbound slots). They are presentation, never payload
+# slots, so they stay unknown and queue normalization may drop them.
+_UI_ALIAS_PREFIX_RE = re.compile(r"^(?:unused_)?widget$")
+_NUMBERED_SLOT_RE = re.compile(r"^(?P<prefix>.+)_(?P<index>[1-9][0-9]*)$")
 
 
 @dataclass(frozen=True)
@@ -313,19 +351,33 @@ def validate_api_against_schema(
                 continue
             if getattr(schema, "source_provider", None) == "widget_schema" and _is_schema_api_link(value, api_dict):
                 continue
-            if (
-                not _field_compatible(class_type, name, "unknown_input")
-                and not _is_dynamic_payload_input(
-                    class_type, name, payload_inputs, schema_inputs=raw_schema_inputs
-                )
-            ):
+            if _field_compatible(class_type, name, "unknown_input"):
+                continue
+            verdict = _dynamic_input_verdict(
+                name, inputs=payload_inputs, schema_inputs=raw_schema_inputs
+            )
+            if verdict == _TEMPLATE_DECLARED:
+                continue
+            if verdict == _DYNAMIC_SLOT:
+                # The schema carries no V3 dynamic template for this node, so
+                # it does not state the slot. Warn; POST /prompt is the
+                # authority that decides whether the input is real.
                 issues.append(
                     ValidationIssue(
                         "unknown_input",
-                        f"Node {node_id} ({class_type}) has unknown input {name}.",
+                        f"Node {node_id} ({class_type}) has dynamic input {name} its schema does not declare.",
+                        severity="warning",
                         detail={"node_id": str(node_id), "class_type": class_type, "input": name},
                     )
                 )
+                continue
+            issues.append(
+                ValidationIssue(
+                    "unknown_input",
+                    f"Node {node_id} ({class_type}) has unknown input {name}.",
+                    detail={"node_id": str(node_id), "class_type": class_type, "input": name},
+                )
+            )
 
         issues.extend(_validate_dynamic_payload_inputs(node_id=str(node_id), class_type=class_type, inputs=payload_inputs))
 
@@ -796,7 +848,7 @@ def propose_schema_normalization(
                     )
                 continue
             value = inputs.get(name)
-            if _is_dynamic_payload_input(class_type, name, inputs, schema_inputs=schema_inputs):
+            if _is_dynamic_payload_input(name, inputs, schema_inputs=schema_inputs):
                 continue
             if _preserve_linked_undeclared_input(name, value):
                 continue
@@ -916,8 +968,83 @@ def _preserve_linked_undeclared_input(name: str, value: Any) -> bool:
     return bool(_FIXED_SLOT_INPUT_RE.match(name)) and _is_api_link(value)
 
 
+def _enumerated_slot_names(value: Any) -> tuple[str, ...]:
+    """Slot names a controller enumerates in its own value.
+
+    A V3 auto-grow input normally declares its child slots as
+    ``template.names``. An older/manual one declares them in the payload
+    instead: SimpleCalculatorKJ serializes ``variables: "a,b"`` for the two
+    sockets it exposes, which is the node's own statement of its slots.
+    """
+    if not isinstance(value, str):
+        return ()
+    return tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
+
+
+def _dynamic_input_verdict(
+    input_name: str,
+    *,
+    inputs: dict[str, Any] | None = None,
+    schema_inputs: dict[str, Any] | None = None,
+) -> str:
+    """Classify a payload input name the node's object_info does not declare.
+
+    See the ``Dynamic payload input classification`` note above for the four
+    verdicts. The node's own declaration decides, never a per-class list: a V3
+    dynamic template is authoritative where it exists, and where it does not,
+    a slot-shaped name is left to POST /prompt.
+    """
+    carries_template = False
+    for controller, spec in (schema_inputs or {}).items():
+        declared_by_option = getattr(spec, "dynamic_fields", {}) or {}
+        autogrow = "AUTOGROW" in str(getattr(spec, "type", "") or "").upper()
+        if not declared_by_option and not autogrow:
+            continue
+        carries_template = True
+        selected = (inputs or {}).get(controller)
+        declared: frozenset[str]
+        if autogrow:
+            names = declared_by_option.get("*")
+            if names is None:
+                names = _enumerated_slot_names(selected)
+            declared = frozenset(names)
+        elif _is_api_link(selected):
+            # A linked controller has no committed value, so every option's
+            # fields stay reachable.
+            declared = frozenset(
+                field for fields in declared_by_option.values() for field in fields
+            )
+        elif selected in declared_by_option:
+            declared = frozenset(declared_by_option[selected])
+        else:
+            # The payload selects an option the schema does not name, so the
+            # template cannot state which fields are reachable.
+            declared = frozenset()
+        if input_name in declared:
+            return _TEMPLATE_DECLARED
+        prefix = f"{controller}."
+        if input_name.startswith(prefix) and len(input_name) > len(prefix):
+            if not declared:
+                return _DYNAMIC_SLOT
+            return _TEMPLATE_DECLARED if input_name[len(prefix):] in declared else _TEMPLATE_VETO
+    if carries_template:
+        # The schema states this node's dynamic namespace through a template,
+        # so a name it does not declare is refused rather than passed to
+        # POST /prompt.
+        return _TEMPLATE_VETO
+    if "." in input_name and input_name.partition(".")[0] in (schema_inputs or {}):
+        # A dotted child of a declared controller: the node expands these
+        # slots at queue time (num_images.image_1, values.a).
+        return _DYNAMIC_SLOT
+    match = _NUMBERED_SLOT_RE.match(input_name)
+    if match is not None and not _UI_ALIAS_PREFIX_RE.match(match.group("prefix")):
+        # A numbered slot (image_2, input_3, keyframe_image_1). These are not
+        # UI aliases: stripping one changes the executable prompt.
+        return _DYNAMIC_SLOT
+    return _NOT_DYNAMIC
+
+
 def _is_dynamic_payload_input(
-    class_type: str,
     input_name: str,
     inputs: dict[str, Any] | None = None,
     *,
@@ -925,74 +1052,12 @@ def _is_dynamic_payload_input(
 ) -> bool:
     """Return whether an input is generated from a runtime payload count.
 
-    Some custom nodes declare a compact controller input in object_info but
-    validate expanded dotted inputs at queue time. These are not UI aliases:
-    stripping them changes the executable prompt. Keep this list narrow and
-    add class-specific validation below so dynamic inputs remain intentional.
+    Queue normalization must not drop these names: they are runtime schema
+    fields, not UI aliases, so stripping them changes the executable prompt.
     """
-
-    # ComfyUI supports controller-dependent payload fields.  Video Helper
-    # Suite's ``format`` input is the canonical example: selecting
-    # ``video/h264-mp4`` adds ``crf``, ``pix_fmt``, ``save_metadata`` and
-    # ``trim_to_audio``.  The fields are real execution inputs even though
-    # they are absent from the top-level object_info input map.  Accept only
-    # names observed under the selected controller value; do not turn this
-    # into a class-wide unknown-input escape hatch.
-    for controller, spec in (schema_inputs or {}).items():
-        dynamic_fields = getattr(spec, "dynamic_fields", {}) or {}
-        if not dynamic_fields:
-            continue
-        selected = (inputs or {}).get(controller)
-        if _is_api_link(selected):
-            allowed = {name for fields in dynamic_fields.values() for name in fields}
-        else:
-            allowed = set(dynamic_fields.get(selected, ()))
-        if input_name in allowed:
-            return True
-
-    if class_type == "LTXVImgToVideoInplaceKJ":
-        return _ltx_image_slot_index(input_name) is not None
-    if class_type == "ImageConcatMulti":
-        return _image_concat_multi_input_index(input_name) is not None
-    if class_type == "SimpleCalculator" and _has_numbered_prefix(input_name, "input_"):
-        return True
-    if class_type == "LTXVAddGuide" and _has_numbered_prefix(input_name, "guide_"):
-        return True
-    if class_type == "SimpleCalculatorKJ":
-        return input_name in _simple_calculator_variables(inputs or {})
-    # H3 Custom Keyframes exposes optional ``keyframe_image_N`` and
-    # ``keyframe_position_N`` sockets through a dynamic INPUT_TYPES mapping.
-    # Comfy's /object_info endpoint reports only the fixed controller fields,
-    # but the installed node intentionally consumes these numbered kwargs.
-    # Keep this allowance class-scoped so an ordinary unknown input still
-    # fails closed.
-    if class_type == "MiniMaxH3CustomKeyframes":
-        return bool(re.fullmatch(r"keyframe_(?:image|position)_[1-9][0-9]*", input_name))
-    # Comfy's versioned auto-grow contract exposes a compact controller in
-    # object_info and serializes populated child sockets as dotted payload
-    # fields (for example ``ref_images.ref_image_0``).  The controller's
-    # schema, rather than a class allowlist, is the authority for accepting
-    # these fields.  This covers current and future custom nodes using the
-    # same contract without weakening ordinary unknown-input validation.
-    if "." in input_name and schema_inputs:
-        controller, child = input_name.split(".", 1)
-        spec = schema_inputs.get(controller)
-        input_type = str(getattr(spec, "type", "") or "").upper()
-        if child and "AUTOGROW" in input_type:
-            # V3's template.names is the declared set of dotted child slots.
-            # Older/manual schemas without that metadata retain their
-            # existing generic auto-grow behavior.
-            declared_fields = (getattr(spec, "dynamic_fields", {}) or {}).get("*")
-            if declared_fields:
-                return child in declared_fields
-            return True
-    # ComfyMathExpression declares one ``values`` auto-grow controller in
-    # object_info, while the API expands each connected variable to a dotted
-    # field (values.a, values.b, ...).  These names are runtime schema fields,
-    # not unknown inputs or invented aliases.
-    if class_type == "ComfyMathExpression":
-        return bool(re.fullmatch(r"values\.[a-z]", input_name))
-    return False
+    return _dynamic_input_verdict(
+        input_name, inputs=inputs, schema_inputs=schema_inputs
+    ) in {_TEMPLATE_DECLARED, _DYNAMIC_SLOT}
 
 
 def _dynamic_controller_satisfied(
@@ -1166,11 +1231,6 @@ def _simple_calculator_variables(inputs: dict[str, Any]) -> set[str]:
     if not isinstance(raw, str):
         return set()
     return {part.strip() for part in raw.split(",") if part.strip()}
-
-
-def _has_numbered_prefix(value: str, prefix: str) -> bool:
-    suffix = value.removeprefix(prefix)
-    return suffix != value and suffix.isdigit()
 
 
 def _validate_simple_calculator_variables(
