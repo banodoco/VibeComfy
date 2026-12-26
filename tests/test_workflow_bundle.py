@@ -822,7 +822,13 @@ def test_derived_template_live_identity_requires_package_lock_and_checkout(
 
     package_root = tmp_path / "staged-package"
     package_root.mkdir()
-    monkeypatch.setattr(bundles, "__file__", str(package_root / "vibecomfy" / "workflow_bundle.py"))
+    # The authoritative lockfile is VibeComfy's shipped runtime resource,
+    # resolved by ``resolve_lockfile_path`` -- never by cwd, and no longer by
+    # this module's ``__file__``.  Point that resolver at the staged package.
+    monkeypatch.setattr(
+        "vibecomfy.node_packs._lockfile.resolve_lockfile_path",
+        lambda: package_root / "custom_nodes.lock",
+    )
     lock_text = (
         '[nodepacks.TargetPack]\nname="TargetPack"\ncommit="abc123"\n'
         'url="https://example.test/TargetPack.git"\nclass_set=["TargetNode"]\n'
@@ -2099,7 +2105,7 @@ def test_v2_companion_keeps_generated_python_small_and_round_trippable(tmp_path:
             "wf.nodes[",
         )
     )
-    assert "wf = wf.finalize({}, outputs=[])" in source
+    assert "return wf.finalize({}, outputs=[])" in source
     loaded = load_bundle(path, trust=Provenance.USER_CONFIRMED)
     assert loaded.semantic_digest == bundle.semantic_digest
     assert loaded.ui_digest == bundle.ui_digest
@@ -2224,9 +2230,7 @@ def test_v2_source_contract_rejects_whole_file_integrity_mutations(tmp_path: Pat
     emit_bundle(_nonempty_workflow("source-contract"), path, {"operation": "authored"})
     source = path.read_text(encoding="utf-8")
     _assert_clean_v2_source(source)
-    anchor = "        wf = wf.finalize({}, outputs=[] )"
-    if anchor not in source:
-        anchor = "        wf = wf.finalize({}, outputs=[])"
+    anchor = "        return wf.finalize({}, outputs=[])"
     assert anchor in source
 
     mutations = {
@@ -2334,7 +2338,10 @@ def test_v2_rebuild_refreshes_edited_model_requirement(tmp_path: Path) -> None:
 
     rebuilt = load_bundle(path, trust=Provenance.USER_CONFIRMED).workflow
     assert rebuilt.nodes["1"].inputs["ckpt_name"] == "new.safetensors"
-    assert rebuilt.requirements.models == ["new.safetensors"]
+    assert rebuilt.requirements.models == [{
+        "name": "new.safetensors", "subdir": "checkpoints",
+        "url": None, "sha256": None, "size_bytes": None,
+    }]
 
 
 def test_v2_annotations_bind_scope_and_owner_and_materialize_content(tmp_path: Path) -> None:
