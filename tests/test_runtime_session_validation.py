@@ -529,6 +529,73 @@ def test_embedded_session_refuses_schema_drift_before_queueing(
     assert fake_comfy.instances[0].queue_calls == []
 
 
+def _authoring_provider_with_template_slot() -> _StrictProvider:
+    return _StrictProvider(
+        {
+            "CheckpointLoaderSimple": NodeSchema(
+                "CheckpointLoaderSimple",
+                None,
+                {"ckpt_name": InputSpec("STRING"), "image_9": InputSpec("STRING")},
+                [],
+            )
+        }
+    )
+
+
+def _workflow_with_template_slot() -> VibeWorkflow:
+    """CheckpointLoaderSimple plus a slot outside its V3 dynamic template."""
+    workflow = VibeWorkflow("template-veto-test", WorkflowSource("template-veto-test"))
+    workflow.nodes["1"] = VibeNode(
+        "1",
+        "CheckpointLoaderSimple",
+        inputs={"ckpt_name": "model-a.safetensors", "image_9": "outside-the-template"},
+        uid="runtime-template-veto-1",
+    )
+    return workflow
+
+
+def test_dry_run_refuses_a_slot_outside_its_dynamic_template_and_queues_nothing(
+    fake_comfy,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The schema's V3 template is the authority: it refuses before any submit."""
+    monkeypatch.chdir(tmp_path)
+    _patch_watchdog_and_flush(monkeypatch)
+    runtime_provider = _StrictProvider(
+        {
+            "CheckpointLoaderSimple": NodeSchema(
+                "CheckpointLoaderSimple",
+                None,
+                {
+                    "ckpt_name": InputSpec("STRING"),
+                    "images": InputSpec(
+                        "COMFY_AUTOGROW_V3",
+                        dynamic_fields={"*": ("image_1", "image_2")},
+                    ),
+                },
+                [],
+            )
+        }
+    )
+    monkeypatch.setattr(session_module, "_build_schema_provider", lambda _url: runtime_provider)
+    record, bundle = _approved(
+        _workflow_with_template_slot(),
+        schema_provider=_authoring_provider_with_template_slot(),
+    )
+
+    async def run_once() -> None:
+        session = EmbeddedSession()
+        try:
+            await session.run(record, bundle)
+        finally:
+            await session.stop()
+
+    with pytest.raises(SchemaNormalizationRequired):
+        asyncio.run(run_once())
+    assert fake_comfy.instances[0].queue_calls == []
+
+
 def test_embedded_session_queues_preapproved_normalized_record_and_metadata(
     fake_comfy,
     tmp_path: Path,

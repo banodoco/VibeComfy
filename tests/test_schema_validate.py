@@ -109,7 +109,14 @@ def test_missing_required_input_emits_error() -> None:
     assert report.issues[0].detail == {"node_id": "1", "class_type": "PromptNode", "input": "text"}
 
 
-def test_h3_custom_keyframes_accepts_runtime_dynamic_sockets() -> None:
+def test_h3_custom_keyframes_dynamic_socket_warns_and_still_submits() -> None:
+    """A legacy node's dynamic socket is not an error: warn and let /prompt decide.
+
+    MiniMaxH3CustomKeyframes exposes ``keyframe_image_N`` through a dynamic
+    INPUT_TYPES mapping; /object_info reports only its fixed controller fields,
+    so the schema does not state the socket. The payload must still reach the
+    queue, with the warning recorded.
+    """
     provider = FakeSchemaProvider(
         {
             "MiniMaxH3CustomKeyframes": _schema(
@@ -125,25 +132,67 @@ def test_h3_custom_keyframes_accepts_runtime_dynamic_sockets() -> None:
             )
         }
     )
-    issues = validate_api_against_schema(
+    api = {
+        "7": {
+            "class_type": "MiniMaxH3CustomKeyframes",
+            "inputs": {
+                "conditioning": ["1", 0],
+                "vae": ["2", 0],
+                "latent": ["3", 0],
+                "keyframe_state": '{"count":1,"positions":[124]}',
+                "indexing": "1-based",
+                "crop": "disabled",
+                "keyframe_image_1": ["6", 0],
+            },
+        }
+    }
+
+    issues = validate_api_against_schema(api, provider)
+
+    assert [(issue.code, issue.severity, issue.detail["input"]) for issue in issues] == [
+        ("unknown_input", "warning", "keyframe_image_1")
+    ]
+    # Nothing here is an error, and the runtime refuses a submission only for
+    # error-severity issues, so this payload still reaches POST /prompt.
+    assert not [issue for issue in issues if issue.severity == "error"]
+
+
+def test_autogrow_template_slot_outside_its_declared_names_is_refused() -> None:
+    """A V3 template states its child slots completely, so it is the authority."""
+    provider = FakeSchemaProvider(
         {
-            "7": {
-                "class_type": "MiniMaxH3CustomKeyframes",
-                "inputs": {
-                    "conditioning": ["1", 0],
-                    "vae": ["2", 0],
-                    "latent": ["3", 0],
-                    "keyframe_state": '{"count":1,"positions":[124]}',
-                    "indexing": "1-based",
-                    "crop": "disabled",
-                    "keyframe_image_1": ["6", 0],
+            "TextEncodeQwenImage21": _schema(
+                "TextEncodeQwenImage21",
+                {
+                    "images": InputSpec(
+                        "COMFY_AUTOGROW_V3",
+                        dynamic_fields={"*": tuple(f"image_{index}" for index in range(1, 5))},
+                    )
                 },
-            }
-        },
-        provider,
+            )
+        }
     )
 
-    assert not [issue for issue in issues if issue.code == "unknown_input"]
+    def issues_for(name: str) -> list:
+        return validate_api_against_schema(
+            {"1": {"class_type": "TextEncodeQwenImage21", "inputs": {name: "reference-image"}}},
+            provider,
+        )
+
+    assert not issues_for("images.image_2")
+
+    outside_range = issues_for("images.image_9")
+    assert [(issue.code, issue.severity, issue.detail["input"]) for issue in outside_range] == [
+        ("unknown_input", "error", "images.image_9")
+    ]
+
+    # A slot the template does not name is refused even in its bare spelling,
+    # and so is a numbered slot outside the template's namespace.
+    for undeclared in ("image_9", "frames_2"):
+        issues = issues_for(undeclared)
+        assert [(issue.code, issue.severity, issue.detail["input"]) for issue in issues] == [
+            ("unknown_input", "error", undeclared)
+        ]
 
 
 def test_unknown_input_emits_error() -> None:
@@ -458,9 +507,22 @@ def test_ltx_dynamic_image_slots_validate_required_fields() -> None:
     report = workflow.validate(schema_provider=provider)
 
     assert not report.ok
-    assert [(issue.code, issue.detail["input"]) for issue in report.issues] == [
-        ("missing_dynamic_input", "num_images.strength_2")
-    ]
+    # The count-expanded slots the local schema does not declare are warned, not
+    # refused; the missing required slot stays a hard error.
+    assert [
+        (issue.code, issue.severity, issue.detail["input"])
+        for issue in report.issues
+        if issue.severity == "error"
+    ] == [("missing_dynamic_input", "error", "num_images.strength_2")]
+    assert {
+        issue.detail["input"] for issue in report.issues if issue.severity == "warning"
+    } == {
+        "num_images.image_1",
+        "num_images.image_2",
+        "num_images.index_1",
+        "num_images.index_2",
+        "num_images.strength_1",
+    }
 
 
 @pytest.mark.parametrize(
@@ -473,7 +535,14 @@ def test_ltx_dynamic_image_slots_validate_required_fields() -> None:
 def test_dynamic_count_accepts_normal_integer_counts(class_type: str, count: int) -> None:
     report = _dynamic_report(class_type, count)
 
-    assert not report
+    # The local schema declares only the compact controller, so each expanded
+    # slot is warned about and none of them is refused.
+    assert report
+    assert {issue.code for issue in report} == {"unknown_input"}
+    assert {issue.severity for issue in report} == {"warning"}
+    assert {f"image_{count}", f"num_images.strength_{count}"} & {
+        issue.detail["input"] for issue in report
+    }
 
 
 @pytest.mark.parametrize(
@@ -488,7 +557,10 @@ def test_dynamic_count_accepts_canonical_decimal_strings(class_type: str, count:
     inputs["num_images" if class_type == "LTXVImgToVideoInplaceKJ" else "inputcount"] = count
     report = _dynamic_report(class_type, count, inputs)
 
-    assert not report
+    # A canonical decimal count is accepted; the expanded slots it implies are
+    # warned about rather than refused.
+    assert not [issue for issue in report if issue.severity == "error"]
+    assert {issue.code for issue in report} == {"unknown_input"}
 
 
 def test_ltx_ready_template_dynamic_combo_string_count_validates_against_object_info() -> None:
