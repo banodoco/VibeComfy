@@ -1592,7 +1592,7 @@ def _canonicalize_for_v2_pair(
     parent_revision: str,
     preserve_authored_graph: bool = False,
     read_set=None,
-) -> tuple[VibeWorkflow, Mapping[str, Any] | None]:
+) -> tuple[VibeWorkflow, Mapping[str, Any] | None, dict[str, Any] | None]:
     """Materialize the clean Python identity before publishing its companion.
 
     Importers may retain native node ids and socket rosters so a captured UI
@@ -1602,7 +1602,7 @@ def _canonicalize_for_v2_pair(
     the exact canonical workflow whose digest the final pair will publish.
     """
     if candidate is not None and candidate.get("format_version") == 2:
-        return workflow, candidate
+        return workflow, candidate, None
 
     provisional = _build_v2_sidecar(
         workflow,
@@ -1722,7 +1722,9 @@ def _canonicalize_for_v2_pair(
         raise WorkflowBundleError(
             "canonical first-build semantic digest differs from admitted candidate"
         )
-    return normalized, candidate
+    # ``provisional`` already carries this graph's constructor roster; the
+    # caller reuses it for the published pair instead of deriving it again.
+    return normalized, candidate, provisional
 
 
 def _apply_candidate_node_identity(
@@ -1764,6 +1766,114 @@ def _apply_candidate_node_identity(
     return detached
 
 
+# --- Incremental emission (Plan 54 SP-28) ---------------------------------
+#
+# One job emits the same workflow more than once: the approval emit, the live
+# emit and, in the child, the emit that replays the controller's resolved
+# bindings.  Those bundles differ by design -- the public-input registration
+# and the values differ -- but the constructor roster the companion records
+# (``canonical_v2_custody``) describes one graph, and deriving it is the
+# expensive part of an emission.  When an emission already has an accepted
+# companion for this graph -- the pair the first emit wrote beside the
+# destination, or the candidate its caller supplied -- reuse that roster
+# instead of re-deriving it, and re-derive only what differs.
+#
+# The reuse is a check, not a trust: ``_candidate_roster_covers`` compares
+# every record the roster carries whose value is cheaply recomputable (node
+# identity, native ports and the linked ``none_*`` fields) against the
+# workflow being emitted, and refuses the reuse on any difference.  The two
+# records that are not recomputable here -- the constructor label and the
+# widget channels -- are functions of the same node roster and object-info
+# schema, which is why the comparison covers identity, ports and field names.
+#
+# Process-wide trust is deliberately absent: reuse always comes from the
+# bundle this emission was handed, never from a before/after cache, so one
+# emission cannot observe another's object-info state (Plan 81 Part 2b).
+_shared_builds = 0
+
+
+def emission_shared_builds() -> int:
+    """How many companion rosters this process has derived from scratch."""
+    return _shared_builds
+
+
+def reset_emission_cache() -> None:
+    """Reset the process-scoped emission counters."""
+    global _shared_builds
+    _shared_builds = 0
+
+
+def _linked_input_fields(workflow: VibeWorkflow) -> dict[str, set[str]]:
+    linked: dict[str, set[str]] = {}
+    for edge in getattr(workflow, "edges", ()) or ():
+        linked.setdefault(str(edge.to_node), set()).add(str(edge.to_input))
+    return linked
+
+
+_NATIVE_PORT_FIELDS = (
+    "native_input_names", "native_output_names", "native_input_types",
+    "native_output_types", "native_input_optional", "native_input_asset_kinds",
+    "native_output_slots",
+)
+
+
+def _candidate_roster_covers(custody: Mapping[str, Any], workflow: VibeWorkflow) -> bool:
+    """True while a companion's roster still describes the emitted workflow.
+
+    Every record the roster carries is matched to the same node by id, uid and
+    class, with equal native ports and equal linked ``none_*`` fields, and every
+    workflow node the emitter keeps has a record.  Anything else re-derives.
+    """
+    from vibecomfy._compile._helpers import RESOLVABLE_HELPER_CLASS_TYPES
+
+    scopes = custody.get("scopes") if isinstance(custody, Mapping) else None
+    if not isinstance(scopes, list):
+        return False
+    root = next((scope for scope in scopes
+                 if isinstance(scope, Mapping) and scope.get("scope_path") == ""), None)
+    if root is None or not isinstance(root.get(_V2_SCOPE_NODES_KEY), list):
+        return False
+    records: dict[str, Mapping[str, Any]] = {}
+    for record in root[_V2_SCOPE_NODES_KEY]:
+        if not isinstance(record, Mapping) or record.get("id") is None:
+            return False
+        records[str(record["id"])] = record
+    linked = _linked_input_fields(workflow)
+    for node_id, record in records.items():
+        node = workflow.nodes.get(node_id)
+        if node is None:
+            return False
+        if str(record.get("uid")) != str(node.uid) or str(record.get("class_type")) != str(node.class_type):
+            return False
+        ports = record.get("native_ports") or {}
+        for name in _NATIVE_PORT_FIELDS:
+            declared = getattr(node, name, None)
+            if ports.get(name) != (list(declared) if isinstance(declared, (list, tuple)) else declared):
+                return False
+        for storage, field in ((node.inputs, "none_input_fields"), (node.widgets, "none_widget_fields")):
+            expected = sorted(
+                key for key in linked.get(node_id, ()) if key in storage and storage[key] is None
+            )
+            if [str(item) for item in record.get(field) or ()] != expected:
+                return False
+    kept = {
+        str(node_id) for node_id, node in workflow.nodes.items()
+        if node.class_type not in UI_ONLY_CLASS_TYPES
+        and node.class_type not in RESOLVABLE_HELPER_CLASS_TYPES
+    }
+    return kept <= set(records)
+
+
+def _reused_canonical_custody(candidate: Mapping[str, Any] | None, workflow: VibeWorkflow) -> dict[str, Any] | None:
+    """The candidate companion's roster, when it still describes ``workflow``."""
+    if not isinstance(candidate, Mapping) or candidate.get("format_version") != 2:
+        return None
+    custody = candidate.get("custody")
+    if not isinstance(custody, Mapping) or not _candidate_roster_covers(custody, workflow):
+        return None
+    return _validate_v2_custody(custody)
+
+
 def _build_v2_sidecar(
     workflow: VibeWorkflow,
     candidate: Mapping[str, Any] | None,
@@ -1774,8 +1884,10 @@ def _build_v2_sidecar(
     preserve_authored_graph: bool = False,
     presentation_diagnostics: list[dict[str, Any]] | None = None,
     read_set=None,
+    roster_source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build one deterministic publication capsule around Python semantics."""
+    global _shared_builds
     from vibecomfy.porting.emit.emit_ready import canonical_v2_custody
 
     # Validation canonicalizes numeric presentation fields (for example,
@@ -1783,9 +1895,18 @@ def _build_v2_sidecar(
     # normalized representation so legacy inline metadata using integer
     # coordinates cannot produce a digest that immediately fails its own
     # companion validation.
-    custody = _validate_v2_custody(
-        canonical_v2_custody(workflow, preserve_authored_graph=preserve_authored_graph, read_set=read_set)
+    #
+    # Reuse the roster this emission was already handed -- the companion beside
+    # the destination, or its caller's candidate -- when it still describes
+    # this workflow, so a job's later emits re-derive only what differs.
+    custody = _reused_canonical_custody(
+        roster_source if roster_source is not None else candidate, workflow
     )
+    if custody is None:
+        custody = _validate_v2_custody(
+            canonical_v2_custody(workflow, preserve_authored_graph=preserve_authored_graph, read_set=read_set)
+        )
+        _shared_builds += 1
     custody_digest = canonical_digest(custody)
     presentation = _presentation_payload(
         workflow, candidate, diagnostics=presentation_diagnostics
@@ -3273,7 +3394,7 @@ def emit_bundle(
     # Preserve an already-present strict presentation candidate when replacing
     # the Python source.  A legacy .layout.json is deliberately not consulted.
     existing_sidecar = _read_sidecar(path)
-    workflow, existing_sidecar = _canonicalize_for_v2_pair(
+    workflow, existing_sidecar, provisional = _canonicalize_for_v2_pair(
         workflow,
         existing_sidecar,
         path=path,
@@ -3289,6 +3410,7 @@ def emit_bundle(
         operation="authored",
         parent_revision=parent_revision,
         read_set=read_set,
+        roster_source=provisional,
     )
     bundle = _make_bundle(
         workflow,
@@ -4026,7 +4148,7 @@ def emit_bundle_with_candidate(
         if candidate is not None
         else _read_sidecar(path)
     )
-    workflow, existing_candidate = _canonicalize_for_v2_pair(
+    workflow, existing_candidate, provisional = _canonicalize_for_v2_pair(
         workflow,
         existing_candidate,
         path=path,
@@ -4044,6 +4166,7 @@ def emit_bundle_with_candidate(
         parent_revision=parent_revision,
         preserve_authored_graph=preserve_authored_graph,
         read_set=read_set,
+        roster_source=provisional,
     )
     bundle = _make_bundle(
         workflow,
@@ -4138,6 +4261,8 @@ __all__ = [
     "WorkflowBundleError",
     "capture_bundle",
     "emit_bundle",
+    "emission_shared_builds",
+    "reset_emission_cache",
     "filter_provenance",
     "load_bundle",
     "materialize_ui_json",
