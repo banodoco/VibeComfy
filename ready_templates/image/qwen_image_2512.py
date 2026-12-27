@@ -42,28 +42,31 @@ def build() -> VibeWorkflow:
     # Loaders
     cliploader = CLIPLoader(_id='238:219', clip_name=CLIP_NAME, type='qwen_image')
     vaeloader = VAELoader(_id='238:220', vae_name=VAE_NAME)
-    unetloader = UNETLoader(_id='238:226', unet_name=UNET_NAME)
+    unetloader = UNETLoader(_id='238:226', unet_name=UNET_NAME, weight_dtype='default')
 
     # Sampling
-    emptysd3latentimage = EmptySD3LatentImage(_id='238:232', width=1328, height=1328)
+    emptysd3latentimage = EmptySD3LatentImage(_id='238:232', width=1328, height=1328, batch_size=1)
 
+    # The switches read value primitives from the pinned source; the emitter
+    # folds those Primitive* nodes into their literal widget values.
     comfyswitchnode_2 = ComfySwitchNode(
         _id='238:240',
-        switch=['238:229', 0],
-        on_false=['238:224', 0],
-        on_true=['238:225', 0],
+        switch=False,
+        on_false=50,
+        on_true=4,
     )
 
     comfyswitchnode_3 = ComfySwitchNode(
         _id='238:243',
-        switch=['238:229', 0],
-        on_false=['238:223', 0],
-        on_true=['238:218', 0],
+        switch=False,
+        on_false=4,
+        on_true=1,
     )
 
     loraloadermodelonly = LoraLoaderModelOnly(
         _id='238:221',
         lora_name=LORA_NAME,
+        strength_model=1,
         model=unetloader,
     )
 
@@ -73,7 +76,7 @@ def build() -> VibeWorkflow:
 
     comfyswitchnode = ComfySwitchNode(
         _id='238:233',
-        switch=['238:229', 0],
+        switch=False,
         on_false=unetloader,
         on_true=loraloadermodelonly,
     )
@@ -88,6 +91,8 @@ def build() -> VibeWorkflow:
         _id='238:230',
         seed=DEFAULT_SEED,
         sampler_name='euler',
+        scheduler='simple',
+        denoise=1,
         steps=comfyswitchnode_2,
         cfg=comfyswitchnode_3,
         latent_image=emptysd3latentimage,

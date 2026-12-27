@@ -79,11 +79,12 @@ def prompt_enhancer(
     Inner nodes: StringConcatenate, ComfySwitchNode, TextGenerateLTX2Prompt.
     """
 
-    stringconcatenate = StringConcatenate(string_a='', string_b=prompt)
+    stringconcatenate = StringConcatenate(delimiter='', string_a='', string_b=prompt)
 
     textgenerateltx2prompt = TextGenerateLTX2Prompt(
         sampling_mode='off',
         thinking=True,
+        max_length=256,
         prompt=stringconcatenate,
         clip=clip,
         image=image,
@@ -113,11 +114,13 @@ def frames_split_view(
 
     resizeimagemasknode = ResizeImageMaskNode(
         resize_type='scale by multiplier',
+        scale_method='area',
         input=input,
     )
 
     resizeimagemasknode_2 = ResizeImageMaskNode(
         resize_type='scale by multiplier',
+        scale_method='area',
         input=input_2,
     )
 
@@ -139,7 +142,14 @@ def frames_split_view(
         image=resizeimagemasknode_2,
     )
 
-    imagestitch = ImageStitch(image1=image_2, image2=image)
+    imagestitch = ImageStitch(
+        image1=image_2,
+        direction='right',
+        match_image_size=True,
+        spacing_color='white',
+        spacing_width=0,
+        image2=image,
+    )
 
     return imagestitch
 
@@ -180,7 +190,7 @@ def build() -> VibeWorkflow:
         model_name=SPATIAL_UPSCALER_NAME,
     )
 
-    unetloader = UNETLoader(_id='187', unet_name=UNET_NAME)
+    unetloader = UNETLoader(_id='187', unet_name=UNET_NAME, weight_dtype='default')
 
     dualcliploader = DualCLIPLoader(
         _id='190',
@@ -209,6 +219,8 @@ def build() -> VibeWorkflow:
         keep_proportion=CROP,
         divisible_by=32,
         device=CPU,
+        pad_color='0, 0, 0',
+        crop_position='center',
         width=intconstant_3,
         height=intconstant_2,
         image=image_2,
@@ -224,6 +236,7 @@ def build() -> VibeWorkflow:
     _, calc_int, _ = SimpleCalculatorKJ(
         _id='2077',
         expression='((round((a * b -1) / 8)) * 8) + 1 ',
+        variables='',
         b=24.0,
         a=intconstant,
     )
@@ -232,6 +245,7 @@ def build() -> VibeWorkflow:
         _id='9',
         frames_number=calc_int,
         frame_rate=24,
+        batch_size=1,
         audio_vae=ltxvaudiovaeloader,
     )
 
@@ -248,6 +262,8 @@ def build() -> VibeWorkflow:
         keep_proportion=CROP,
         divisible_by=32,
         device=CPU,
+        pad_color='0, 0, 0',
+        crop_position='center',
         width=width_2,
         height=height_2,
         image=image_3,
@@ -277,6 +293,7 @@ def build() -> VibeWorkflow:
 
     ltx2memoryefficientsageattentionpatch = LTX2MemoryEfficientSageAttentionPatch(
         _id='227',
+        triton_kernels=True,
         model=pathchsageattentionkj,
     )
 
@@ -291,10 +308,13 @@ def build() -> VibeWorkflow:
         width=width,
         height=height,
         length=calc_int,
+        batch_size=1,
     )
 
     ltxvchunkfeedforward = LTXVChunkFeedForward(
         _id='228',
+        chunks=2,
+        dim_threshold=4096,
         model=ltx2memoryefficientsageattentionpatch,
     )
 
@@ -317,6 +337,12 @@ def build() -> VibeWorkflow:
 
     ltx2attentiontunerpatch = LTX2AttentionTunerPatch(
         _id='229',
+        blocks='',
+        video_scale=1,
+        audio_scale=1,
+        audio_to_video_scale=1,
+        video_to_audio_scale=1,
+        triton_kernels=True,
         model=ltxvchunkfeedforward,
     )
 
@@ -350,12 +376,16 @@ def build() -> VibeWorkflow:
 
     ltx2samplingpreviewoverride = LTX2SamplingPreviewOverride(
         _id='198',
+        preview_rate=8,
         model=model,
         vae=vaeloader,
     )
 
     ltx2_nag = LTX2_NAG(
         _id='197',
+        nag_scale=11,
+        nag_alpha=0.25,
+        nag_tau=2.5,
         model=ltx2samplingpreviewoverride,
         nag_cond_audio=negative,
         nag_cond_video=negative,
@@ -444,6 +474,9 @@ def build() -> VibeWorkflow:
     vaedecodetiled = VAEDecodeTiled(
         _id='149',
         temporal_size=4096,
+        tile_size=512,
+        overlap=64,
+        temporal_overlap=8,
         samples=latent_2,
         vae=vaeloader_2,
     )
@@ -454,6 +487,9 @@ def build() -> VibeWorkflow:
         frame_rate=24.0,
         filename_prefix='LTX-2',
         format='video/h264-mp4',
+        loop_count=0,
+        pingpong=False,
+        save_output=True,
         crf=19,
         pix_fmt='yuv420p',
         save_metadata=True,

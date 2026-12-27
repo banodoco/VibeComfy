@@ -59,6 +59,19 @@ class WorkflowBundleError(ValueError):
         self.validation_errors = validation_errors
 
 
+def _raise_approval_schema_errors(schema_issues: list[Any]) -> None:
+    """Keep the full compiler's error precedence and message at admission."""
+    from vibecomfy.schema.validate import validation_errors_payload
+
+    errors = [issue for issue in schema_issues if getattr(issue, "severity", "error") == "error"]
+    if errors:
+        missing = [issue for issue in errors if issue.code == "missing_required_input"]
+        raise WorkflowBundleError(
+            "; ".join(str(issue.message) for issue in missing) if missing else str(errors[0].message),
+            validation_errors=validation_errors_payload(errors),
+        )
+
+
 class WorkflowReconciliationError(WorkflowBundleError):
     """A canonical graph cannot compile until its missing classes are resolved."""
 
@@ -2118,7 +2131,12 @@ def _rebind_current_bundle(bundle: "WorkflowBundle") -> "WorkflowBundle":
 
 
 def _picker_refusal(provider: Any, class_type: str, field: str, value: str) -> str:
-    advertised = json.dumps(provider.advertised_input_spec(class_type, field), ensure_ascii=False)
+    return _picker_refusal_from_spec(class_type, field, value, provider.advertised_input_spec(class_type, field))
+
+
+def _picker_refusal_from_spec(class_type: str, field: str, value: str, advertised_spec: Any) -> str:
+    """Format the same refusal from an already captured target constraint."""
+    advertised = json.dumps(advertised_spec, ensure_ascii=False)
     if len(advertised) > 200:
         advertised = advertised[:197] + "..."
     return (
@@ -2825,7 +2843,6 @@ class WorkflowBundle:
             from vibecomfy.schema.validate import (
                 validate_api_against_schema,
                 validate_api_link_shapes,
-                validation_errors_payload,
             )
 
             schema_issues = [
@@ -2838,13 +2855,7 @@ class WorkflowBundle:
             raise WorkflowBundleError(
                 f"local schema validation failed: {type(exc).__name__}: {exc}"
             ) from exc
-        errors = [issue for issue in schema_issues if getattr(issue, "severity", "error") == "error"]
-        if errors:
-            missing = [issue for issue in errors if issue.code == "missing_required_input"]
-            raise WorkflowBundleError(
-                "; ".join(str(issue.message) for issue in missing) if missing else str(errors[0].message),
-                validation_errors=validation_errors_payload(errors),
-            )
+        _raise_approval_schema_errors(schema_issues)
         ui_projection = self.materialize_ui(schema_provider=schema_provider)
         return ApprovedProjectionRecord(
             revision_id=self.revision_id,

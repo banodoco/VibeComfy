@@ -117,7 +117,7 @@ def build() -> VibeWorkflow:
         sigmas='1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0',
     )
 
-    ltxfloattoint = LTXFloatToInt(_id='4985', rounding=0, a=24.0)
+    ltxfloattoint = LTXFloatToInt(_id='4985', a=24.0)
 
     # Conditioning
     cliptextencode = CLIPTextEncode(
