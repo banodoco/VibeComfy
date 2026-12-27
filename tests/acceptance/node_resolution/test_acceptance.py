@@ -621,7 +621,7 @@ def test_b8_provenance_determines_pack_set():
             {"id": 3, "type": "CustomNodeB", "properties": {"cnr_id": "CustomPack", "aux_id": "owner/repo", "ver": "ignored"}},
             {"id": 4, "type": "AuxOnly", "properties": {"aux_id": "owner/aux", "ver": "abc"}},
             {"id": 5, "type": "KSampler", "properties": {}},
-            {"id": 6, "type": "ResolutionSelector", "properties": {"cnr_id": "comfy-core"}},
+            {"id": 6, "type": "VibeComfyNonCoreSelector", "properties": {"cnr_id": "comfy-core"}},
         ],
         "definitions": {
             "subgraphs": [
@@ -643,7 +643,7 @@ def test_b8_provenance_determines_pack_set():
     assert ("SubgraphNode", "SubgraphPack", "123") in records
     assert [record.class_type for record in prov.aux_only] == ["AuxOnly"]
     assert [record.class_type for record in prov.unprovenanced] == ["KSampler"]
-    assert [record.class_type for record in prov.core_slug_non_core] == ["ResolutionSelector"]
+    assert [record.class_type for record in prov.core_slug_non_core] == ["VibeComfyNonCoreSelector"]
 
 
 @pytest.mark.sprint_b
