@@ -1013,6 +1013,15 @@ def test_ready_template_loads_vibe_workflow() -> None:
     assert workflow.metadata["python_policy_applied"] is True
 
 
+def test_qwen_image_edit_materializes_its_declared_save_prefix() -> None:
+    workflow = workflow_from_template_fixture("edit/qwen_image_edit")
+    output, = workflow.outputs
+    sink = workflow.compile("api")[str(output.node_id)]
+
+    assert sink["class_type"] == output.output_type == "SaveImage"
+    assert sink["inputs"]["filename_prefix"] == output.filename_prefix == "ComfyUI"
+
+
 def test_ready_templates_validate_or_report_exact_ltx_audio_vae_profiles() -> None:
     expected = {
         "video/ltx2_3_iamccs_audio_extend_low_ram": ("15", "VAELoaderKJ", "ltx-2.3-22b-dev_audio_vae.safetensors"),

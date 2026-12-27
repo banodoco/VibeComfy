@@ -176,6 +176,7 @@
   "60": {
     "class_type": "SaveImage",
     "inputs": {
+      "filename_prefix": "ComfyUI",
       "images": [
         "14",
         0

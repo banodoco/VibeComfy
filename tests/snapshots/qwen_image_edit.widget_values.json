@@ -54,6 +54,12 @@
     1
   ],
   [
+    "SaveImage",
+    "filename_prefix",
+    "'ComfyUI'",
+    1
+  ],
+  [
     "TextEncodeQwenImageEdit",
     "prompt",
     "''",

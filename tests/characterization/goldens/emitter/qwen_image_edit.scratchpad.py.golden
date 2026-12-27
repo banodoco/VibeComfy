@@ -4,7 +4,7 @@
 """Auto-generated ready_template — use python -m vibecomfy.cli copy-to-recipe <id> for hand-editing."""
 from __future__ import annotations
 
-from vibecomfy.templates import InputSpec, OutputSpec, ReadyMetadata, new_workflow, ref
+from vibecomfy.templates import InputSpec, ModelAsset, OutputSpec, ReadyMetadata, new_workflow, ref
 from vibecomfy.workflow import VibeWorkflow
 from vibecomfy.nodes.core import CFGNorm, CLIPLoader, ComfySwitchNode, KSampler, LoadImage, LoraLoaderModelOnly, ModelSamplingAuraFlow, SaveImage, TextEncodeQwenImageEdit, UNETLoader, VAEDecode, VAEEncode, VAELoader
 
@@ -16,6 +16,14 @@ LORA_NAME = 'Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors'
 UNET_NAME = 'qwen_image_edit_fp8_e4m3fn.safetensors'
 VAE_NAME = 'qwen_image_vae.safetensors'
 DEFAULT_IMAGE = 'image_qwen_image_edit_input_image.png'
+
+
+MODELS = {
+    'diffusion_model': ModelAsset(url='https://huggingface.co/Comfy-Org/Qwen-Image-Edit/resolve/f68ace85e60b4a02a323e394253731947657b7d2/split_files/diffusion_models/qwen_image_edit_fp8_e4m3fn.safetensors', sha256='393c6743d1de2e9031b5197027b36116f2096958ccc0223526d34e1860266021', size_bytes=20430635136, subdir='diffusion_models'),
+    'text_encoder': ModelAsset(url='https://huggingface.co/Comfy-Org/Qwen-Image/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors', sha256='cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4', size_bytes=9384670680, subdir='text_encoders'),
+    'vae': ModelAsset(url='https://huggingface.co/Comfy-Org/Qwen-Image/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/vae/qwen_image_vae.safetensors', sha256='a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f', size_bytes=253806246, subdir='vae'),
+    'lora': ModelAsset(url='https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/d468c534b360e0754c6bf9e38ed49e1e09cd2e2a/Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors', sha256='d8132c32e7df906603dd6b072ff2fb0af88ab15ef0f3ac697a2011c8b47bbeb1', size_bytes=849608296, subdir='loras'),
+}
 
 
 PUBLIC_INPUT_METADATA = {
@@ -30,7 +38,7 @@ READY_METADATA = ReadyMetadata.build(
     capability='image',
     template_id='edit/qwen_image_edit',
     inputs=PUBLIC_INPUT_METADATA,
-    requirements={'models': ['Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors', 'qwen_2.5_vl_7b_fp8_scaled.safetensors', 'qwen_image_edit_fp8_e4m3fn.safetensors', 'qwen_image_vae.safetensors']},
+    models=MODELS,
     source_path='ready_templates/sources/official/edit/qwen_image_edit.json',
     source_id='edit/qwen_image_edit',
     upstream_source_id='qwen_image_edit',
@@ -105,9 +113,8 @@ def build() -> VibeWorkflow:
         vaedecode = VAEDecode(samples=ksampler.out('LATENT'), vae=vaeloader.out('VAE'))
 
         # Outputs
-        saveimage = SaveImage(images=vaedecode.out('IMAGE'))
+        saveimage = SaveImage(filename_prefix='ComfyUI', images=vaedecode.out('IMAGE'))
 
         wf = wf.finalize(PUBLIC_INPUT_METADATA, outputs=[OutputSpec(node=saveimage, output_type='SaveImage', name='image', artifact_kind='image', mime_type='image/png', filename_prefix='ComfyUI', expected_cardinality='one')])
         wf.strict_types = False
         return wf
-
