@@ -10,10 +10,10 @@ import hmac
 import json
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast, get_args
 
-PlacementClass = Literal["local", "attached", "runpod"]
-PLACEMENT_CLASSES = frozenset({"local", "attached", "runpod"})
+PlacementClass = Literal["local", "attached", "runpod", "modal"]
+PLACEMENT_CLASSES: frozenset[str] = frozenset(get_args(PlacementClass))
 _CONTEXT = b"astrid.node-code-approval.v1\0"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -38,6 +38,20 @@ class NodeApproval(TypedDict):
     placement_class: PlacementClass
 
 
+def placement_class(value: Any) -> PlacementClass:
+    """Resolve one caller-selected placement class; never infer or default it.
+
+    ``approval_record``'s keyword argument shadows this name, so it calls the
+    resolver through ``_resolve_placement_class``.
+    """
+    if not isinstance(value, str) or value not in PLACEMENT_CLASSES:
+        raise ValueError(f"approval needs a resolved placement class: {', '.join(sorted(PLACEMENT_CLASSES))}")
+    return cast(PlacementClass, value)
+
+
+_resolve_placement_class = placement_class
+
+
 def _identity(value: Any) -> NodeIdentity:
     if not isinstance(value, Mapping) or set(value) != {"repo", "commit"}:
         raise ValueError("node approval identity must contain repo and commit")
@@ -50,7 +64,7 @@ def _identity(value: Any) -> NodeIdentity:
     return {"repo": repo, "commit": commit}
 
 
-def _approval_hash(identity: NodeIdentity, recipe_hash: str, placement_class: str) -> str:
+def _approval_hash(identity: NodeIdentity, recipe_hash: str, placement_class: PlacementClass) -> str:
     payload = {"identity": identity, "recipe_sha256": recipe_hash, "placement_class": placement_class}
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(_CONTEXT + encoded).hexdigest()
@@ -64,12 +78,11 @@ def approval_record(node: Mapping[str, Any], *, placement_class: PlacementClass)
             or set(node) - ({"repo", "commit"} | RECIPE_FIELDS)):
         raise ValueError("approval requires the closed extra.nodes shape")
     identity = _identity({key: node[key] for key in ("repo", "commit")})
-    if not isinstance(placement_class, str) or placement_class not in PLACEMENT_CLASSES:
-        raise ValueError("approval needs a resolved placement class: local, attached or runpod")
+    resolved = _resolve_placement_class(placement_class)
     recipe_hash = recipe_sha256({key: node[key] for key in RECIPE_FIELDS if key in node})
     return {"identity": identity, "recipe_sha256": recipe_hash,
-            "approval_sha256": _approval_hash(identity, recipe_hash, placement_class),
-            "placement_class": placement_class}
+            "approval_sha256": _approval_hash(identity, recipe_hash, resolved),
+            "placement_class": resolved}
 
 
 def validate_approval_record(record: Any) -> NodeApproval:
@@ -77,9 +90,7 @@ def validate_approval_record(record: Any) -> NodeApproval:
     if not isinstance(record, Mapping) or set(record) != {"identity", "recipe_sha256", "approval_sha256", "placement_class"}:
         raise ValueError("invalid node approval record shape")
     identity = _identity(record["identity"])
-    placement = record["placement_class"]
-    if not isinstance(placement, str) or placement not in PLACEMENT_CLASSES:
-        raise ValueError("invalid approval placement class")
+    placement = placement_class(record["placement_class"])
     recipe_hash, approval_hash = record["recipe_sha256"], record["approval_sha256"]
     if any(not isinstance(value, str) or _SHA256.fullmatch(value) is None for value in (recipe_hash, approval_hash)):
         raise ValueError("approval hashes must be lowercase SHA-256 values")

@@ -410,6 +410,24 @@ class VibeOutput:
     expected_cardinality: str | int | None = None
 
 
+def name_derived_outputs(outputs: list[VibeOutput]) -> None:
+    """Name derived declarations whose identity would otherwise be ambiguous.
+
+    Deriving outputs from a graph (API ingest, ``finalize_metadata``) leaves
+    ``name`` unset, which is fine for a single sink.  Two sinks of one class
+    then share an ``output_type`` and nothing downstream can tell their
+    artifacts apart, so only those colliding records receive a stable,
+    node-qualified name.  An authored name is never touched, and a lone sink
+    keeps its compact, name-free declaration.
+    """
+    by_type: dict[str, int] = {}
+    for output in outputs:
+        by_type[output.output_type] = by_type.get(output.output_type, 0) + 1
+    for output in outputs:
+        if output.name is None and by_type[output.output_type] > 1:
+            output.name = f"{output.output_type.lower()}_{output.node_id}"
+
+
 @dataclass(slots=True)
 class ValidationIssue:
     code: str
@@ -1113,6 +1131,7 @@ class VibeWorkflow:
                 and mode_to_litegraph(node.mode) not in (_MODE_MUTED, _MODE_BYPASS)
             ):
                 self.outputs.append(VibeOutput(node_id=node_id, output_type=node.class_type))
+        name_derived_outputs(self.outputs)
         self.inputs.update(manual_inputs)
         self.outputs.sort(key=lambda o: (int(o.node_id) if o.node_id.isdigit() else (1 << 30), o.node_id))
         inferred = _infer_requirements(self)

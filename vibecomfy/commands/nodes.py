@@ -30,6 +30,7 @@ from vibecomfy.schema import (
     schemas_for,
     socket_types_compatible,
 )
+from vibecomfy.node_approvals import PLACEMENT_CLASSES
 import vibecomfy.node_packs as node_packs_install
 from vibecomfy.node_packs import LockEntry, read_lockfile, resolve_lockfile_path, write_lockfile
 from vibecomfy.porting.wrappers import codegen as _wrapper_codegen
@@ -1355,7 +1356,7 @@ def register(subparsers) -> None:
     nodes_restore = nodes_sub.add_parser("restore")
     nodes_restore.add_argument("--lockfile", default="custom_nodes.lock")
     nodes_restore.add_argument("--approvals", help="JSON records approving every exact ref, recipe and placement")
-    nodes_restore.add_argument("--placement-class", choices=("local", "attached", "runpod"), default="local")
+    nodes_restore.add_argument("--placement-class", choices=tuple(sorted(PLACEMENT_CLASSES)), default="local")
     nodes_restore.set_defaults(func=_cmd_nodes_restore)
 
     nodes_coverage = nodes_sub.add_parser("coverage", help="Schema completeness report for a workflow's class types.")

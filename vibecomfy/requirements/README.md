@@ -15,7 +15,7 @@ preview = plan(
         "comfyui_root": selected_comfyui_root,
         "models_root": selected_models_root,
         "custom_nodes_root": selected_custom_nodes_root,
-        "placement_class": "local",  # local, attached or runpod
+        "placement_class": "local",  # local, attached, runpod or modal
         "location": "local",
         "owner": "astrid",
         "capacity_bytes": None,

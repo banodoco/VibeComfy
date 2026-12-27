@@ -540,17 +540,17 @@ def _validate_v1_sidecar(
             if field in out and not isinstance(out[field], str): raise WorkflowBundleError(f"node {uid} {field} must be a string")
         if "z_order" in out: _integer(out["z_order"], f"node {uid} z_order")
         canonical_nodes[uid] = out
-    expected = _semantic_edges(workflow)
-    virtual = _virtual_legs(workflow)
+    raw_links = presentation.links
+    if not isinstance(raw_links, list):
+        raise WorkflowBundleError("workflow sidecar links must be a list")
+    expected = _semantic_edges(workflow) if raw_links else set()
+    virtual = _virtual_legs(workflow) if raw_links else set()
     valid_scopes = {str(item["scope_path"]) for item in projection.get("nodes", ()) if isinstance(item, Mapping)}
     valid_scopes.update(
         str(item["scope_path"])
         for item in projection.get("definitions", ())
         if isinstance(item, Mapping) and isinstance(item.get("scope_path"), str)
     )
-    raw_links = presentation.links
-    if not isinstance(raw_links, list):
-        raise WorkflowBundleError("workflow sidecar links must be a list")
     canonical_links: list[dict[str, Any]] = []
     seen_occ: dict[Any, list[int]] = {}
     native_ids: dict[tuple[str, int], Any] = {}
@@ -3078,11 +3078,18 @@ def load_bundle(
         ).suffix.lower() == ".json"
         operation = "imported" if inherited_import else "ephemeral"
         source_provenance = getattr(reference.source, "provenance", None)
+        bound_provenance = source_provenance or {"operation": operation}
+        if inherited_import and isinstance(bound_provenance, Mapping):
+            # The operation is bound by how the reference reached us: raw UI/API
+            # JSON is import evidence only, so a stale in-memory provenance flag
+            # must not rebundle an import as authored authority. Keep every
+            # other provenance input exactly as loaded.
+            bound_provenance = {**bound_provenance, "operation": "imported"}
         return _make_bundle(
             reference,
             python_path=None,
             ui_sidecar=None,
-            provenance=source_provenance or {"operation": operation},
+            provenance=bound_provenance,
             operation=operation,
             authority_kind="import_evidence" if inherited_import else "canonical",
         )
