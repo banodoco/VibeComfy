@@ -122,7 +122,7 @@ def test_extract_provenance_reports_execution_like_records_without_provenance() 
 def test_extract_provenance_flags_comfy_core_records_for_non_core_classes() -> None:
     workflow = {
         "nodes": [
-            {"id": 20, "type": "ResolutionSelector", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
+            {"id": 20, "type": "VibeComfyNonCoreSampler", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
             {"id": 21, "type": "VAELoader", "properties": {"cnr_id": "comfy-core", "ver": "0.8.2"}},
         ]
     }
@@ -131,7 +131,7 @@ def test_extract_provenance_flags_comfy_core_records_for_non_core_classes() -> N
 
     assert report.required_pack_slugs == {"comfy-core"}
     assert [record.node_id for record in report.core_slug_non_core] == ["20"]
-    assert report.core_slug_non_core[0].class_type == "ResolutionSelector"
+    assert report.core_slug_non_core[0].class_type == "VibeComfyNonCoreSampler"
     assert any(conflict.code == "suspicious_comfy_core" for conflict in report.conflicts)
 
 
@@ -248,9 +248,9 @@ def test_extract_provenance_flags_multiple_non_core_comfy_core_records() -> None
     """Non-core classes suspiciously tagged comfy-core: multiple records in core_slug_non_core list."""
     workflow = {
         "nodes": [
-            {"id": 1, "type": "ResolutionSelector", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
-            {"id": 2, "type": "Ideogram4Scheduler", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
-            {"id": 3, "type": "EmptyFlux2LatentImage", "properties": {"cnr_id": "comfy-core", "ver": "0.8.2"}},
+            {"id": 1, "type": "VibeComfyNonCoreSampler", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
+            {"id": 2, "type": "VibeComfyNonCoreScheduler", "properties": {"cnr_id": "comfy-core", "ver": "0.23.0"}},
+            {"id": 3, "type": "VibeComfyNonCoreLatent", "properties": {"cnr_id": "comfy-core", "ver": "0.8.2"}},
             {"id": 4, "type": "VAELoader", "properties": {"cnr_id": "comfy-core", "ver": "0.8.2"}},
         ]
     }
@@ -259,7 +259,7 @@ def test_extract_provenance_flags_multiple_non_core_comfy_core_records() -> None
     # Three non-core classes, one core class
     assert len(report.core_slug_non_core) == 3
     flagged_types = {r.class_type for r in report.core_slug_non_core}
-    assert flagged_types == {"ResolutionSelector", "Ideogram4Scheduler", "EmptyFlux2LatentImage"}
+    assert flagged_types == {"VibeComfyNonCoreSampler", "VibeComfyNonCoreScheduler", "VibeComfyNonCoreLatent"}
     # VAELoader is in CORE_COMFY_CLASSES and should not be flagged
     assert all(r.class_type != "VAELoader" for r in report.core_slug_non_core)
     # All flagged records should still have their metadata
