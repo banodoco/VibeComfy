@@ -2302,22 +2302,22 @@
     {
       "id": "edit/qwen_image_edit",
       "path": "ready_templates/edit/qwen_image_edit.py",
-      "sha256": "b381a4b9a00ec3ab9f41f52598446a14fb192d8b545c0d9798171af973fca3cd",
+      "sha256": "04f383ba1c8a8d97d39e48c645167979c0ea633890347e3b7c25c8e49c919bfe",
       "canonical_form": {
         "nodes": [
           {
-            "label": "59f1995675b7",
+            "label": "620f56384891",
             "class_type": "CFGNorm",
             "inputs": {
               "model": [
-                "8c44e4310dac",
+                "8f9ffbce551d",
                 0
               ],
               "widget_0": 1
             }
           },
           {
-            "label": "0d9c0d94095d",
+            "label": "f99b677f29c9",
             "class_type": "CLIPLoader",
             "inputs": {
               "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
@@ -2325,7 +2325,7 @@
             }
           },
           {
-            "label": "6159738c4ede",
+            "label": "9474ed5850f9",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "on_false": [
@@ -2340,53 +2340,53 @@
             }
           },
           {
-            "label": "9f66b13fa43f",
+            "label": "4c5cfe4239b0",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "switch": false
             }
           },
           {
-            "label": "efea44a799b1",
+            "label": "fd83857387b7",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "switch": false
             }
           },
           {
-            "label": "5375358bbdab",
+            "label": "2ef0cc761739",
             "class_type": "KSampler",
             "inputs": {
               "cfg": [
-                "efea44a799b1",
+                "4c5cfe4239b0",
                 0
               ],
               "latent_image": [
-                "d3ab615c06cc",
+                "ec0ea850bbe8",
                 0
               ],
               "model": [
-                "59f1995675b7",
+                "620f56384891",
                 0
               ],
               "negative": [
-                "52761c23a1b7",
+                "d4c7795c8dca",
                 0
               ],
               "positive": [
-                "b6f50bfc57b0",
+                "b39b722705d3",
                 0
               ],
               "sampler_name": "euler",
               "seed": 344147753686358,
               "steps": [
-                "9f66b13fa43f",
+                "fd83857387b7",
                 0
               ]
             }
           },
           {
-            "label": "5138bd454f42",
+            "label": "024a15502d1c",
             "class_type": "LoadImage",
             "inputs": {
               "image": "image_qwen_image_edit_input_image.png"
@@ -2404,60 +2404,61 @@
             }
           },
           {
-            "label": "8c44e4310dac",
+            "label": "8f9ffbce551d",
             "class_type": "ModelSamplingAuraFlow",
             "inputs": {
               "model": [
-                "6159738c4ede",
+                "9474ed5850f9",
                 0
               ],
               "shift": 3
             }
           },
           {
-            "label": "872b40d71e19",
+            "label": "ac795ab1e0af",
             "class_type": "SaveImage",
             "inputs": {
+              "filename_prefix": "ComfyUI",
               "images": [
-                "b97e7211c5be",
+                "97b68d955319",
                 0
               ]
             }
           },
           {
-            "label": "52761c23a1b7",
+            "label": "d4c7795c8dca",
             "class_type": "TextEncodeQwenImageEdit",
             "inputs": {
               "clip": [
-                "0d9c0d94095d",
+                "f99b677f29c9",
                 0
               ],
               "image": [
-                "5138bd454f42",
+                "024a15502d1c",
                 0
               ],
               "prompt": "",
               "vae": [
-                "435959c5a63c",
+                "933c023be2b4",
                 0
               ]
             }
           },
           {
-            "label": "b6f50bfc57b0",
+            "label": "b39b722705d3",
             "class_type": "TextEncodeQwenImageEdit",
             "inputs": {
               "clip": [
-                "0d9c0d94095d",
+                "f99b677f29c9",
                 0
               ],
               "image": [
-                "5138bd454f42",
+                "024a15502d1c",
                 0
               ],
               "prompt": "Remove all UI text elements from the image. Keep the feeling that the characters and scene are in water. Also, remove the green UI elements at the bottom.",
               "vae": [
-                "435959c5a63c",
+                "933c023be2b4",
                 0
               ]
             }
@@ -2470,35 +2471,35 @@
             }
           },
           {
-            "label": "b97e7211c5be",
+            "label": "97b68d955319",
             "class_type": "VAEDecode",
             "inputs": {
               "samples": [
-                "5375358bbdab",
+                "2ef0cc761739",
                 0
               ],
               "vae": [
-                "435959c5a63c",
+                "933c023be2b4",
                 0
               ]
             }
           },
           {
-            "label": "d3ab615c06cc",
+            "label": "ec0ea850bbe8",
             "class_type": "VAEEncode",
             "inputs": {
               "pixels": [
-                "5138bd454f42",
+                "024a15502d1c",
                 0
               ],
               "vae": [
-                "435959c5a63c",
+                "933c023be2b4",
                 0
               ]
             }
           },
           {
-            "label": "435959c5a63c",
+            "label": "933c023be2b4",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "qwen_image_vae.safetensors"
