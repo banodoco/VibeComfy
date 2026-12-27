@@ -38,6 +38,9 @@ def run():
         report = reports / f'proof-{index + 1}.xml'
         command = [sys.executable, '-m', 'pytest', '-q', '-rA', selector, f'--junitxml={report}']
         env = os.environ.copy()
+        # tests/characterization/conftest.py requires PYTHONHASHSEED=0 in the pytest
+        # process; set it here so the gate runs instead of failing at setup.
+        env.setdefault('PYTHONHASHSEED', '0')
         print(f'Running {selector}', flush=True)
         result = subprocess.run(command, env=env)
         try:
