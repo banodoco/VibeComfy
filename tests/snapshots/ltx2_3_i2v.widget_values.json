@@ -144,12 +144,6 @@
     1
   ],
   [
-    "LTXFloatToInt",
-    "rounding",
-    "0",
-    1
-  ],
-  [
     "LTXVAudioVAELoader",
     "ckpt_name",
     "'ltx-2.3-22b-dev-fp8.safetensors'",
@@ -297,12 +291,6 @@
     "RandomNoise",
     "noise_seed",
     "43",
-    1
-  ],
-  [
-    "ResizeImageMaskNode",
-    "longer_size",
-    "384",
     1
   ],
   [
