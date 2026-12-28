@@ -155,8 +155,7 @@ def build() -> VibeWorkflow:
         )
 
         ltxfloattoint = LTXFloatToInt(
-            _native_ports={'native_input_names': ['a', 'rounding'], 'native_output_names': ['INT'], 'native_input_types': ['FLOAT', None], 'native_output_types': ['INT'], 'native_input_optional': None, 'native_input_asset_kinds': None, 'native_output_slots': None},
-            rounding=0,
+            _native_ports={'native_input_names': ['a'], 'native_output_names': ['INT'], 'native_input_types': ['FLOAT'], 'native_output_types': ['INT'], 'native_input_optional': None, 'native_input_asset_kinds': None, 'native_output_slots': None},
             a=24.0,
             _id='4985',
             _uid='n12',

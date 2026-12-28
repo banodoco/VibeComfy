@@ -56,7 +56,7 @@ def qwen_image_edit(
     Inner nodes: VAELoader, TextEncodeQwenImageEditx2, CFGNorm, ModelSamplingAuraFlow, VAEDecode, CLIPLoader, VAEEncode, LoraLoaderModelOnly, UNETLoader, KSampler, ComfySwitchNodex3.
     """
 
-    unetloader = UNETLoader(unet_name=unet_name)
+    unetloader = UNETLoader(unet_name=unet_name, weight_dtype='default')
     cliploader = CLIPLoader(type='qwen_image', clip_name=clip_name)
     vaeloader = VAELoader(vae_name=vae_name)
     comfyswitchnode_2 = ComfySwitchNode(switch=False)
@@ -77,7 +77,7 @@ def qwen_image_edit(
     )
 
     vaeencode = VAEEncode(pixels=image, vae=vaeloader)
-    loraloadermodelonly = LoraLoaderModelOnly(lora_name=lora_name, model=unetloader)
+    loraloadermodelonly = LoraLoaderModelOnly(lora_name=lora_name, strength_model=1, model=unetloader)
 
     comfyswitchnode = ComfySwitchNode(
         switch=False,
@@ -86,11 +86,13 @@ def qwen_image_edit(
     )
 
     modelsamplingauraflow = ModelSamplingAuraFlow(shift=3, model=comfyswitchnode)
-    cfgnorm = CFGNorm(widget_0=1, model=modelsamplingauraflow)
+    cfgnorm = CFGNorm(strength=1, model=modelsamplingauraflow)
 
     ksampler = KSampler(
         seed=344147753686358,
         sampler_name='euler',
+        scheduler='simple',
+        denoise=1,
         steps=comfyswitchnode_3,
         cfg=comfyswitchnode_2,
         latent_image=vaeencode,
