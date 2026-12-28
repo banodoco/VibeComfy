@@ -10,21 +10,21 @@
     {
       "id": "audio/ace_step_1_5_t2a_song",
       "path": "ready_templates/audio/ace_step_1_5_t2a_song.py",
-      "sha256": "0c17859a52166e61a5310aa1c9a42a8d4944a52f1c082e767183f0078cebb769",
+      "sha256": "8018e847db0ff3bf51e9f0dd3f9d4d54dc9f403415c392b53091a0dc553ce890",
       "canonical_form": {
         "nodes": [
           {
-            "label": "482ca14f1d28",
+            "label": "577d7bcbb860",
             "class_type": "ConditioningZeroOut",
             "inputs": {
               "conditioning": [
-                "6e9bd40a43a9",
+                "9547e75cc34b",
                 0
               ]
             }
           },
           {
-            "label": "74052b84b02a",
+            "label": "b1dc19ce59f0",
             "class_type": "DualCLIPLoader",
             "inputs": {
               "clip_name1": "qwen_0.6b_ace15.safetensors",
@@ -34,82 +34,90 @@
             }
           },
           {
-            "label": "607fc66bdb67",
+            "label": "c630d9f16e4b",
             "class_type": "EmptyAceStep1.5LatentAudio",
             "inputs": {
               "batch_size": 1,
-              "seconds": 2.0
+              "seconds": 30.0
             }
           },
           {
-            "label": "04f696230dba",
+            "label": "270bb765abc8",
             "class_type": "KSampler",
             "inputs": {
               "cfg": 1,
+              "denoise": 1,
               "latent_image": [
-                "607fc66bdb67",
+                "c630d9f16e4b",
                 0
               ],
               "model": [
-                "fc88963000b1",
+                "9b426cc87f4a",
                 0
               ],
               "negative": [
-                "482ca14f1d28",
+                "577d7bcbb860",
                 0
               ],
               "positive": [
-                "6e9bd40a43a9",
+                "9547e75cc34b",
                 0
               ],
               "sampler_name": "euler",
               "scheduler": "simple",
               "seed": 561594583201063,
-              "steps": 1
+              "steps": 8
             }
           },
           {
-            "label": "fc88963000b1",
+            "label": "9b426cc87f4a",
             "class_type": "ModelSamplingAuraFlow",
             "inputs": {
               "model": [
-                "c0816e5cac99",
+                "6a293b0e596b",
                 0
               ],
               "shift": 3
             }
           },
           {
-            "label": "b8f9d54e5145",
+            "label": "d4579767fd9d",
             "class_type": "SaveAudioMP3",
             "inputs": {
               "audio": [
-                "453c59a95307",
+                "e33434979979",
                 0
               ],
-              "filename_prefix": "audio/vibecomfy_ace_step_smoke"
+              "filename_prefix": "audio/ace_step_song",
+              "quality": "V0"
             }
           },
           {
-            "label": "6e9bd40a43a9",
+            "label": "9547e75cc34b",
             "class_type": "TextEncodeAceStepAudio1.5",
             "inputs": {
+              "bpm": 120,
               "cfg_scale": 1.5,
               "clip": [
-                "74052b84b02a",
+                "b1dc19ce59f0",
                 0
               ],
-              "duration": 2.0,
+              "duration": 30.0,
+              "generate_audio_codes": true,
               "keyscale": "E minor",
               "language": "en",
               "lyrics": "Verse\nNeon rain on my screen,\nDreams compile in silver sheen.\nNo weight, just motion,\nI\u2019m plugged into emotion.\n\nChorus\nComfy Cloud \u2014 breathing light,\nCode and color, spark and wire.\nDrift through data, feel alive,\nIn your circuits, I arrive.",
+              "min_p": 0,
               "seed": 561594583201063,
               "tags": "synthwave, techno, synthpop, futuristic, electro, with liquid drum & bass drive.\nRestless, confident, dreamy mood at 128 BPM.\nAnalog bass, pulsating arps, percussive synth stabs, gated drums.\nQuick build,  then explosive drum burst, then clean fade.\nBreathy, rhythmic female vocals, minimal emotion, metallic echo.",
-              "timesignature": "4"
+              "temperature": 0.85,
+              "timesignature": "4",
+              "top_k": 0,
+              "top_p": 0.9
             }
           },
           {
-            "label": "c0816e5cac99",
+            "label": "6a293b0e596b",
             "class_type": "UNETLoader",
             "inputs": {
               "unet_name": "acestep_v1.5_turbo.safetensors",
@@ -117,21 +125,21 @@
             }
           },
           {
-            "label": "453c59a95307",
+            "label": "e33434979979",
             "class_type": "VAEDecodeAudio",
             "inputs": {
               "samples": [
-                "04f696230dba",
+                "270bb765abc8",
                 0
               ],
               "vae": [
-                "9f671c3e05ff",
+                "92515b0be0b9",
                 0
               ]
             }
           },
           {
-            "label": "9f671c3e05ff",
+            "label": "92515b0be0b9",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "ace_1.5_vae.safetensors"
@@ -372,29 +380,31 @@
     {
       "id": "audio/qwen3_tts_custom_voice",
       "path": "ready_templates/audio/qwen3_tts_custom_voice.py",
-      "sha256": "998fbbb20a9dd9e835d4cd6f130997bd956d6e02576de95ae8c704c51c7dec37",
+      "sha256": "8284ff959e233c8191bf651aed2f01c2981f0fcdb2715a032b14deebf19a5911",
       "canonical_form": {
         "nodes": [
           {
-            "label": "6bec715ac375",
+            "label": "73fd2b0cb35a",
             "class_type": "AILab_Qwen3TTSCustomVoice",
             "inputs": {
               "instruct": "Calm, clear, friendly delivery.",
               "language": "English",
               "model_size": "0.6B",
               "seed": 123,
+              "speaker": "Ryan",
               "text": "VibeComfy generated this short Qwen voice smoke test from a reusable Python template."
             }
           },
           {
-            "label": "573820b6ec50",
+            "label": "2eff2e8fb309",
             "class_type": "SaveAudioMP3",
             "inputs": {
               "audio": [
-                "6bec715ac375",
+                "73fd2b0cb35a",
                 0
               ],
-              "filename_prefix": "audio/qwen3_tts_custom_voice"
+              "filename_prefix": "audio/qwen3_tts_custom_voice",
+              "quality": "V0"
             }
           }
         ]
@@ -3998,11 +4008,11 @@
     {
       "id": "image/z_image_img2img",
       "path": "ready_templates/image/z_image_img2img.py",
-      "sha256": "86978cabdb9c12371d72f150dae9e1ab2c3e6cff74db8442a82057e96d703ddc",
+      "sha256": "dce424f4c97646254e488b1aee3c26ce5bd375f92ee5a65ee48466415013de1e",
       "canonical_form": {
         "nodes": [
           {
-            "label": "9bfaad3481fb",
+            "label": "991c8426912d",
             "class_type": "CLIPLoader",
             "inputs": {
               "clip_name": "qwen_3_4b.safetensors",
@@ -4010,35 +4020,35 @@
             }
           },
           {
-            "label": "0a949718029b",
+            "label": "a80b793e8937",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "9bfaad3481fb",
+                "991c8426912d",
                 0
               ],
               "text": ""
             }
           },
           {
-            "label": "fba5fe7b2efd",
+            "label": "fa5afa91cdc6",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "9bfaad3481fb",
+                "991c8426912d",
                 0
               ],
               "text": "A compact red cube on a clean white tabletop, product-photo lighting."
             }
           },
           {
-            "label": "525cf56b396b",
+            "label": "77c83a6b5055",
             "class_type": "ImageScale",
             "inputs": {
               "crop": "center",
               "height": 1024,
               "image": [
-                "3f39332da558",
+                "158894bc0e1b",
                 0
               ],
               "upscale_method": "lanczos",
@@ -4046,98 +4056,100 @@
             }
           },
           {
-            "label": "b298050917e3",
+            "label": "bad2bd8500c4",
             "class_type": "KSampler",
             "inputs": {
-              "cfg": 0.0,
+              "cfg": 1.0,
               "denoise": 0.7,
               "latent_image": [
-                "d6913de74ee8",
+                "cbcd32bd4d6b",
                 0
               ],
               "model": [
-                "5be130886215",
+                "5ed8f3f89553",
                 0
               ],
               "negative": [
-                "0a949718029b",
+                "a80b793e8937",
                 0
               ],
               "positive": [
-                "fba5fe7b2efd",
+                "fa5afa91cdc6",
                 0
               ],
               "sampler_name": "res_multistep",
+              "scheduler": "simple",
               "seed": 770044821593082,
-              "steps": 12
+              "steps": 8
             }
           },
           {
-            "label": "3f39332da558",
+            "label": "158894bc0e1b",
             "class_type": "LoadImage",
             "inputs": {
               "image": "image_z_image_img2img_input.png"
             }
           },
           {
-            "label": "5be130886215",
+            "label": "5ed8f3f89553",
             "class_type": "ModelSamplingAuraFlow",
             "inputs": {
               "model": [
-                "7050b361b41a",
+                "f28bb0d1a0b6",
                 0
               ],
               "shift": 3
             }
           },
           {
-            "label": "7d1000d0b7c9",
+            "label": "8e671f6a0511",
             "class_type": "SaveImage",
             "inputs": {
               "filename_prefix": "z-image-img2img",
               "images": [
-                "99203f30932d",
+                "eee4ae838f8f",
                 0
               ]
             }
           },
           {
-            "label": "7050b361b41a",
+            "label": "f28bb0d1a0b6",
             "class_type": "UNETLoader",
             "inputs": {
-              "unet_name": "z_image_bf16.safetensors"
+              "unet_name": "z_image_turbo_bf16.safetensors",
+              "weight_dtype": "default"
             }
           },
           {
-            "label": "99203f30932d",
+            "label": "eee4ae838f8f",
             "class_type": "VAEDecode",
             "inputs": {
               "samples": [
-                "b298050917e3",
+                "bad2bd8500c4",
                 0
               ],
               "vae": [
-                "53f037920d4e",
+                "f14969432573",
                 0
               ]
             }
           },
           {
-            "label": "d6913de74ee8",
+            "label": "cbcd32bd4d6b",
             "class_type": "VAEEncode",
             "inputs": {
               "pixels": [
-                "525cf56b396b",
+                "77c83a6b5055",
                 0
               ],
               "vae": [
-                "53f037920d4e",
+                "f14969432573",
                 0
               ]
             }
           },
           {
-            "label": "53f037920d4e",
+            "label": "f14969432573",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "ae.safetensors"
@@ -4306,15 +4318,15 @@
     {
       "id": "video/basic_video_enhance",
       "path": "ready_templates/video/basic_video_enhance.py",
-      "sha256": "0754569e20d54a39f0d6aff47af680588b828ccac5f223164406865baecfe21d",
+      "sha256": "ae86a38430540f68d287120ed696ae063698ac68ea059e703f0b1dc84c09b03a",
       "canonical_form": {
         "nodes": [
           {
-            "label": "015293fc48cf",
+            "label": "69f25003e838",
             "class_type": "ImageScaleBy",
             "inputs": {
               "image": [
-                "830fdcaa3b6c",
+                "c557f5a65593",
                 0
               ],
               "scale_by": 2.0,
@@ -4322,26 +4334,29 @@
             }
           },
           {
-            "label": "830fdcaa3b6c",
+            "label": "c557f5a65593",
             "class_type": "VHS_LoadVideo",
             "inputs": {
               "video": "video_enhance_input.mp4"
             }
           },
           {
-            "label": "1dbd7d8cb40d",
+            "label": "079dc0efe490",
             "class_type": "VHS_VideoCombine",
             "inputs": {
               "audio": [
-                "830fdcaa3b6c",
+                "c557f5a65593",
                 2
               ],
               "crf": 19,
               "filename_prefix": "video-enhance",
               "format": "video/h264-mp4",
-              "frame_rate": 16,
+              "frame_rate": [
+                "c557f5a65593",
+                3
+              ],
               "images": [
-                "015293fc48cf",
+                "69f25003e838",
                 0
               ],
               "pix_fmt": "yuv420p",
@@ -4355,49 +4370,49 @@
     {
       "id": "video/ltx2_3_first_last_frame_travel_iclora_control",
       "path": "ready_templates/video/ltx2_3_first_last_frame_travel_iclora_control.py",
-      "sha256": "596d4790fb3b37911955120f1bc9456288714c6b8d3c5818bbb8c13bf65d96e7",
+      "sha256": "e628fca189f86bfaed171ab2bf23c3f40a3d45a98926cae013ddf92dde2d12f0",
       "canonical_form": {
         "nodes": [
           {
-            "label": "1b3abe3e3443",
+            "label": "3f470da159f6",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 2.5,
               "model": [
-                "8ca327704ad3",
+                "2259c6f481c2",
                 0
               ],
               "negative": [
-                "9cc99e5c68ea",
+                "9779a73f0434",
                 1
               ],
               "positive": [
-                "9cc99e5c68ea",
+                "9779a73f0434",
                 0
               ]
             }
           },
           {
-            "label": "bf6af52c26c5",
+            "label": "ebf4cdeac230",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 2.5,
               "model": [
-                "f2b8ca01627d",
+                "5cad5aae8578",
                 0
               ],
               "negative": [
-                "ded34f1ee96a",
+                "55f806a6472e",
                 1
               ],
               "positive": [
-                "ded34f1ee96a",
+                "55f806a6472e",
                 0
               ]
             }
           },
           {
-            "label": "a2863c4233e6",
+            "label": "b52eb40519d0",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
@@ -4408,7 +4423,7 @@
             }
           },
           {
-            "label": "a68fa4cadf32",
+            "label": "4d01c7989213",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
@@ -4683,7 +4698,7 @@
             }
           },
           {
-            "label": "97d3df6641f5",
+            "label": "c52974e70252",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
@@ -4697,28 +4712,28 @@
             }
           },
           {
-            "label": "9049629a1686",
+            "label": "71761a4b2b0b",
             "class_type": "LTX2AttentionTunerPatch",
             "inputs": {
               "model": [
-                "855c3d42f398",
+                "078a0aa342fd",
                 0
               ],
               "triton_kernels": false
             }
           },
           {
-            "label": "8ca327704ad3",
+            "label": "2259c6f481c2",
             "class_type": "LTX2_NAG",
             "inputs": {
               "model": [
-                "54c4c458d245",
+                "c8eef5871a2c",
                 0
               ]
             }
           },
           {
-            "label": "ded34f1ee96a",
+            "label": "55f806a6472e",
             "class_type": "LTXAddVideoICLoRAGuide",
             "inputs": {
               "crop": "center",
@@ -4731,15 +4746,15 @@
                 0
               ],
               "latent_downscale_factor": [
-                "f2b8ca01627d",
+                "5cad5aae8578",
                 1
               ],
               "negative": [
-                "9cc99e5c68ea",
+                "9779a73f0434",
                 1
               ],
               "positive": [
-                "9cc99e5c68ea",
+                "9779a73f0434",
                 0
               ],
               "tile_overlap": 32,
@@ -4760,12 +4775,12 @@
             }
           },
           {
-            "label": "f2b8ca01627d",
+            "label": "5cad5aae8578",
             "class_type": "LTXICLoRALoaderModelOnly",
             "inputs": {
               "lora_name": "ltxv/ltx2/ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
               "model": [
-                "9049629a1686",
+                "71761a4b2b0b",
                 0
               ]
             }
@@ -4792,11 +4807,11 @@
             }
           },
           {
-            "label": "855c3d42f398",
+            "label": "078a0aa342fd",
             "class_type": "LTXVChunkFeedForward",
             "inputs": {
               "model": [
-                "7b7779a05b38",
+                "4ba7f16613a2",
                 0
               ]
             }
@@ -4806,17 +4821,17 @@
             "class_type": "LTXVConcatAVLatent",
             "inputs": {
               "audio_latent": [
-                "d7bd62f8913d",
+                "89f661f08186",
                 1
               ],
               "video_latent": [
-                "d7bd62f8913d",
+                "89f661f08186",
                 0
               ]
             }
           },
           {
-            "label": "7611e43f4556",
+            "label": "367bc1262397",
             "class_type": "LTXVConcatAVLatent",
             "inputs": {
               "audio_latent": [
@@ -4824,22 +4839,22 @@
                 0
               ],
               "video_latent": [
-                "ded34f1ee96a",
+                "55f806a6472e",
                 2
               ]
             }
           },
           {
-            "label": "9cc99e5c68ea",
+            "label": "9779a73f0434",
             "class_type": "LTXVConditioning",
             "inputs": {
               "frame_rate": 8.0,
               "negative": [
-                "a68fa4cadf32",
+                "4d01c7989213",
                 0
               ],
               "positive": [
-                "a2863c4233e6",
+                "b52eb40519d0",
                 0
               ]
             }
@@ -4853,11 +4868,11 @@
                 0
               ],
               "negative": [
-                "ded34f1ee96a",
+                "55f806a6472e",
                 1
               ],
               "positive": [
-                "ded34f1ee96a",
+                "55f806a6472e",
                 0
               ]
             }
@@ -4930,11 +4945,11 @@
             }
           },
           {
-            "label": "d7bd62f8913d",
+            "label": "89f661f08186",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "570ec3a8dabc",
+                "25bb036086aa",
                 0
               ]
             }
@@ -4972,12 +4987,12 @@
             }
           },
           {
-            "label": "12794965be94",
+            "label": "eccdfdbb3d9c",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
-              "lora_name": "LTX\\v2\\ltx-2.3-22b-distilled-1.1_lora-dynamic_fro09_avg_rank_111_bf16.safetensors",
+              "lora_name": "LTX/v2/ltx-2.3-22b-distilled-1.1_lora-dynamic_fro09_avg_rank_111_bf16.safetensors",
               "model": [
-                "54c4c458d245",
+                "c8eef5871a2c",
                 0
               ],
               "strength_model": 0.6
@@ -4991,25 +5006,25 @@
             }
           },
           {
-            "label": "55d8d85c4904",
+            "label": "676fe838e437",
             "class_type": "ManualSigmas",
             "inputs": {
               "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
             }
           },
           {
-            "label": "7b7779a05b38",
+            "label": "4ba7f16613a2",
             "class_type": "PathchSageAttentionKJ",
             "inputs": {
               "model": [
-                "12794965be94",
+                "eccdfdbb3d9c",
                 0
               ],
               "sage_attention": "disabled"
             }
           },
           {
-            "label": "698bca2aa6dc",
+            "label": "ee276344554e",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 42
@@ -5023,27 +5038,27 @@
             }
           },
           {
-            "label": "570ec3a8dabc",
+            "label": "25bb036086aa",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "1b3abe3e3443",
+                "3f470da159f6",
                 0
               ],
               "latent_image": [
-                "7611e43f4556",
+                "367bc1262397",
                 0
               ],
               "noise": [
-                "698bca2aa6dc",
+                "ee276344554e",
                 0
               ],
               "sampler": [
-                "97d3df6641f5",
+                "c52974e70252",
                 0
               ],
               "sigmas": [
-                "55d8d85c4904",
+                "676fe838e437",
                 0
               ]
             }
@@ -5053,7 +5068,7 @@
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "bf6af52c26c5",
+                "ebf4cdeac230",
                 0
               ],
               "latent_image": [
@@ -5075,7 +5090,7 @@
             }
           },
           {
-            "label": "54c4c458d245",
+            "label": "c8eef5871a2c",
             "class_type": "UNETLoader",
             "inputs": {
               "unet_name": "ltx-2.3-22b-distilled-1.1_transformer_only_fp8_scaled.safetensors"
@@ -10335,21 +10350,21 @@
     {
       "id": "video/wan22_animate_native_first_stage",
       "path": "ready_templates/video/wan22_animate_native_first_stage.py",
-      "sha256": "983b07fa5278b673969aec2ab34e17cb2d85eb3cd7918ba6467ff26afde9ece8",
+      "sha256": "e0d15cbbf042d053b7fde958ba34ddd17edb831df57419db41694b95b44f8c2b",
       "canonical_form": {
         "nodes": [
           {
-            "label": "1fd82f81ef33",
+            "label": "987fc78e7b4e",
             "class_type": "BlockifyMask",
             "inputs": {
               "masks": [
-                "a82fe160d5dd",
+                "a63387abbd4d",
                 0
               ]
             }
           },
           {
-            "label": "fb45924bffb2",
+            "label": "2bdbc9eec0de",
             "class_type": "CLIPLoader",
             "inputs": {
               "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
@@ -10357,66 +10372,66 @@
             }
           },
           {
-            "label": "ca3d65156c9e",
+            "label": "94143988ed77",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "fb45924bffb2",
+                "2bdbc9eec0de",
                 0
               ],
               "text": "a person moving naturally, cinematic motion"
             }
           },
           {
-            "label": "00e1b4d4d491",
+            "label": "49f95f47e9aa",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "fb45924bffb2",
+                "2bdbc9eec0de",
                 0
               ],
               "text": "low quality, blurry, distorted"
             }
           },
           {
-            "label": "57827e34ce27",
+            "label": "16177a301f0f",
             "class_type": "CLIPVisionEncode",
             "inputs": {
               "clip_vision": [
-                "65280d8f8b31",
+                "b0ba0e8a6fbe",
                 0
               ],
               "crop": "none",
               "image": [
-                "54061c6f2dfd",
+                "308284f648c6",
                 0
               ]
             }
           },
           {
-            "label": "65280d8f8b31",
+            "label": "b0ba0e8a6fbe",
             "class_type": "CLIPVisionLoader",
             "inputs": {
               "clip_name": "clip_vision_h.safetensors"
             }
           },
           {
-            "label": "e20c3c028f71",
+            "label": "bac7ba021b68",
             "class_type": "CreateVideo",
             "inputs": {
               "audio": [
-                "d185c73f555e",
+                "a89a273a1abf",
                 1
               ],
               "fps": 16,
               "images": [
-                "7680a1b51699",
+                "f6f7004c099d",
                 0
               ]
             }
           },
           {
-            "label": "fbd79d941c64",
+            "label": "1ed50a6fbda7",
             "class_type": "DWPreprocessor",
             "inputs": {
               "bbox_detector": "yolox_l.onnx",
@@ -10424,19 +10439,19 @@
               "detect_face": "enable",
               "detect_hand": "disable",
               "image": [
-                "9472ea6a0849",
+                "b09db06db8ee",
                 0
               ],
               "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt",
               "resolution": [
-                "74488927b008",
+                "dd82682802ad",
                 0
               ],
               "scale_stick_for_xinsr_cn": "disable"
             }
           },
           {
-            "label": "2558fa0f68c5",
+            "label": "fa0b09332f74",
             "class_type": "DWPreprocessor",
             "inputs": {
               "bbox_detector": "yolox_l.onnx",
@@ -10444,19 +10459,19 @@
               "detect_face": "disable",
               "detect_hand": "enable",
               "image": [
-                "9472ea6a0849",
+                "b09db06db8ee",
                 0
               ],
               "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt",
               "resolution": [
-                "74488927b008",
+                "dd82682802ad",
                 0
               ],
               "scale_stick_for_xinsr_cn": "disable"
             }
           },
           {
-            "label": "3fd3f0052c07",
+            "label": "abcd1763129a",
             "class_type": "DownloadAndLoadSAM2Model",
             "inputs": {
               "device": "cuda",
@@ -10465,63 +10480,63 @@
             }
           },
           {
-            "label": "1270edd70a8e",
+            "label": "df907b120618",
             "class_type": "DrawMaskOnImage",
             "inputs": {
               "image": [
-                "9472ea6a0849",
+                "b09db06db8ee",
                 0
               ],
               "mask": [
-                "1fd82f81ef33",
+                "987fc78e7b4e",
                 0
               ]
             }
           },
           {
-            "label": "d185c73f555e",
+            "label": "a89a273a1abf",
             "class_type": "GetVideoComponents",
             "inputs": {
               "video": [
-                "11af44058fbd",
+                "78e33cac70d3",
                 0
               ]
             }
           },
           {
-            "label": "a82fe160d5dd",
+            "label": "a63387abbd4d",
             "class_type": "GrowMask",
             "inputs": {
               "expand": 10,
               "mask": [
-                "144a861f3c9c",
+                "799c36ac0da9",
                 0
               ]
             }
           },
           {
-            "label": "7680a1b51699",
+            "label": "f6f7004c099d",
             "class_type": "ImageFromBatch",
             "inputs": {
               "batch_index": [
-                "51f0389e710f",
+                "b2949324a3b8",
                 4
               ],
               "image": [
-                "62b3b5069904",
+                "ff699c5d4581",
                 0
               ],
               "length": 4096
             }
           },
           {
-            "label": "9472ea6a0849",
+            "label": "b09db06db8ee",
             "class_type": "ImageScale",
             "inputs": {
               "crop": "center",
               "height": 480,
               "image": [
-                "d185c73f555e",
+                "a89a273a1abf",
                 0
               ],
               "upscale_method": "lanczos",
@@ -10529,98 +10544,99 @@
             }
           },
           {
-            "label": "d818ad6a355d",
+            "label": "7aaf89d0479c",
             "class_type": "KSampler",
             "inputs": {
               "cfg": 1,
               "latent_image": [
-                "51f0389e710f",
+                "b2949324a3b8",
                 2
               ],
               "model": [
-                "68cad1a01f23",
+                "ed3d70f78907",
                 0
               ],
               "negative": [
-                "51f0389e710f",
+                "b2949324a3b8",
                 1
               ],
               "positive": [
-                "51f0389e710f",
+                "b2949324a3b8",
                 0
               ],
               "sampler_name": "euler",
-              "seed": 42
+              "seed": 42,
+              "steps": 6
             }
           },
           {
-            "label": "54061c6f2dfd",
+            "label": "308284f648c6",
             "class_type": "LoadImage",
             "inputs": {
               "image": "reference_image.png"
             }
           },
           {
-            "label": "11af44058fbd",
+            "label": "78e33cac70d3",
             "class_type": "LoadVideo",
             "inputs": {
               "file": "motion_video.mp4"
             }
           },
           {
-            "label": "0f71b9dc7709",
+            "label": "5fcbe21495bb",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "WanAnimate_relight_lora_fp16.safetensors",
               "model": [
-                "4ec54839b77a",
+                "b049ae7e6366",
                 0
               ]
             }
           },
           {
-            "label": "4ec54839b77a",
+            "label": "b049ae7e6366",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
               "model": [
-                "d04713ece737",
+                "bef2f9245252",
                 0
               ]
             }
           },
           {
-            "label": "68cad1a01f23",
+            "label": "ed3d70f78907",
             "class_type": "ModelSamplingSD3",
             "inputs": {
               "model": [
-                "0f71b9dc7709",
+                "5fcbe21495bb",
                 0
               ],
               "shift": 8
             }
           },
           {
-            "label": "74488927b008",
+            "label": "dd82682802ad",
             "class_type": "PixelPerfectResolution",
             "inputs": {
               "image_gen_height": 480,
               "image_gen_width": 832,
               "original_image": [
-                "d185c73f555e",
+                "a89a273a1abf",
                 0
               ]
             }
           },
           {
-            "label": "dc8f92d32971",
+            "label": "5329fe49834c",
             "class_type": "PointsEditor",
             "inputs": {
               "bbox_format": "xyxy",
               "bbox_store": "[{}]",
               "bboxes": "[{\"startX\":160,\"startY\":96,\"endX\":480,\"endY\":544}]",
               "bg_image": [
-                "9472ea6a0849",
+                "b09db06db8ee",
                 0
               ],
               "coordinates": "[{\"x\":320,\"y\":320}]",
@@ -10631,115 +10647,115 @@
             }
           },
           {
-            "label": "144a861f3c9c",
+            "label": "799c36ac0da9",
             "class_type": "Sam2Segmentation",
             "inputs": {
               "coordinates_positive": [
-                "dc8f92d32971",
+                "5329fe49834c",
                 0
               ],
               "image": [
-                "9472ea6a0849",
+                "b09db06db8ee",
                 0
               ],
               "keep_model_loaded": true,
               "sam2_model": [
-                "3fd3f0052c07",
+                "abcd1763129a",
                 0
               ]
             }
           },
           {
-            "label": "14b823aa1ff0",
+            "label": "b1b260638ca8",
             "class_type": "SaveVideo",
             "inputs": {
               "video": [
-                "e20c3c028f71",
+                "bac7ba021b68",
                 0
               ]
             }
           },
           {
-            "label": "c30a733967cd",
+            "label": "475ac2bb345d",
             "class_type": "TrimVideoLatent",
             "inputs": {
               "samples": [
-                "d818ad6a355d",
+                "7aaf89d0479c",
                 0
               ],
               "trim_amount": [
-                "51f0389e710f",
+                "b2949324a3b8",
                 3
               ]
             }
           },
           {
-            "label": "d04713ece737",
+            "label": "bef2f9245252",
             "class_type": "UNETLoader",
             "inputs": {
               "unet_name": "Wan2_2-Animate-14B_fp8_e4m3fn_scaled_KJ.safetensors"
             }
           },
           {
-            "label": "62b3b5069904",
+            "label": "ff699c5d4581",
             "class_type": "VAEDecode",
             "inputs": {
               "samples": [
-                "c30a733967cd",
+                "475ac2bb345d",
                 0
               ],
               "vae": [
-                "a39a628114c0",
+                "f8e6e583ca59",
                 0
               ]
             }
           },
           {
-            "label": "a39a628114c0",
+            "label": "f8e6e583ca59",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "wan_2.1_vae.safetensors"
             }
           },
           {
-            "label": "51f0389e710f",
+            "label": "b2949324a3b8",
             "class_type": "WanAnimateToVideo",
             "inputs": {
               "background_video": [
-                "1270edd70a8e",
+                "df907b120618",
                 0
               ],
               "character_mask": [
-                "1fd82f81ef33",
+                "987fc78e7b4e",
                 0
               ],
               "clip_vision_output": [
-                "57827e34ce27",
+                "16177a301f0f",
                 0
               ],
               "face_video": [
-                "fbd79d941c64",
+                "1ed50a6fbda7",
                 0
               ],
               "length": 81,
               "negative": [
-                "00e1b4d4d491",
+                "49f95f47e9aa",
                 0
               ],
               "pose_video": [
-                "2558fa0f68c5",
+                "fa0b09332f74",
                 0
               ],
               "positive": [
-                "ca3d65156c9e",
+                "94143988ed77",
                 0
               ],
               "reference_image": [
-                "54061c6f2dfd",
+                "308284f648c6",
                 0
               ],
               "vae": [
-                "a39a628114c0",
+                "f8e6e583ca59",
                 0
               ]
             }
