@@ -8,7 +8,8 @@
   "1": {
     "class_type": "UNETLoader",
     "inputs": {
-      "unet_name": "qwen_image_edit_fp8_e4m3fn.safetensors"
+      "unet_name": "qwen_image_edit_fp8_e4m3fn.safetensors",
+      "weight_dtype": "default"
     }
   },
   "2": {
@@ -89,6 +90,7 @@
     "class_type": "LoraLoaderModelOnly",
     "inputs": {
       "lora_name": "Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1,
       "model": [
         "1",
         0
@@ -122,7 +124,7 @@
   "12": {
     "class_type": "CFGNorm",
     "inputs": {
-      "widget_0": 1,
+      "strength": 1,
       "model": [
         "11",
         0
@@ -132,7 +134,9 @@
   "13": {
     "class_type": "KSampler",
     "inputs": {
+      "denoise": 1,
       "sampler_name": "euler",
+      "scheduler": "simple",
       "seed": 344147753686358,
       "latent_image": [
         "8",

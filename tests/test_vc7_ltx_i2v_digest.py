@@ -25,7 +25,7 @@ def test_ltx_i2v_checkpoint_records_have_exact_hf_identity():
             "https://huggingface.co/Lightricks/LTX-2.3-fp8/resolve/"
             "91eda216f820e5ecb3d17dc9fe3b7cdaf56b587d/ltx-2.3-22b-dev-fp8.safetensors"
         )
-    assert canonical_digest(workflow.compile("api")) == "7b93818753cd39ace1c6621ef37946bfde8acd64eaac6ee71f46b2a6d95cf263"
+    assert canonical_digest(workflow.compile("api")) == "48a43002590febc16d45d717c51e29cb4a9ea6c5552124a7bc0773ff3fb97a8a"
 
 
 @pytest.mark.parametrize("template_id,model_count", [

@@ -84,8 +84,7 @@
   "4985": {
     "class_type": "LTXFloatToInt",
     "inputs": {
-      "a": 24.0,
-      "rounding": 0
+      "a": 24.0
     }
   },
   "2483": {
@@ -167,7 +166,6 @@
     "inputs": {
       "resize_type": "scale longer dimension",
       "scale_method": "lanczos",
-      "longer_size": 384,
       "resize_type.longer_size": 384,
       "input": [
         "2004",

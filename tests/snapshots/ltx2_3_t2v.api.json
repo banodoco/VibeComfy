@@ -68,8 +68,7 @@
   "4985": {
     "class_type": "LTXFloatToInt",
     "inputs": {
-      "a": 24.0,
-      "rounding": 0
+      "a": 24.0
     }
   },
   "2483": {
