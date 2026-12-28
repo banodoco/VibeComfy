@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated_at": "2026-09-11T01:01:47+00:00",
+  "generated_at": "2026-12-28T02:22:21+00:00",
   "generated_from": "repo-only buildable non-manual ready_templates canonical compile output",
   "include_rule": "find ready_templates -type f -name '*.py' ! -name '_*' ! -name '__init__.py', exclude '# vibecomfy: manual', and include templates whose build() compiles to API",
-  "template_count": 64,
+  "template_count": 51,
   "skipped_count": 0,
   "skipped": [],
   "templates": [
@@ -2704,22 +2704,22 @@
     {
       "id": "edit/qwen_image_edit",
       "path": "ready_templates/edit/qwen_image_edit.py",
-      "sha256": "04f383ba1c8a8d97d39e48c645167979c0ea633890347e3b7c25c8e49c919bfe",
+      "sha256": "736c7b10a30322d4f856ac6c26c3fe269e45b6d9ee1eba7d7c4a314910bf6345",
       "canonical_form": {
         "nodes": [
           {
-            "label": "620f56384891",
+            "label": "092b2c8bfdc9",
             "class_type": "CFGNorm",
             "inputs": {
               "model": [
-                "8f9ffbce551d",
+                "d41264e164a7",
                 0
               ],
-              "widget_0": 1
+              "strength": 1
             }
           },
           {
-            "label": "f99b677f29c9",
+            "label": "e065a9cccdf4",
             "class_type": "CLIPLoader",
             "inputs": {
               "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
@@ -2727,181 +2727,185 @@
             }
           },
           {
-            "label": "9474ed5850f9",
+            "label": "2c9663df1f75",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "on_false": [
-                "94bed0f4dd72",
+                "73a4153923b2",
                 0
               ],
               "on_true": [
-                "691b12bda35f",
+                "4e38e5492c83",
                 0
               ],
               "switch": false
             }
           },
           {
-            "label": "4c5cfe4239b0",
+            "label": "123af13fe03e",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "switch": false
             }
           },
           {
-            "label": "fd83857387b7",
+            "label": "3d5d9a5082f5",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "switch": false
             }
           },
           {
-            "label": "2ef0cc761739",
+            "label": "798d286209b6",
             "class_type": "KSampler",
             "inputs": {
               "cfg": [
-                "4c5cfe4239b0",
+                "3d5d9a5082f5",
                 0
               ],
+              "denoise": 1,
               "latent_image": [
-                "ec0ea850bbe8",
+                "5fe5200d1c4d",
                 0
               ],
               "model": [
-                "620f56384891",
+                "092b2c8bfdc9",
                 0
               ],
               "negative": [
-                "d4c7795c8dca",
+                "cf03f7471d3d",
                 0
               ],
               "positive": [
-                "b39b722705d3",
+                "7c5f1aca8c63",
                 0
               ],
               "sampler_name": "euler",
+              "scheduler": "simple",
               "seed": 344147753686358,
               "steps": [
-                "fd83857387b7",
+                "123af13fe03e",
                 0
               ]
             }
           },
           {
-            "label": "024a15502d1c",
+            "label": "b07a1d7cb3cb",
             "class_type": "LoadImage",
             "inputs": {
               "image": "image_qwen_image_edit_input_image.png"
             }
           },
           {
-            "label": "691b12bda35f",
+            "label": "4e38e5492c83",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
               "model": [
-                "94bed0f4dd72",
+                "73a4153923b2",
                 0
-              ]
+              ],
+              "strength_model": 1
             }
           },
           {
-            "label": "8f9ffbce551d",
+            "label": "d41264e164a7",
             "class_type": "ModelSamplingAuraFlow",
             "inputs": {
               "model": [
-                "9474ed5850f9",
+                "2c9663df1f75",
                 0
               ],
               "shift": 3
             }
           },
           {
-            "label": "ac795ab1e0af",
+            "label": "39a17004c3be",
             "class_type": "SaveImage",
             "inputs": {
               "filename_prefix": "ComfyUI",
               "images": [
-                "97b68d955319",
+                "b221d67837bd",
                 0
               ]
             }
           },
           {
-            "label": "d4c7795c8dca",
+            "label": "cf03f7471d3d",
             "class_type": "TextEncodeQwenImageEdit",
             "inputs": {
               "clip": [
-                "f99b677f29c9",
+                "e065a9cccdf4",
                 0
               ],
               "image": [
-                "024a15502d1c",
+                "b07a1d7cb3cb",
                 0
               ],
               "prompt": "",
               "vae": [
-                "933c023be2b4",
+                "3cdf57393d79",
                 0
               ]
             }
           },
           {
-            "label": "b39b722705d3",
+            "label": "7c5f1aca8c63",
             "class_type": "TextEncodeQwenImageEdit",
             "inputs": {
               "clip": [
-                "f99b677f29c9",
+                "e065a9cccdf4",
                 0
               ],
               "image": [
-                "024a15502d1c",
+                "b07a1d7cb3cb",
                 0
               ],
               "prompt": "Remove all UI text elements from the image. Keep the feeling that the characters and scene are in water. Also, remove the green UI elements at the bottom.",
               "vae": [
-                "933c023be2b4",
+                "3cdf57393d79",
                 0
               ]
             }
           },
           {
-            "label": "94bed0f4dd72",
+            "label": "73a4153923b2",
             "class_type": "UNETLoader",
             "inputs": {
-              "unet_name": "qwen_image_edit_fp8_e4m3fn.safetensors"
+              "unet_name": "qwen_image_edit_fp8_e4m3fn.safetensors",
+              "weight_dtype": "default"
             }
           },
           {
-            "label": "97b68d955319",
+            "label": "b221d67837bd",
             "class_type": "VAEDecode",
             "inputs": {
               "samples": [
-                "2ef0cc761739",
+                "798d286209b6",
                 0
               ],
               "vae": [
-                "933c023be2b4",
+                "3cdf57393d79",
                 0
               ]
             }
           },
           {
-            "label": "ec0ea850bbe8",
+            "label": "5fe5200d1c4d",
             "class_type": "VAEEncode",
             "inputs": {
               "pixels": [
-                "024a15502d1c",
+                "b07a1d7cb3cb",
                 0
               ],
               "vae": [
-                "933c023be2b4",
+                "3cdf57393d79",
                 0
               ]
             }
           },
           {
-            "label": "933c023be2b4",
+            "label": "3cdf57393d79",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "qwen_image_vae.safetensors"
@@ -3530,11 +3534,11 @@
     {
       "id": "image/qwen_image_2512",
       "path": "ready_templates/image/qwen_image_2512.py",
-      "sha256": "2ee1a98b04d0a2eb325903c8cddd39a557b4122c44ba1abd44d60400497277c5",
+      "sha256": "47871b860f17093da7b2525ff61fe069726607c5aa893551c5f6332f8cd50e60",
       "canonical_form": {
         "nodes": [
           {
-            "label": "39e358e09c31",
+            "label": "3f8c604c5291",
             "class_type": "CLIPLoader",
             "inputs": {
               "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
@@ -3542,177 +3546,161 @@
             }
           },
           {
-            "label": "794121712eec",
+            "label": "538f701cdeac",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "39e358e09c31",
+                "3f8c604c5291",
                 0
               ],
               "text": "Urban alleyway at dusk. Tall, statuesque high-fashion model striding elegantly, mid distant full body shot from an angular perspective, cinematic/editorial with bold contrasts and tactile materials. They wear a rose-gold metallic trench coat with deconstructed elements over a black long-sleeved turtleneck with subtle texture; paired with forest-green pleated pants with raw hems and a soft texture. Long braided dark hair, medium complexion. They carry a vibrant yellow designer handbag with geometric details and a structured silhouette. White architectural sneakers with bold geometric cutouts. Bold, high-contrast, tactile, urban-grit meets high-fashion impact, extreme clarity, extreme layering, post-processing with transparent light-transmitting ultra-smooth high-definition film effect, removing all noise and grain, removing all blur, removing all vintage feel, removing all roughness, drawn with 32K pixel precision, unparalleled fine line drawing of every single detail, the entire image like a brand new photograph, photorealistic\n"
             }
           },
           {
-            "label": "fe321ac44763",
+            "label": "ab5f7b2df49b",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "39e358e09c31",
+                "3f8c604c5291",
                 0
               ],
               "text": "\u4f4e\u5206\u8fa8\u7387\uff0c\u4f4e\u753b\u8d28\uff0c\u80a2\u4f53\u7578\u5f62\uff0c\u624b\u6307\u7578\u5f62\uff0c\u753b\u9762\u8fc7\u9971\u548c\uff0c\u8721\u50cf\u611f\uff0c\u4eba\u8138\u65e0\u7ec6\u8282\uff0c\u8fc7\u5ea6\u5149\u6ed1\uff0c\u753b\u9762\u5177\u6709AI\u611f\u3002\u6784\u56fe\u6df7\u4e71\u3002\u6587\u5b57\u6a21\u7cca\uff0c\u626d\u66f2"
             }
           },
           {
-            "label": "a8c5523d8c9b",
+            "label": "621d349252ea",
             "class_type": "ComfySwitchNode",
             "inputs": {
-              "on_false": [
-                "238:223",
-                0
-              ],
-              "on_true": [
-                "238:218",
-                0
-              ],
-              "switch": [
-                "238:229",
-                0
-              ]
+              "on_false": 4,
+              "on_true": 1,
+              "switch": false
             }
           },
           {
-            "label": "3d3bcd544c52",
+            "label": "7b3e12f1212d",
             "class_type": "ComfySwitchNode",
             "inputs": {
-              "on_false": [
-                "238:224",
-                0
-              ],
-              "on_true": [
-                "238:225",
-                0
-              ],
-              "switch": [
-                "238:229",
-                0
-              ]
+              "on_false": 50,
+              "on_true": 4,
+              "switch": false
             }
           },
           {
-            "label": "527fda279b28",
+            "label": "523bab91fdd1",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "on_false": [
-                "53ab4c43a7b9",
+                "48f222151b8c",
                 0
               ],
               "on_true": [
-                "ef4ccce56a9e",
+                "281405c786d7",
                 0
               ],
-              "switch": [
-                "238:229",
-                0
-              ]
+              "switch": false
             }
           },
           {
-            "label": "f998ffc4096c",
+            "label": "a6ead673b3f6",
             "class_type": "EmptySD3LatentImage",
             "inputs": {
+              "batch_size": 1,
               "height": 1328,
               "width": 1328
             }
           },
           {
-            "label": "d9c46bf31315",
+            "label": "fb15fb4af39b",
             "class_type": "KSampler",
             "inputs": {
               "cfg": [
-                "a8c5523d8c9b",
+                "621d349252ea",
                 0
               ],
+              "denoise": 1,
               "latent_image": [
-                "f998ffc4096c",
+                "a6ead673b3f6",
                 0
               ],
               "model": [
-                "1bbb1860710e",
+                "eb099381e9d5",
                 0
               ],
               "negative": [
-                "fe321ac44763",
+                "ab5f7b2df49b",
                 0
               ],
               "positive": [
-                "794121712eec",
+                "538f701cdeac",
                 0
               ],
               "sampler_name": "euler",
+              "scheduler": "simple",
               "seed": 464857551335368,
               "steps": [
-                "3d3bcd544c52",
+                "7b3e12f1212d",
                 0
               ]
             }
           },
           {
-            "label": "ef4ccce56a9e",
+            "label": "281405c786d7",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
               "model": [
-                "53ab4c43a7b9",
+                "48f222151b8c",
                 0
-              ]
+              ],
+              "strength_model": 1
             }
           },
           {
-            "label": "1bbb1860710e",
+            "label": "eb099381e9d5",
             "class_type": "ModelSamplingAuraFlow",
             "inputs": {
               "model": [
-                "527fda279b28",
+                "523bab91fdd1",
                 0
               ],
               "shift": 3.1000000000000005
             }
           },
           {
-            "label": "f7c206f2ceac",
+            "label": "7d1404a9acae",
             "class_type": "SaveImage",
             "inputs": {
               "filename_prefix": "Qwen-Image-2512",
               "images": [
-                "bbf87d88adba",
+                "4044c4502750",
                 0
               ]
             }
           },
           {
-            "label": "53ab4c43a7b9",
+            "label": "48f222151b8c",
             "class_type": "UNETLoader",
             "inputs": {
-              "unet_name": "qwen_image_2512_fp8_e4m3fn.safetensors"
+              "unet_name": "qwen_image_2512_fp8_e4m3fn.safetensors",
+              "weight_dtype": "default"
             }
           },
           {
-            "label": "bbf87d88adba",
+            "label": "4044c4502750",
             "class_type": "VAEDecode",
             "inputs": {
               "samples": [
-                "d9c46bf31315",
+                "fb15fb4af39b",
                 0
               ],
               "vae": [
-                "4067f791d5f8",
+                "fd1a47558ded",
                 0
               ]
             }
           },
           {
-            "label": "4067f791d5f8",
+            "label": "fd1a47558ded",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "qwen_image_vae.safetensors"
@@ -5143,74 +5131,74 @@
     {
       "id": "video/ltx2_3_i2v",
       "path": "ready_templates/video/ltx2_3_i2v.py",
-      "sha256": "c2825a16b85358b58aea6fba42baa0ab26b8f4daf4255de0383a428e07841581",
+      "sha256": "ed1a87d0b46f6aea85eb4cb2fdf3ffcf5088ba9d17d30256346f3eada72f0431",
       "canonical_form": {
         "nodes": [
           {
-            "label": "2a25839a752e",
+            "label": "1ea3ada674d8",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 1,
               "model": [
-                "fe54238cb06d",
+                "238a195f0799",
                 0
               ],
               "negative": [
-                "0ccf1805ed49",
+                "e5d06e3ce7d7",
                 1
               ],
               "positive": [
-                "0ccf1805ed49",
+                "e5d06e3ce7d7",
                 0
               ]
             }
           },
           {
-            "label": "baf000dd01c5",
+            "label": "773a8d62705e",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "acbc7d81c9db",
+                "53b2af8479cb",
                 0
               ],
               "text": "A traditional Japanese tea ceremony takes place in a tatami room as a host carefully prepares matcha. Soft traditional koto music plays in the background, adding to the serene atmosphere. The bamboo whisk taps rhythmically against the ceramic bowl while water simmers in an iron kettle. Guests kneel in formal seiza position, watching in respectful silence. The host bows and presents the tea bowl, turning it precisely before offering it to the first guest with soft-spoken words."
             }
           },
           {
-            "label": "cf13546fee85",
+            "label": "4962c58f8709",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "acbc7d81c9db",
+                "53b2af8479cb",
                 0
               ],
               "text": "pc game, console game, video game, cartoon, childish, ugly"
             }
           },
           {
-            "label": "3cf7908eb0cc",
+            "label": "1677565daaff",
             "class_type": "CreateVideo",
             "inputs": {
               "fps": 24.0,
               "images": [
-                "5d19de61216d",
+                "48399237c5e9",
                 0
               ]
             }
           },
           {
-            "label": "1341f5e47358",
+            "label": "c91c8fb8fc6a",
             "class_type": "CreateVideo",
             "inputs": {
               "fps": 24.0,
               "images": [
-                "de38c9da19bf",
+                "594dc7efce4a",
                 0
               ]
             }
           },
           {
-            "label": "c934ed9ee6f5",
+            "label": "81a5c20f8ca2",
             "class_type": "EmptyLTXVLatentVideo",
             "inputs": {
               "batch_size": 1,
@@ -5220,7 +5208,7 @@
             }
           },
           {
-            "label": "d1f3afe8fc54",
+            "label": "567ba26755c8",
             "class_type": "GuiderParameters",
             "inputs": {
               "cfg": 3,
@@ -5252,21 +5240,21 @@
             }
           },
           {
-            "label": "383c481bf579",
+            "label": "381275925e62",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
             }
           },
           {
-            "label": "fd22d20cdb9b",
+            "label": "555c8c705fc1",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
             }
           },
           {
-            "label": "acbc7d81c9db",
+            "label": "53b2af8479cb",
             "class_type": "LTXAVTextEncoderLoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev.safetensors",
@@ -5275,131 +5263,130 @@
             }
           },
           {
-            "label": "5f54675b748d",
+            "label": "7abb3f29351d",
             "class_type": "LTXFloatToInt",
             "inputs": {
-              "a": 24.0,
-              "rounding": 0
+              "a": 24.0
             }
           },
           {
-            "label": "be661b846d17",
+            "label": "465979860c29",
             "class_type": "LTXVAudioVAEDecode",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "154f447ce2e7",
                 0
               ],
               "samples": [
-                "35fd46d2e9c2",
+                "55b391edd28d",
                 1
               ]
             }
           },
           {
-            "label": "e43a0dff068b",
+            "label": "00dd930914d1",
             "class_type": "LTXVAudioVAEDecode",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "154f447ce2e7",
                 0
               ],
               "samples": [
-                "d046966d2f27",
+                "bb1a2c2f8de1",
                 1
               ]
             }
           },
           {
-            "label": "323f7a98dd4a",
+            "label": "154f447ce2e7",
             "class_type": "LTXVAudioVAELoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev-fp8.safetensors"
             }
           },
           {
-            "label": "d08d4b20ff30",
+            "label": "a340be6693dc",
             "class_type": "LTXVConcatAVLatent",
             "inputs": {
               "audio_latent": [
-                "cb5e73bfdfd2",
+                "d0ffde419965",
                 0
               ],
               "video_latent": [
-                "85bd474de8c7",
+                "9baf6b29dfa6",
                 0
               ]
             }
           },
           {
-            "label": "0ccf1805ed49",
+            "label": "e5d06e3ce7d7",
             "class_type": "LTXVConditioning",
             "inputs": {
               "frame_rate": 24.0,
               "negative": [
-                "cf13546fee85",
+                "4962c58f8709",
                 0
               ],
               "positive": [
-                "baf000dd01c5",
+                "773a8d62705e",
                 0
               ]
             }
           },
           {
-            "label": "cb5e73bfdfd2",
+            "label": "d0ffde419965",
             "class_type": "LTXVEmptyLatentAudio",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "154f447ce2e7",
                 0
               ],
               "batch_size": 1,
               "frame_rate": [
-                "5f54675b748d",
+                "7abb3f29351d",
                 0
               ],
               "frames_number": 9
             }
           },
           {
-            "label": "85bd474de8c7",
+            "label": "9baf6b29dfa6",
             "class_type": "LTXVImgToVideoConditionOnly",
             "inputs": {
               "bypass": true,
               "image": [
-                "f9f8bda8e53c",
+                "9bb6970da1c1",
                 0
               ],
               "latent": [
-                "c934ed9ee6f5",
+                "81a5c20f8ca2",
                 0
               ],
               "strength": 0.7,
               "vae": [
-                "e9a9a40ea3e2",
+                "f6012f177c00",
                 2
               ]
             }
           },
           {
-            "label": "f9f8bda8e53c",
+            "label": "9bb6970da1c1",
             "class_type": "LTXVPreprocess",
             "inputs": {
               "image": [
-                "2d612da642e9",
+                "85984a395577",
                 0
               ],
               "img_compression": 18
             }
           },
           {
-            "label": "ea3d0b9d341a",
+            "label": "5462a9b898c0",
             "class_type": "LTXVScheduler",
             "inputs": {
               "base_shift": 0.95,
               "latent": [
-                "d08d4b20ff30",
+                "a340be6693dc",
                 0
               ],
               "max_shift": 2.05,
@@ -5409,209 +5396,208 @@
             }
           },
           {
-            "label": "d046966d2f27",
+            "label": "bb1a2c2f8de1",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "2b8fd10ccf7b",
+                "1577219076c5",
                 0
               ]
             }
           },
           {
-            "label": "35fd46d2e9c2",
+            "label": "55b391edd28d",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "eadc8059ac14",
+                "35bac27b3fa6",
                 0
               ]
             }
           },
           {
-            "label": "de38c9da19bf",
+            "label": "48399237c5e9",
             "class_type": "LTXVTiledVAEDecode",
             "inputs": {
               "horizontal_tiles": 2,
               "last_frame_fix": false,
               "latents": [
-                "35fd46d2e9c2",
+                "55b391edd28d",
                 0
               ],
               "overlap": 6,
               "vae": [
-                "e9a9a40ea3e2",
+                "f6012f177c00",
                 2
               ],
               "vertical_tiles": 2
             }
           },
           {
-            "label": "5d19de61216d",
+            "label": "594dc7efce4a",
             "class_type": "LTXVTiledVAEDecode",
             "inputs": {
               "horizontal_tiles": 2,
               "last_frame_fix": false,
               "latents": [
-                "d046966d2f27",
+                "bb1a2c2f8de1",
                 0
               ],
               "overlap": 6,
               "vae": [
-                "e9a9a40ea3e2",
+                "f6012f177c00",
                 2
               ],
               "vertical_tiles": 2
             }
           },
           {
-            "label": "f59236cecbf9",
+            "label": "e62131d2d39b",
             "class_type": "LoadImage",
             "inputs": {
               "image": "example.png"
             }
           },
           {
-            "label": "97e7c19307c9",
+            "label": "50d7eed6c754",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "ltxv/ltx2/ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
               "model": [
-                "e9a9a40ea3e2",
+                "f6012f177c00",
                 0
               ],
               "strength_model": 0.2
             }
           },
           {
-            "label": "fe54238cb06d",
+            "label": "238a195f0799",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "ltxv/ltx2/ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
               "model": [
-                "e9a9a40ea3e2",
+                "f6012f177c00",
                 0
               ],
               "strength_model": 0.5
             }
           },
           {
-            "label": "e9a9a40ea3e2",
+            "label": "f6012f177c00",
             "class_type": "LowVRAMCheckpointLoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev-fp8.safetensors",
               "dependencies": [
-                "acbc7d81c9db",
+                "53b2af8479cb",
                 0
               ]
             }
           },
           {
-            "label": "2a9affee133e",
+            "label": "9513b8289799",
             "class_type": "ManualSigmas",
             "inputs": {
               "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
             }
           },
           {
-            "label": "64b6a41b59c6",
+            "label": "587af2816c47",
             "class_type": "MultimodalGuider",
             "inputs": {
               "model": [
-                "97e7c19307c9",
+                "50d7eed6c754",
                 0
               ],
               "negative": [
-                "0ccf1805ed49",
+                "e5d06e3ce7d7",
                 1
               ],
               "parameters": [
-                "d1f3afe8fc54",
+                "567ba26755c8",
                 0
               ],
               "positive": [
-                "0ccf1805ed49",
+                "e5d06e3ce7d7",
                 0
               ],
               "skip_blocks": "28"
             }
           },
           {
-            "label": "4ecd51f1258e",
+            "label": "6f81d3b63ec8",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 42
             }
           },
           {
-            "label": "bde4353da84c",
+            "label": "21b2d0e0a274",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 43
             }
           },
           {
-            "label": "2d612da642e9",
+            "label": "85984a395577",
             "class_type": "ResizeImageMaskNode",
             "inputs": {
               "input": [
-                "f59236cecbf9",
+                "e62131d2d39b",
                 0
               ],
-              "longer_size": 384,
               "resize_type": "scale longer dimension",
               "resize_type.longer_size": 384,
               "scale_method": "lanczos"
             }
           },
           {
-            "label": "eadc8059ac14",
+            "label": "35bac27b3fa6",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "2a25839a752e",
+                "1ea3ada674d8",
                 0
               ],
               "latent_image": [
-                "d08d4b20ff30",
+                "a340be6693dc",
                 0
               ],
               "noise": [
-                "bde4353da84c",
+                "21b2d0e0a274",
                 0
               ],
               "sampler": [
-                "fd22d20cdb9b",
+                "555c8c705fc1",
                 0
               ],
               "sigmas": [
-                "2a9affee133e",
+                "9513b8289799",
                 0
               ]
             }
           },
           {
-            "label": "2b8fd10ccf7b",
+            "label": "1577219076c5",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "64b6a41b59c6",
+                "587af2816c47",
                 0
               ],
               "latent_image": [
-                "d08d4b20ff30",
+                "a340be6693dc",
                 0
               ],
               "noise": [
-                "4ecd51f1258e",
+                "6f81d3b63ec8",
                 0
               ],
               "sampler": [
-                "383c481bf579",
+                "381275925e62",
                 0
               ],
               "sigmas": [
-                "ea3d0b9d341a",
+                "5462a9b898c0",
                 0
               ]
             }
@@ -5624,7 +5610,7 @@
               "filename_prefix": "output_D",
               "format": "auto",
               "video": [
-                "1341f5e47358",
+                "1677565daaff",
                 0
               ]
             }
@@ -5637,7 +5623,7 @@
               "filename_prefix": "output_F",
               "format": "auto",
               "video": [
-                "3cf7908eb0cc",
+                "c91c8fb8fc6a",
                 0
               ]
             }
@@ -8336,86 +8322,86 @@
     {
       "id": "video/ltx2_3_runexx_first_last_frame",
       "path": "ready_templates/video/ltx2_3_runexx_first_last_frame.py",
-      "sha256": "aa81a264bccf63c71148d6bcf3daa50bbdc996febd2f4d8000a9db5df215faa7",
+      "sha256": "2bb9100a5cc97d368a9903a1d95626e7c2e6da07b31848ad333130257a420fc0",
       "canonical_form": {
         "nodes": [
           {
-            "label": "154213a507d6",
+            "label": "379779295f9c",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 1,
               "model": [
-                "ad015cd3b870",
+                "093600ea3817",
                 0
               ],
               "negative": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 1
               ],
               "positive": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 0
               ]
             }
           },
           {
-            "label": "e34d3374f929",
+            "label": "cb82a88193db",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 1,
               "model": [
-                "ad015cd3b870",
+                "093600ea3817",
                 0
               ],
               "negative": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 1
               ],
               "positive": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 0
               ]
             }
           },
           {
-            "label": "e2fa2ae26289",
+            "label": "4db40b0cc7ef",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "8011fd5a8abc",
+                "7dc7fc5021fd",
                 0
               ],
               "text": "blurry, oversaturated, pixelated, low resolution, grainy, distorted, noise, compression artifacts, jpeg artifacts, glitches, watermark, text, logo, signature, copyright, subtitles, distorted sound, saturated sound, loud"
             }
           },
           {
-            "label": "150ac77e424c",
+            "label": "b9a776fa528e",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "8011fd5a8abc",
+                "7dc7fc5021fd",
                 0
               ],
               "text": [
-                "983d821f53e8",
+                "622955335007",
                 0
               ]
             }
           },
           {
-            "label": "983d821f53e8",
+            "label": "622955335007",
             "class_type": "ComfySwitchNode",
             "inputs": {
               "on_false": "Make this image come alive with cinematic motion, smooth animation. \n\nA foggy night in in 1700's Amsterdam. The fog is thick and swirling, illuminating by streetlights. we see a bridge over a canal, cobblestone streets, canal buildings lining the canal The vibe is uneasy, moody, slightly dangerous.\n\nThe camera crane down high angle to a low angle ending with a close up of a vampire's hand with leather gloves on holding a walking cane.  Single continuous camera shot ",
               "on_true": [
-                "fa7aadcd8832",
+                "b25ab41d9320",
                 0
               ],
               "switch": true
             }
           },
           {
-            "label": "8011fd5a8abc",
+            "label": "7dc7fc5021fd",
             "class_type": "DualCLIPLoader",
             "inputs": {
               "clip_name1": "gemma_3_12B_it_fp8_scaled.safetensors",
@@ -8425,62 +8411,63 @@
             }
           },
           {
-            "label": "1fd1f95f75c3",
+            "label": "7971786f1ce5",
             "class_type": "EmptyLTXVLatentVideo",
             "inputs": {
+              "batch_size": 1,
               "height": [
-                "2dd8307c6b0f",
+                "b10ce3a1091b",
                 1
               ],
               "length": [
-                "3df5ff1f015c",
+                "092379061c58",
                 1
               ],
               "width": [
-                "2dd8307c6b0f",
+                "b10ce3a1091b",
                 0
               ]
             }
           },
           {
-            "label": "2dd8307c6b0f",
+            "label": "b10ce3a1091b",
             "class_type": "GetImageSize",
             "inputs": {
               "image": [
-                "dab980659130",
+                "34da45babe77",
                 0
               ]
             }
           },
           {
-            "label": "39557b165567",
+            "label": "5eb217e42253",
             "class_type": "INTConstant",
             "inputs": {
               "value": 10
             }
           },
           {
-            "label": "91fd60c8c714",
+            "label": "01a56c0920e5",
             "class_type": "INTConstant",
             "inputs": {
               "value": 1280
             }
           },
           {
-            "label": "a3e4fb4caaf8",
+            "label": "62076eecad62",
             "class_type": "INTConstant",
             "inputs": {
               "value": 720
             }
           },
           {
-            "label": "651341e0492c",
+            "label": "11c4460487ac",
             "class_type": "ImagePadForOutpaint",
             "inputs": {
               "bottom": 16,
               "feathering": 0,
               "image": [
-                "4f7153b63aaa",
+                "029724481200",
                 0
               ],
               "left": 16,
@@ -8489,13 +8476,13 @@
             }
           },
           {
-            "label": "cdb48c47b834",
+            "label": "5da869a36117",
             "class_type": "ImagePadForOutpaint",
             "inputs": {
               "bottom": 16,
               "feathering": 0,
               "image": [
-                "c8aadd127076",
+                "b415e8711f9a",
                 0
               ],
               "left": 16,
@@ -8504,55 +8491,59 @@
             }
           },
           {
-            "label": "d03c1f7f670e",
+            "label": "2343f3995cfc",
             "class_type": "ImageResizeKJv2",
             "inputs": {
+              "crop_position": "center",
               "device": "cpu",
               "divisible_by": 32,
               "height": [
-                "0eec01a1f01d",
+                "2b3b144a2540",
                 2
               ],
               "image": [
-                "9b68f2deadec",
+                "463ee78f6760",
                 0
               ],
               "keep_proportion": "crop",
+              "pad_color": "0, 0, 0",
               "upscale_method": "nearest-exact",
               "width": [
-                "0eec01a1f01d",
+                "2b3b144a2540",
                 1
               ]
             }
           },
           {
-            "label": "0eec01a1f01d",
+            "label": "2b3b144a2540",
             "class_type": "ImageResizeKJv2",
             "inputs": {
+              "crop_position": "center",
               "device": "cpu",
               "divisible_by": 32,
               "height": [
-                "a3e4fb4caaf8",
+                "62076eecad62",
                 0
               ],
               "image": [
-                "293c068bfc12",
+                "f0a211d94b86",
                 0
               ],
               "keep_proportion": "crop",
+              "pad_color": "0, 0, 0",
               "upscale_method": "nearest-exact",
               "width": [
-                "91fd60c8c714",
+                "01a56c0920e5",
                 0
               ]
             }
           },
           {
-            "label": "dab980659130",
+            "label": "34da45babe77",
             "class_type": "ImageScaleBy",
             "inputs": {
               "image": [
-                "0eec01a1f01d",
+                "2b3b144a2540",
                 0
               ],
               "scale_by": 0.5,
@@ -8560,527 +8551,549 @@
             }
           },
           {
-            "label": "40fbd4f19111",
+            "label": "1bd30b0076a6",
             "class_type": "ImageStitch",
             "inputs": {
+              "direction": "right",
               "image1": [
-                "cdb48c47b834",
+                "11c4460487ac",
                 0
               ],
               "image2": [
-                "651341e0492c",
+                "5da869a36117",
                 0
-              ]
+              ],
+              "match_image_size": true,
+              "spacing_color": "white",
+              "spacing_width": 0
             }
           },
           {
-            "label": "0eaa6329767d",
+            "label": "a12591d02cf4",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
             }
           },
           {
-            "label": "d2c728b27061",
+            "label": "ca8799b9ad00",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_cfg_pp"
             }
           },
           {
-            "label": "fca7c101bb92",
+            "label": "9732742e493f",
             "class_type": "LTX2AttentionTunerPatch",
             "inputs": {
+              "audio_scale": 1,
+              "audio_to_video_scale": 1,
+              "blocks": "",
               "model": [
-                "19b9ad5da55c",
+                "681e4d560f5a",
                 0
-              ]
+              ],
+              "triton_kernels": true,
+              "video_scale": 1,
+              "video_to_audio_scale": 1
             }
           },
           {
-            "label": "6f9056cf1465",
+            "label": "5357c14ef85d",
             "class_type": "LTX2MemoryEfficientSageAttentionPatch",
             "inputs": {
               "model": [
-                "c50eb8fb91e5",
+                "e05182ae0e8c",
                 0
-              ]
+              ],
+              "triton_kernels": true
             }
           },
           {
-            "label": "a268af463d95",
+            "label": "1463557706bf",
             "class_type": "LTX2SamplingPreviewOverride",
             "inputs": {
               "model": [
-                "df82f91569f2",
+                "36fffcb711e7",
                 0
               ],
+              "preview_rate": 8,
               "vae": [
-                "d7a3fbcbacfc",
+                "15feca86b2d8",
                 0
               ]
             }
           },
           {
-            "label": "ad015cd3b870",
+            "label": "093600ea3817",
             "class_type": "LTX2_NAG",
             "inputs": {
               "model": [
-                "a268af463d95",
+                "1463557706bf",
                 0
               ],
+              "nag_alpha": 0.25,
               "nag_cond_audio": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 1
               ],
               "nag_cond_video": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 1
-              ]
+              ],
+              "nag_scale": 11,
+              "nag_tau": 2.5
             }
           },
           {
-            "label": "f7ad02db2d30",
+            "label": "28dc2d3a8d7e",
             "class_type": "LTXVAddGuide",
             "inputs": {
               "frame_idx": -1,
               "image": [
-                "62b434d5dd1d",
+                "83ecb3d6e8f5",
                 0
               ],
               "latent": [
-                "8bfd0961772f",
+                "5fd016071188",
                 0
               ],
               "negative": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 1
               ],
               "positive": [
-                "a4ca6c3dfd87",
+                "b34f39b91989",
                 0
               ],
               "strength": 1.0,
               "vae": [
-                "bdccbd1ae147",
+                "1fe2cc2cd702",
                 0
               ]
             }
           },
           {
-            "label": "20d00e6257fc",
+            "label": "028895e646fe",
             "class_type": "LTXVAudioVAELoader",
             "inputs": {
               "ckpt_name": "LTX23_audio_vae_bf16_KJ.safetensors"
             }
           },
           {
-            "label": "19b9ad5da55c",
+            "label": "681e4d560f5a",
             "class_type": "LTXVChunkFeedForward",
             "inputs": {
+              "chunks": 2,
+              "dim_threshold": 4096,
               "model": [
-                "6f9056cf1465",
+                "5357c14ef85d",
                 0
               ]
             }
           },
           {
-            "label": "f4920f2febdf",
+            "label": "3f8db641ee26",
             "class_type": "LTXVConcatAVLatent",
             "inputs": {
               "audio_latent": [
-                "71d468d30b75",
+                "6e1332d288b3",
+                0
+              ],
+              "video_latent": [
+                "cb0dbc17d985",
+                0
+              ]
+            }
+          },
+          {
+            "label": "5cb8f6b51d78",
+            "class_type": "LTXVConcatAVLatent",
+            "inputs": {
+              "audio_latent": [
+                "a9970752cdb7",
                 1
               ],
               "video_latent": [
-                "f7ad02db2d30",
+                "28dc2d3a8d7e",
                 2
               ]
             }
           },
           {
-            "label": "877c7aa08dd9",
-            "class_type": "LTXVConcatAVLatent",
-            "inputs": {
-              "audio_latent": [
-                "773e8ce31a04",
-                0
-              ],
-              "video_latent": [
-                "5e4d13c58a75",
-                0
-              ]
-            }
-          },
-          {
-            "label": "a4ca6c3dfd87",
+            "label": "b34f39b91989",
             "class_type": "LTXVConditioning",
             "inputs": {
               "frame_rate": 24.0,
               "negative": [
-                "e2fa2ae26289",
+                "4db40b0cc7ef",
                 0
               ],
               "positive": [
-                "150ac77e424c",
+                "b9a776fa528e",
                 0
               ]
             }
           },
           {
-            "label": "6da66d222602",
+            "label": "dea5566c0efd",
             "class_type": "LTXVCropGuides",
             "inputs": {
               "latent": [
-                "2920a519a944",
+                "12a122ad515c",
                 0
               ],
               "negative": [
-                "f7ad02db2d30",
+                "28dc2d3a8d7e",
                 1
               ],
               "positive": [
-                "f7ad02db2d30",
+                "28dc2d3a8d7e",
                 0
               ]
             }
           },
           {
-            "label": "773e8ce31a04",
+            "label": "6e1332d288b3",
             "class_type": "LTXVEmptyLatentAudio",
             "inputs": {
               "audio_vae": [
-                "20d00e6257fc",
+                "028895e646fe",
                 0
               ],
+              "batch_size": 1,
               "frame_rate": 24,
               "frames_number": [
-                "3df5ff1f015c",
+                "092379061c58",
                 1
               ]
             }
           },
           {
-            "label": "8bfd0961772f",
+            "label": "5fd016071188",
             "class_type": "LTXVImgToVideoInplaceKJ",
             "inputs": {
-              "index_1": 0,
               "latent": [
-                "d6033f89d805",
+                "4505fa2a7a5d",
                 0
               ],
               "num_images": "1",
               "num_images.image_1": [
-                "4a32063dfe1a",
+                "3e95bdda51eb",
                 0
               ],
+              "num_images.index_1": 0,
               "num_images.strength_1": 0.5,
-              "strength_1": 1,
               "vae": [
-                "bdccbd1ae147",
+                "1fe2cc2cd702",
                 0
               ]
             }
           },
           {
-            "label": "5e4d13c58a75",
+            "label": "cb0dbc17d985",
             "class_type": "LTXVImgToVideoInplaceKJ",
             "inputs": {
-              "index_1": 0.7,
               "latent": [
-                "1fd1f95f75c3",
+                "7971786f1ce5",
                 0
               ],
               "num_images": "2",
               "num_images.image_1": [
-                "a8083aef38c6",
+                "3206fffeb06c",
                 0
               ],
               "num_images.image_2": [
-                "1a405aafc082",
+                "c1f18044df6b",
                 0
               ],
-              "strength_1": 0.7,
+              "num_images.index_1": 0,
+              "num_images.index_2": -1,
+              "num_images.strength_1": 0.7,
+              "num_images.strength_2": 0.7,
               "vae": [
-                "bdccbd1ae147",
+                "1fe2cc2cd702",
                 0
-              ],
-              "widget_3": 0,
-              "widget_4": -1
+              ]
             }
           },
           {
-            "label": "d6033f89d805",
+            "label": "4505fa2a7a5d",
             "class_type": "LTXVLatentUpsampler",
             "inputs": {
               "samples": [
-                "71d468d30b75",
+                "a9970752cdb7",
                 0
               ],
               "upscale_model": [
-                "9b722e793d1c",
+                "53c998ae686c",
                 0
               ],
               "vae": [
-                "bdccbd1ae147",
+                "1fe2cc2cd702",
                 0
               ]
             }
           },
           {
-            "label": "a8083aef38c6",
+            "label": "c1f18044df6b",
             "class_type": "LTXVPreprocess",
             "inputs": {
               "image": [
-                "4a32063dfe1a",
+                "2343f3995cfc",
                 0
               ],
               "img_compression": 18
             }
           },
           {
-            "label": "1a405aafc082",
+            "label": "3206fffeb06c",
             "class_type": "LTXVPreprocess",
             "inputs": {
               "image": [
-                "d03c1f7f670e",
+                "3e95bdda51eb",
                 0
               ],
               "img_compression": 18
             }
           },
           {
-            "label": "2920a519a944",
+            "label": "a9970752cdb7",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "4a7b0883281e",
+                "1e8e06b1fcff",
                 0
               ]
             }
           },
           {
-            "label": "71d468d30b75",
+            "label": "12a122ad515c",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "ab4646b158dc",
+                "ff5ba8711644",
                 0
               ]
             }
           },
           {
-            "label": "9b722e793d1c",
+            "label": "53c998ae686c",
             "class_type": "LatentUpscaleModelLoader",
             "inputs": {
               "model_name": "ltx-2.3-spatial-upscaler-x2-1.1.safetensors"
             }
           },
           {
-            "label": "9b68f2deadec",
+            "label": "463ee78f6760",
             "class_type": "LoadImage",
             "inputs": {
               "image": "0 (13).webp"
             }
           },
           {
-            "label": "293c068bfc12",
+            "label": "f0a211d94b86",
             "class_type": "LoadImage",
             "inputs": {
               "image": "image (6).png"
             }
           },
           {
-            "label": "7a5d75662aa6",
+            "label": "0c4f73ff4952",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "LTX/v2/ltx-2.3-22b-distilled-1.1_lora-dynamic_fro09_avg_rank_111_bf16.safetensors",
               "model": [
-                "37c253555e4e",
+                "7348988d9dfc",
                 0
               ],
               "strength_model": 0.6
             }
           },
           {
-            "label": "3ea73ebeb25b",
+            "label": "e94c2759fe44",
             "class_type": "ManualSigmas",
             "inputs": {
               "sigmas": "0.85, 0.7250, 0.4219, 0.0"
             }
           },
           {
-            "label": "5ef8aa7e7789",
+            "label": "6cefe841b155",
             "class_type": "ManualSigmas",
             "inputs": {
               "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
             }
           },
           {
-            "label": "c50eb8fb91e5",
+            "label": "e05182ae0e8c",
             "class_type": "PathchSageAttentionKJ",
             "inputs": {
               "model": [
-                "7a5d75662aa6",
+                "0c4f73ff4952",
                 0
               ],
               "sage_attention": "auto"
             }
           },
           {
-            "label": "df82f91569f2",
+            "label": "36fffcb711e7",
             "class_type": "Power Lora Loader (rgthree)",
             "inputs": {
               "model": [
-                "fca7c101bb92",
+                "9732742e493f",
                 0
               ]
             }
           },
           {
-            "label": "b2b937f32fe4",
+            "label": "2aa6f9b6db26",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 42
             }
           },
           {
-            "label": "69f3f2451bf9",
+            "label": "13388f090909",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 43
             }
           },
           {
-            "label": "c8aadd127076",
+            "label": "029724481200",
             "class_type": "ResizeImageMaskNode",
             "inputs": {
               "input": [
-                "4a32063dfe1a",
+                "3e95bdda51eb",
                 0
               ],
-              "resize_type": "scale by multiplier"
+              "resize_type": "scale by multiplier",
+              "scale_method": "area"
             }
           },
           {
-            "label": "4f7153b63aaa",
+            "label": "b415e8711f9a",
             "class_type": "ResizeImageMaskNode",
             "inputs": {
               "input": [
-                "62b434d5dd1d",
+                "83ecb3d6e8f5",
                 0
               ],
-              "resize_type": "scale by multiplier"
+              "resize_type": "scale by multiplier",
+              "scale_method": "area"
             }
           },
           {
-            "label": "4a32063dfe1a",
+            "label": "83ecb3d6e8f5",
             "class_type": "ResizeImagesByLongerEdge",
             "inputs": {
               "images": [
-                "0eec01a1f01d",
+                "2343f3995cfc",
                 0
               ],
               "longer_edge": 1536
             }
           },
           {
-            "label": "62b434d5dd1d",
+            "label": "3e95bdda51eb",
             "class_type": "ResizeImagesByLongerEdge",
             "inputs": {
               "images": [
-                "d03c1f7f670e",
+                "2b3b144a2540",
                 0
               ],
               "longer_edge": 1536
             }
           },
           {
-            "label": "4a7b0883281e",
+            "label": "ff5ba8711644",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "154213a507d6",
+                "379779295f9c",
                 0
               ],
               "latent_image": [
-                "f4920f2febdf",
+                "5cb8f6b51d78",
                 0
               ],
               "noise": [
-                "69f3f2451bf9",
+                "13388f090909",
                 0
               ],
               "sampler": [
-                "d2c728b27061",
+                "ca8799b9ad00",
                 0
               ],
               "sigmas": [
-                "3ea73ebeb25b",
+                "e94c2759fe44",
                 0
               ]
             }
           },
           {
-            "label": "ab4646b158dc",
+            "label": "1e8e06b1fcff",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "e34d3374f929",
+                "cb82a88193db",
                 0
               ],
               "latent_image": [
-                "877c7aa08dd9",
+                "3f8db641ee26",
                 0
               ],
               "noise": [
-                "b2b937f32fe4",
+                "2aa6f9b6db26",
                 0
               ],
               "sampler": [
-                "0eaa6329767d",
+                "a12591d02cf4",
                 0
               ],
               "sigmas": [
-                "5ef8aa7e7789",
+                "6cefe841b155",
                 0
               ]
             }
           },
           {
-            "label": "3df5ff1f015c",
+            "label": "092379061c58",
             "class_type": "SimpleCalculatorKJ",
             "inputs": {
               "a": [
-                "39557b165567",
+                "5eb217e42253",
                 0
               ],
               "b": 24.0,
-              "expression": "((round((a * b -1) / 8)) * 8) + 1 "
+              "expression": "((round((a * b -1) / 8)) * 8) + 1 ",
+              "variables": ""
             }
           },
           {
-            "label": "aab2b9c02c58",
+            "label": "1711dd6bd798",
             "class_type": "StringConcatenate",
             "inputs": {
+              "delimiter": "",
               "string_a": "",
               "string_b": "Make this image come alive with cinematic motion, smooth animation. \n\nA foggy night in in 1700's Amsterdam. The fog is thick and swirling, illuminating by streetlights. we see a bridge over a canal, cobblestone streets, canal buildings lining the canal The vibe is uneasy, moody, slightly dangerous.\n\nThe camera crane down high angle to a low angle ending with a close up of a vampire's hand with leather gloves on holding a walking cane.  Single continuous camera shot "
             }
           },
           {
-            "label": "fa7aadcd8832",
+            "label": "b25ab41d9320",
             "class_type": "TextGenerateLTX2Prompt",
             "inputs": {
               "clip": [
-                "8011fd5a8abc",
+                "7dc7fc5021fd",
                 0
               ],
               "image": [
-                "40fbd4f19111",
+                "1bd30b0076a6",
                 0
               ],
+              "max_length": 256,
               "prompt": [
-                "aab2b9c02c58",
+                "1711dd6bd798",
                 0
               ],
               "sampling_mode": "off",
@@ -9088,43 +9101,47 @@
             }
           },
           {
-            "label": "37c253555e4e",
+            "label": "7348988d9dfc",
             "class_type": "UNETLoader",
             "inputs": {
-              "unet_name": "LTXVideo/v2/ltx-2.3-22b-distilled-1.1_transformer_only_fp8_scaled.safetensors"
+              "unet_name": "LTXVideo/v2/ltx-2.3-22b-distilled-1.1_transformer_only_fp8_scaled.safetensors",
+              "weight_dtype": "default"
             }
           },
           {
-            "label": "766038aff499",
+            "label": "3cf5f8eee834",
             "class_type": "VAEDecodeTiled",
             "inputs": {
+              "overlap": 64,
               "samples": [
-                "6da66d222602",
+                "dea5566c0efd",
                 2
               ],
+              "temporal_overlap": 8,
               "temporal_size": 4096,
+              "tile_size": 512,
               "vae": [
-                "bdccbd1ae147",
+                "1fe2cc2cd702",
                 0
               ]
             }
           },
           {
-            "label": "bdccbd1ae147",
+            "label": "1fe2cc2cd702",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "LTX23_video_vae_bf16_KJ.safetensors"
             }
           },
           {
-            "label": "d7a3fbcbacfc",
+            "label": "15feca86b2d8",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "vae_approx/taeltx2_3.safetensors"
             }
           },
           {
-            "label": "387e135ae010",
+            "label": "80945a80802e",
             "class_type": "VHS_VideoCombine",
             "inputs": {
               "crf": 19,
@@ -9132,11 +9149,14 @@
               "format": "video/h264-mp4",
               "frame_rate": 24.0,
               "images": [
-                "766038aff499",
+                "3cf5f8eee834",
                 0
               ],
+              "loop_count": 0,
+              "pingpong": false,
               "pix_fmt": "yuv420p",
               "save_metadata": true,
+              "save_output": true,
               "trim_to_audio": false
             }
           }
@@ -9845,74 +9865,74 @@
     {
       "id": "video/ltx2_3_t2v",
       "path": "ready_templates/video/ltx2_3_t2v.py",
-      "sha256": "c2825a16b85358b58aea6fba42baa0ab26b8f4daf4255de0383a428e07841581",
+      "sha256": "ef5539dd0cb909cbecab6c2e98ad6cd6a91cc56f0166ea0bfba500277d13c7c4",
       "canonical_form": {
         "nodes": [
           {
-            "label": "2a25839a752e",
+            "label": "a60c61bb49dc",
             "class_type": "CFGGuider",
             "inputs": {
               "cfg": 1,
               "model": [
-                "fe54238cb06d",
+                "da16799bdaaf",
                 0
               ],
               "negative": [
-                "0ccf1805ed49",
+                "acf4d374bbcb",
                 1
               ],
               "positive": [
-                "0ccf1805ed49",
+                "acf4d374bbcb",
                 0
               ]
             }
           },
           {
-            "label": "baf000dd01c5",
+            "label": "f535f42131c4",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "acbc7d81c9db",
+                "62998f2de127",
                 0
               ],
               "text": "A traditional Japanese tea ceremony takes place in a tatami room as a host carefully prepares matcha. Soft traditional koto music plays in the background, adding to the serene atmosphere. The bamboo whisk taps rhythmically against the ceramic bowl while water simmers in an iron kettle. Guests kneel in formal seiza position, watching in respectful silence. The host bows and presents the tea bowl, turning it precisely before offering it to the first guest with soft-spoken words."
             }
           },
           {
-            "label": "cf13546fee85",
+            "label": "f5c115b321cd",
             "class_type": "CLIPTextEncode",
             "inputs": {
               "clip": [
-                "acbc7d81c9db",
+                "62998f2de127",
                 0
               ],
               "text": "pc game, console game, video game, cartoon, childish, ugly"
             }
           },
           {
-            "label": "3cf7908eb0cc",
+            "label": "ea329b307652",
             "class_type": "CreateVideo",
             "inputs": {
               "fps": 24.0,
               "images": [
-                "5d19de61216d",
+                "2344822655e9",
                 0
               ]
             }
           },
           {
-            "label": "1341f5e47358",
+            "label": "3d54571b0e50",
             "class_type": "CreateVideo",
             "inputs": {
               "fps": 24.0,
               "images": [
-                "de38c9da19bf",
+                "29fa60b99f3c",
                 0
               ]
             }
           },
           {
-            "label": "c934ed9ee6f5",
+            "label": "519db1bc3797",
             "class_type": "EmptyLTXVLatentVideo",
             "inputs": {
               "batch_size": 1,
@@ -9922,7 +9942,7 @@
             }
           },
           {
-            "label": "d1f3afe8fc54",
+            "label": "59c113f62c43",
             "class_type": "GuiderParameters",
             "inputs": {
               "cfg": 3,
@@ -9930,7 +9950,7 @@
               "modality": "VIDEO",
               "modality_scale": 3,
               "parameters": [
-                "fa566df329e8",
+                "57cffe30245d",
                 0
               ],
               "perturb_attn": true,
@@ -9940,7 +9960,7 @@
             }
           },
           {
-            "label": "fa566df329e8",
+            "label": "57cffe30245d",
             "class_type": "GuiderParameters",
             "inputs": {
               "cfg": 7,
@@ -9954,21 +9974,21 @@
             }
           },
           {
-            "label": "383c481bf579",
+            "label": "64ad33f4dc0e",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
             }
           },
           {
-            "label": "fd22d20cdb9b",
+            "label": "f751ccbe655a",
             "class_type": "KSamplerSelect",
             "inputs": {
               "sampler_name": "euler_ancestral_cfg_pp"
             }
           },
           {
-            "label": "acbc7d81c9db",
+            "label": "62998f2de127",
             "class_type": "LTXAVTextEncoderLoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev.safetensors",
@@ -9977,131 +9997,99 @@
             }
           },
           {
-            "label": "5f54675b748d",
+            "label": "c3470f0ec0da",
             "class_type": "LTXFloatToInt",
             "inputs": {
-              "a": 24.0,
-              "rounding": 0
+              "a": 24.0
             }
           },
           {
-            "label": "be661b846d17",
+            "label": "bd2d5d117ebc",
             "class_type": "LTXVAudioVAEDecode",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "8079b74a908d",
                 0
               ],
               "samples": [
-                "35fd46d2e9c2",
+                "8aa9d0d139fd",
                 1
               ]
             }
           },
           {
-            "label": "e43a0dff068b",
+            "label": "5c6e26cf0ef3",
             "class_type": "LTXVAudioVAEDecode",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "8079b74a908d",
                 0
               ],
               "samples": [
-                "d046966d2f27",
+                "fb8eddb33e91",
                 1
               ]
             }
           },
           {
-            "label": "323f7a98dd4a",
+            "label": "8079b74a908d",
             "class_type": "LTXVAudioVAELoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev-fp8.safetensors"
             }
           },
           {
-            "label": "d08d4b20ff30",
+            "label": "8b8f49f3dcb8",
             "class_type": "LTXVConcatAVLatent",
             "inputs": {
               "audio_latent": [
-                "cb5e73bfdfd2",
+                "d92d135fc925",
                 0
               ],
               "video_latent": [
-                "85bd474de8c7",
+                "519db1bc3797",
                 0
               ]
             }
           },
           {
-            "label": "0ccf1805ed49",
+            "label": "acf4d374bbcb",
             "class_type": "LTXVConditioning",
             "inputs": {
               "frame_rate": 24.0,
               "negative": [
-                "cf13546fee85",
+                "f5c115b321cd",
                 0
               ],
               "positive": [
-                "baf000dd01c5",
+                "f535f42131c4",
                 0
               ]
             }
           },
           {
-            "label": "cb5e73bfdfd2",
+            "label": "d92d135fc925",
             "class_type": "LTXVEmptyLatentAudio",
             "inputs": {
               "audio_vae": [
-                "323f7a98dd4a",
+                "8079b74a908d",
                 0
               ],
               "batch_size": 1,
               "frame_rate": [
-                "5f54675b748d",
+                "c3470f0ec0da",
                 0
               ],
               "frames_number": 9
             }
           },
           {
-            "label": "85bd474de8c7",
-            "class_type": "LTXVImgToVideoConditionOnly",
-            "inputs": {
-              "bypass": true,
-              "image": [
-                "f9f8bda8e53c",
-                0
-              ],
-              "latent": [
-                "c934ed9ee6f5",
-                0
-              ],
-              "strength": 0.7,
-              "vae": [
-                "e9a9a40ea3e2",
-                2
-              ]
-            }
-          },
-          {
-            "label": "f9f8bda8e53c",
-            "class_type": "LTXVPreprocess",
-            "inputs": {
-              "image": [
-                "2d612da642e9",
-                0
-              ],
-              "img_compression": 18
-            }
-          },
-          {
-            "label": "ea3d0b9d341a",
+            "label": "05f4e5dd852b",
             "class_type": "LTXVScheduler",
             "inputs": {
               "base_shift": 0.95,
               "latent": [
-                "d08d4b20ff30",
+                "8b8f49f3dcb8",
                 0
               ],
               "max_shift": 2.05,
@@ -10111,235 +10099,214 @@
             }
           },
           {
-            "label": "d046966d2f27",
+            "label": "fb8eddb33e91",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "2b8fd10ccf7b",
+                "66e66d8d57e6",
                 0
               ]
             }
           },
           {
-            "label": "35fd46d2e9c2",
+            "label": "8aa9d0d139fd",
             "class_type": "LTXVSeparateAVLatent",
             "inputs": {
               "av_latent": [
-                "eadc8059ac14",
+                "9da4bf264f24",
                 0
               ]
             }
           },
           {
-            "label": "de38c9da19bf",
+            "label": "2344822655e9",
             "class_type": "LTXVTiledVAEDecode",
             "inputs": {
               "horizontal_tiles": 2,
               "last_frame_fix": false,
               "latents": [
-                "35fd46d2e9c2",
+                "8aa9d0d139fd",
                 0
               ],
               "overlap": 6,
               "vae": [
-                "e9a9a40ea3e2",
+                "943e9a17a899",
                 2
               ],
               "vertical_tiles": 2
             }
           },
           {
-            "label": "5d19de61216d",
+            "label": "29fa60b99f3c",
             "class_type": "LTXVTiledVAEDecode",
             "inputs": {
               "horizontal_tiles": 2,
               "last_frame_fix": false,
               "latents": [
-                "d046966d2f27",
+                "fb8eddb33e91",
                 0
               ],
               "overlap": 6,
               "vae": [
-                "e9a9a40ea3e2",
+                "943e9a17a899",
                 2
               ],
               "vertical_tiles": 2
             }
           },
           {
-            "label": "f59236cecbf9",
-            "class_type": "LoadImage",
-            "inputs": {
-              "image": "example.png"
-            }
-          },
-          {
-            "label": "97e7c19307c9",
+            "label": "493053c59744",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "ltxv/ltx2/ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
               "model": [
-                "e9a9a40ea3e2",
+                "943e9a17a899",
                 0
               ],
               "strength_model": 0.2
             }
           },
           {
-            "label": "fe54238cb06d",
+            "label": "da16799bdaaf",
             "class_type": "LoraLoaderModelOnly",
             "inputs": {
               "lora_name": "ltxv/ltx2/ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
               "model": [
-                "e9a9a40ea3e2",
+                "943e9a17a899",
                 0
               ],
               "strength_model": 0.5
             }
           },
           {
-            "label": "e9a9a40ea3e2",
+            "label": "943e9a17a899",
             "class_type": "LowVRAMCheckpointLoader",
             "inputs": {
               "ckpt_name": "ltx-2.3-22b-dev-fp8.safetensors",
               "dependencies": [
-                "acbc7d81c9db",
+                "62998f2de127",
                 0
               ]
             }
           },
           {
-            "label": "2a9affee133e",
+            "label": "8b2f544ef535",
             "class_type": "ManualSigmas",
             "inputs": {
               "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
             }
           },
           {
-            "label": "64b6a41b59c6",
+            "label": "d73089a93991",
             "class_type": "MultimodalGuider",
             "inputs": {
               "model": [
-                "97e7c19307c9",
+                "493053c59744",
                 0
               ],
               "negative": [
-                "0ccf1805ed49",
+                "acf4d374bbcb",
                 1
               ],
               "parameters": [
-                "d1f3afe8fc54",
+                "59c113f62c43",
                 0
               ],
               "positive": [
-                "0ccf1805ed49",
+                "acf4d374bbcb",
                 0
               ],
               "skip_blocks": "28"
             }
           },
           {
-            "label": "4ecd51f1258e",
+            "label": "e967cf545841",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 42
             }
           },
           {
-            "label": "bde4353da84c",
+            "label": "30e561a796b7",
             "class_type": "RandomNoise",
             "inputs": {
               "noise_seed": 43
             }
           },
           {
-            "label": "2d612da642e9",
-            "class_type": "ResizeImageMaskNode",
-            "inputs": {
-              "input": [
-                "f59236cecbf9",
-                0
-              ],
-              "longer_size": 384,
-              "resize_type": "scale longer dimension",
-              "resize_type.longer_size": 384,
-              "scale_method": "lanczos"
-            }
-          },
-          {
-            "label": "eadc8059ac14",
+            "label": "9da4bf264f24",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "2a25839a752e",
+                "a60c61bb49dc",
                 0
               ],
               "latent_image": [
-                "d08d4b20ff30",
+                "8b8f49f3dcb8",
                 0
               ],
               "noise": [
-                "bde4353da84c",
+                "30e561a796b7",
                 0
               ],
               "sampler": [
-                "fd22d20cdb9b",
+                "64ad33f4dc0e",
                 0
               ],
               "sigmas": [
-                "2a9affee133e",
+                "8b2f544ef535",
                 0
               ]
             }
           },
           {
-            "label": "2b8fd10ccf7b",
+            "label": "66e66d8d57e6",
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
               "guider": [
-                "64b6a41b59c6",
+                "d73089a93991",
                 0
               ],
               "latent_image": [
-                "d08d4b20ff30",
+                "8b8f49f3dcb8",
                 0
               ],
               "noise": [
-                "4ecd51f1258e",
+                "e967cf545841",
                 0
               ],
               "sampler": [
-                "383c481bf579",
+                "f751ccbe655a",
                 0
               ],
               "sigmas": [
-                "ea3d0b9d341a",
+                "05f4e5dd852b",
                 0
               ]
             }
           },
           {
-            "label": "c5ed79c7b6b9",
+            "label": "2bfd5c5d1df4",
             "class_type": "SaveVideo",
             "inputs": {
               "codec": "auto",
               "filename_prefix": "output_D",
               "format": "auto",
               "video": [
-                "1341f5e47358",
+                "ea329b307652",
                 0
               ]
             }
           },
           {
-            "label": "e6ea636a91f9",
+            "label": "b8fc44d591a6",
             "class_type": "SaveVideo",
             "inputs": {
               "codec": "auto",
               "filename_prefix": "output_F",
               "format": "auto",
               "video": [
-                "3cf7908eb0cc",
+                "3d54571b0e50",
                 0
               ]
             }
