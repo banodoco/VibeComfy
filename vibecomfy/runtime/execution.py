@@ -290,8 +290,15 @@ async def queue_server_prompt(
     bundle: WorkflowBundle,
     *,
     server_url: str | None = None,
-    client: ComfyClient | None = None,
+    client: Any | None = None,
 ) -> QueuedExecution:
+    """Queue one authorized prompt through ``client``'s own single submit.
+
+    ``client`` is whatever owns this attempt's one submit — a ``ComfyClient``
+    or a transport attempt — and the target it reports is the target the
+    record must already have been authorized for; the record never supplies
+    that target.
+    """
     api_dict = authorized_queue_payload(record, bundle)
     if client is None:
         if server_url is None:

@@ -4313,6 +4313,33 @@ async def _wait_for_server_history(
     )
     deadline = time.monotonic() + timeout_sec
     client = client if client is not None else ComfyClient(server_url)
+    # A held transport reports this attempt's own history-ready event: the
+    # prompt is announced on the route opened before it was submitted, so a
+    # push ends the wait, and its loss (or absence) is what polls the engine.
+    history_ready = getattr(client, "history_ready", None)
+    if callable(history_ready):
+        if await _await_history_ready(
+            history_ready, prompt_id, deadline=deadline, timeout_sec=timeout_sec
+        ):
+            history = await _read_server_history(
+                client, prompt_id, deadline=deadline, timeout_sec=timeout_sec
+            )
+            if not history:
+                raise _malformed_terminal_result(
+                    prompt_id, "history-ready event had no history entry"
+                )
+            if _history_outcome(history, prompt_id) == "pending":
+                raise _malformed_terminal_result(
+                    prompt_id, "history-ready event had a non-terminal status"
+                )
+            return history
+        return await _poll_server_history(
+            client,
+            prompt_id,
+            deadline=deadline,
+            timeout_sec=timeout_sec,
+            poll_interval_sec=poll_interval_sec,
+        )
     await_push = getattr(client, "await_prompt_completion", None)
     if await_push is not None:
         try:
@@ -4339,6 +4366,25 @@ async def _wait_for_server_history(
         timeout_sec=timeout_sec,
         poll_interval_sec=poll_interval_sec,
     )
+
+
+async def _await_history_ready(
+    history_ready: Any, prompt_id: str, *, deadline: float, timeout_sec: float
+) -> bool:
+    """Wait for the attempt's own history-ready event; every read is bounded.
+
+    ``False`` is the attempt reporting that it holds no push route for this
+    prompt — lost since it was submitted, or never held — and the caller then
+    reconciles the known prompt id from the engine's own history.
+    """
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec))
+    try:
+        ready = await asyncio.wait_for(history_ready(prompt_id), timeout=remaining)
+    except asyncio.TimeoutError as exc:
+        raise TimeoutError(_prompt_timeout_message(prompt_id, timeout_sec)) from exc
+    return bool(ready)
 
 
 async def _await_pushed_completion(

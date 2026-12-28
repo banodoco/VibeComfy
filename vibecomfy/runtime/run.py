@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import inspect
 import json
 import logging
 import os
+import sys
 import threading
 import time
 import uuid
@@ -431,6 +433,59 @@ async def retry_delivery(
 
 
 async def run(
+    record: ApprovedProjectionRecord,
+    bundle: WorkflowBundle,
+    *,
+    server_url: str | None = None,
+    backend: str = "api",
+    config: SessionConfig | None = None,
+    ensure_models: bool = False,
+    shared_models_root: str | Path | None = None,
+    strict_drift: bool | None = None,
+    chain_id: str | None = None,
+    parent_run_id: str | None = None,
+    schema_provider: Any | None = None,
+    dependency_mode: str = "reuse",
+    runtime_target: Mapping[str, Any] | None = None,
+    dependency_report: Mapping[str, Any] | None = None,
+    run_context: RunContext | None = None,
+    server_client: Any | None = None,
+    artifact_client: Any | None = None,
+    on_event: Any = None,
+) -> RunResult:
+    # An injected object is this run's attempt, and its owner keeps it: this
+    # run releases the attempt it was handed and never closes what it does not
+    # own. The run below owns, and closes, the transport it holds itself.
+    try:
+        return await _run_impl(
+            record, bundle, server_url=server_url, backend=backend, config=config,
+            ensure_models=ensure_models, shared_models_root=shared_models_root,
+            strict_drift=strict_drift, chain_id=chain_id, parent_run_id=parent_run_id,
+            schema_provider=schema_provider, dependency_mode=dependency_mode,
+            runtime_target=runtime_target, dependency_report=dependency_report,
+            run_context=run_context, server_client=server_client,
+            artifact_client=artifact_client, on_event=on_event,
+        )
+    finally:
+        _release_injected_attempt(server_client, sys.exc_info()[1])
+
+
+def _release_injected_attempt(client: Any, primary_error: Any) -> None:
+    """Release an injected attempt; a client that owns no attempt is left be."""
+    release = getattr(client, "release_attempt", None)
+    if not callable(release):
+        return
+    try:
+        released = release()
+        if inspect.isawaitable(released):
+            released.close()
+    except Exception as exc:
+        if primary_error is None:
+            raise
+        primary_error.add_note(f"attempt cleanup failed: {exc}")
+
+
+async def _run_impl(
     record: ApprovedProjectionRecord,
     bundle: WorkflowBundle,
     *,
