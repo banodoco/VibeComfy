@@ -90,6 +90,11 @@ def test_overlapping_copied_context_keeps_inner_read_set_alive(tmp_path, monkeyp
     swapped = []
     original_journal = bundle._write_publish_transaction
     count = 0
+    # The count is where the swap lands inside the inner emission, not a
+    # contract on how many lookups an emission makes: the published pair now
+    # reuses the roster its own canonicalization derived, so an emission makes
+    # fewer class lookups than it did before that reuse (Plan 54 SP-28).
+    swap_at = 10
     def lookup(name, **kwargs):
         nonlocal count
         if threading.current_thread() is not thread:
@@ -98,12 +103,16 @@ def test_overlapping_copied_context_keeps_inner_read_set_alive(tmp_path, monkeyp
         try:
             return original_lookup(name, **kwargs)
         finally:
-            if count == 30:
+            if count == swap_at:
                 reached.set()
                 assert finished.wait(20)
     def read(path):
         value = original_read(path)
-        if threading.current_thread() is thread and count == 30 and path == cache / 'index.json' and not swapped:
+        # Swap the committed generation inside the inner emission, after the
+        # outer one has published and released the inner thread; the inner read
+        # set must still refuse rather than silently reuse the old generation.
+        if (threading.current_thread() is thread and path == cache / 'index.json'
+                and finished.is_set() and not swapped):
             path.write_text('[]', encoding='utf-8')
             swapped.append(True)
         return value
@@ -132,7 +141,7 @@ def test_overlapping_copied_context_keeps_inner_read_set_alive(tmp_path, monkeyp
         if thread:
             thread.join(20)
     assert thread is not None and not thread.is_alive()
-    assert count >= 30 and swapped
+    assert count >= swap_at and swapped
     assert len(results) == 1 and isinstance(results[0], ObjectInfoCacheCorruptError)
     assert not inner.exists() and not inner.with_suffix('.vibe.json').exists()
 
