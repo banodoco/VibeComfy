@@ -2193,10 +2193,16 @@ def _approval_preconditions(
         get_schema = getattr(schema_provider, "get_schema", None)
         if not callable(get_schema):
             get_schema = getattr(schema_provider, "get", None)
+        # A bound, queryable provider is the schema authority: whatever it
+        # advertises is the whole class inventory for this target, so a class
+        # it does not resolve (and no genuine local pack witnesses) is
+        # genuinely absent.  ``CORE_COMFY_CLASSES`` is only an advisory,
+        # generated stand-in for the case where no provider can answer at all.
+        schema_provider_answered = callable(get_schema)
         schema_classes = {
             str(node.class_type)
             for node in workflow.nodes.values()
-            if callable(get_schema) and get_schema(str(node.class_type)) is not None
+            if schema_provider_answered and get_schema(str(node.class_type)) is not None
         }
         declared_missing_nodes = {
             str(class_type)
@@ -2206,11 +2212,17 @@ def _approval_preconditions(
         # being executable Comfy classes.  It must not turn into a false
         # "genuinely absent" runtime dependency.
         ui_only_classes = {"Note", "MarkdownNote", "Label (rgthree)"}
+        # Only fall back to the advisory generated set when no authoritative
+        # provider answered; otherwise it would mask a real absence.  The
+        # sealed target ``/object_info`` (plan 133 ``M9``) stays the runtime
+        # authority, so a core-looking class the provider omits must still be
+        # refused rather than silently satisfied (plan 146 DP-3 regression).
+        advisory_core_classes = frozenset() if schema_provider_answered else set(CORE_COMFY_CLASSES)
         missing_classes = sorted(
             ({str(node.class_type) for node in workflow.nodes.values()} | declared_missing_nodes)
             - schema_classes
             - known_pack_classes
-            - set(CORE_COMFY_CLASSES)
+            - advisory_core_classes
             - ui_only_classes
         )
     except Exception as exc:
