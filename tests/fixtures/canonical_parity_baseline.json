@@ -141,6 +141,235 @@
       }
     },
     {
+      "id": "audio/hunyuan_video_foley",
+      "path": "ready_templates/audio/hunyuan_video_foley.py",
+      "sha256": "73670dca71b394a94f6ae6e9b2316d7143b6ee4784059e60b04503dddc0f238f",
+      "canonical_form": {
+        "nodes": [
+          {
+            "label": "ce4302833a10",
+            "class_type": "DACHunyuanVAEDecode",
+            "inputs": {
+              "samples": [
+                "c241b86ece09",
+                0
+              ],
+              "unload_models_after_use": true,
+              "vae": [
+                "aba1dc4aa16c",
+                0
+              ]
+            }
+          },
+          {
+            "label": "e145a72c0d7d",
+            "class_type": "GetVideoComponents",
+            "inputs": {
+              "video": [
+                "69902e318a66",
+                0
+              ]
+            }
+          },
+          {
+            "label": "0a12d1883e8b",
+            "class_type": "HunyuanFoleyModelLoader",
+            "inputs": {
+              "foley_checkpoint_name": "hunyuanvideo_foley_xl.pth",
+              "model_path_name": "hunyuan_foley"
+            }
+          },
+          {
+            "label": "c241b86ece09",
+            "class_type": "HunyuanFoleySampler",
+            "inputs": {
+              "foley_model": [
+                "0a12d1883e8b",
+                0
+              ],
+              "fps": [
+                "e145a72c0d7d",
+                2
+              ],
+              "guidance_scale": 4.5,
+              "negative_prompt": "noisy, harsh",
+              "prompt": "Synchronized footsteps on gravel.",
+              "seed": 123,
+              "steps": 50,
+              "video_frames": [
+                "e145a72c0d7d",
+                0
+              ]
+            }
+          },
+          {
+            "label": "aba1dc4aa16c",
+            "class_type": "LoadDACHunyuanVAE",
+            "inputs": {
+              "vae_name": "hunyuan_foley/vae_128d_48k.pth"
+            }
+          },
+          {
+            "label": "69902e318a66",
+            "class_type": "LoadVideo",
+            "inputs": {
+              "file": "foley-input.mp4"
+            }
+          },
+          {
+            "label": "f3d2a45952d2",
+            "class_type": "SaveAudio",
+            "inputs": {
+              "audio": [
+                "ce4302833a10",
+                0
+              ],
+              "filename_prefix": "audio/hunyuan_video_foley"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "audio/minimax_music_3",
+      "path": "ready_templates/audio/minimax_music_3.py",
+      "sha256": "f828e4d31484c9c7bf8389e8c90334689c641005cc25c0c817b21da8999f9b1f",
+      "canonical_form": {
+        "nodes": [
+          {
+            "label": "15b1daa0e4bc",
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+              "device": "default",
+              "type": "minimax"
+            }
+          },
+          {
+            "label": "fc63652ea37d",
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "dd77e52dc719",
+                0
+              ]
+            }
+          },
+          {
+            "label": "b0269733ecbd",
+            "class_type": "EmptyMiniMaxMusic3LatentAudio",
+            "inputs": {
+              "batch_size": 1,
+              "seconds": [
+                "dd77e52dc719",
+                1
+              ]
+            }
+          },
+          {
+            "label": "7c2ca64868a6",
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1.7,
+              "denoise": 1.0,
+              "latent_image": [
+                "b0269733ecbd",
+                0
+              ],
+              "model": [
+                "121511a4719d",
+                0
+              ],
+              "negative": [
+                "fc63652ea37d",
+                0
+              ],
+              "positive": [
+                "dd77e52dc719",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": [
+                "f88cd52797ed",
+                0
+              ],
+              "steps": 30
+            }
+          },
+          {
+            "label": "dd77e52dc719",
+            "class_type": "MiniMaxMusic3TextEncode",
+            "inputs": {
+              "caption": "",
+              "cfg_scale": 1.7,
+              "clip": [
+                "15b1daa0e4bc",
+                0
+              ],
+              "lyrics": "",
+              "max_duration": 60.0,
+              "seed": [
+                "f88cd52797ed",
+                0
+              ],
+              "top_k": 50
+            }
+          },
+          {
+            "label": "c54cf30d0ba0",
+            "class_type": "SaveAudioMP3",
+            "inputs": {
+              "audio": [
+                "2317f2544c3c",
+                0
+              ],
+              "filename_prefix": "audio/minimax_music_3",
+              "quality": "V0"
+            }
+          },
+          {
+            "label": "f88cd52797ed",
+            "class_type": "SeedNode",
+            "inputs": {
+              "seed": 123
+            }
+          },
+          {
+            "label": "121511a4719d",
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "minimax_music3_dit_int8_convrot.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          {
+            "label": "2317f2544c3c",
+            "class_type": "VAEDecodeAudioTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "7c2ca64868a6",
+                0
+              ],
+              "tile_size": 1536,
+              "vae": [
+                "14c1328678dc",
+                0
+              ]
+            }
+          },
+          {
+            "label": "14c1328678dc",
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "minimax_music3_dav.safetensors"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "audio/qwen3_tts_custom_voice",
       "path": "ready_templates/audio/qwen3_tts_custom_voice.py",
       "sha256": "998fbbb20a9dd9e835d4cd6f130997bd956d6e02576de95ae8c704c51c7dec37",
@@ -2300,6 +2529,169 @@
       }
     },
     {
+      "id": "edit/qwen_image_2_1_turbo_edit",
+      "path": "ready_templates/edit/qwen_image_2_1_turbo_edit.py",
+      "sha256": "9be803746a4787edd9a864c0044ce406d852cb29d0b72d3125cc2740ac70f0af",
+      "canonical_form": {
+        "nodes": [
+          {
+            "label": "f3e21b1f8a2e",
+            "class_type": "CFGGuider",
+            "inputs": {
+              "cfg": 1.0,
+              "model": [
+                "38683b13ca25",
+                0
+              ],
+              "negative": [
+                "f47d5689f425",
+                1
+              ],
+              "positive": [
+                "f47d5689f425",
+                0
+              ]
+            }
+          },
+          {
+            "label": "a893267e5691",
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+              "type": "qwen_image"
+            }
+          },
+          {
+            "label": "dcc9384e48d1",
+            "class_type": "KSamplerSelect",
+            "inputs": {
+              "sampler_name": "euler"
+            }
+          },
+          {
+            "label": "1768b400a08e",
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "input.png"
+            }
+          },
+          {
+            "label": "d94414c32846",
+            "class_type": "ManualSigmas",
+            "inputs": {
+              "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+            }
+          },
+          {
+            "label": "38683b13ca25",
+            "class_type": "QwenImage21Cache",
+            "inputs": {
+              "device": "auto",
+              "dtype": "default",
+              "model": [
+                "586befa7da68",
+                0
+              ]
+            }
+          },
+          {
+            "label": "a7986539f165",
+            "class_type": "RandomNoise",
+            "inputs": {
+              "noise_seed": 0
+            }
+          },
+          {
+            "label": "662bdf279a79",
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+              "guider": [
+                "f3e21b1f8a2e",
+                0
+              ],
+              "latent_image": [
+                "f47d5689f425",
+                2
+              ],
+              "noise": [
+                "a7986539f165",
+                0
+              ],
+              "sampler": [
+                "dcc9384e48d1",
+                0
+              ],
+              "sigmas": [
+                "d94414c32846",
+                0
+              ]
+            }
+          },
+          {
+            "label": "79df9b33b7e9",
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "Qwen_image_2.1",
+              "images": [
+                "741fccabc74f",
+                0
+              ]
+            }
+          },
+          {
+            "label": "f47d5689f425",
+            "class_type": "TextEncodeQwenImage21",
+            "inputs": {
+              "clip": [
+                "a893267e5691",
+                0
+              ],
+              "images.image_1": [
+                "1768b400a08e",
+                0
+              ],
+              "negative_prompt": "",
+              "prompt": "",
+              "resolution": 0,
+              "vae": [
+                "e3606f58a55a",
+                0
+              ]
+            }
+          },
+          {
+            "label": "586befa7da68",
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          {
+            "label": "741fccabc74f",
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "662bdf279a79",
+                0
+              ],
+              "vae": [
+                "e3606f58a55a",
+                0
+              ]
+            }
+          },
+          {
+            "label": "e3606f58a55a",
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "edit/qwen_image_edit",
       "path": "ready_templates/edit/qwen_image_edit.py",
       "sha256": "04f383ba1c8a8d97d39e48c645167979c0ea633890347e3b7c25c8e49c919bfe",
@@ -3320,6 +3712,163 @@
       }
     },
     {
+      "id": "image/qwen_image_2_1_turbo",
+      "path": "ready_templates/image/qwen_image_2_1_turbo.py",
+      "sha256": "c6334da92a37de3dace6916e6f37e8c1b24d0b21b7e8557101377561a883168f",
+      "canonical_form": {
+        "nodes": [
+          {
+            "label": "bcc9a2bd5948",
+            "class_type": "CFGGuider",
+            "inputs": {
+              "cfg": 1.0,
+              "model": [
+                "704c4c3673ae",
+                0
+              ],
+              "negative": [
+                "15ae7f6afc64",
+                1
+              ],
+              "positive": [
+                "15ae7f6afc64",
+                0
+              ]
+            }
+          },
+          {
+            "label": "164f931c2885",
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+              "type": "qwen_image"
+            }
+          },
+          {
+            "label": "5cc88e4c495b",
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "batch_size": 1,
+              "height": 1024,
+              "width": 1024
+            }
+          },
+          {
+            "label": "d55d7dcf0e43",
+            "class_type": "KSamplerSelect",
+            "inputs": {
+              "sampler_name": "euler"
+            }
+          },
+          {
+            "label": "56e85e8396a8",
+            "class_type": "ManualSigmas",
+            "inputs": {
+              "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+            }
+          },
+          {
+            "label": "704c4c3673ae",
+            "class_type": "QwenImage21Cache",
+            "inputs": {
+              "device": "auto",
+              "dtype": "default",
+              "model": [
+                "9da90369a83d",
+                0
+              ]
+            }
+          },
+          {
+            "label": "c14d80621816",
+            "class_type": "RandomNoise",
+            "inputs": {
+              "noise_seed": 0
+            }
+          },
+          {
+            "label": "c8157e90bc54",
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+              "guider": [
+                "bcc9a2bd5948",
+                0
+              ],
+              "latent_image": [
+                "5cc88e4c495b",
+                0
+              ],
+              "noise": [
+                "c14d80621816",
+                0
+              ],
+              "sampler": [
+                "d55d7dcf0e43",
+                0
+              ],
+              "sigmas": [
+                "56e85e8396a8",
+                0
+              ]
+            }
+          },
+          {
+            "label": "7f74a71d7c34",
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "Qwen_image_2.1",
+              "images": [
+                "77bfa556e197",
+                0
+              ]
+            }
+          },
+          {
+            "label": "15ae7f6afc64",
+            "class_type": "TextEncodeQwenImage21",
+            "inputs": {
+              "clip": [
+                "164f931c2885",
+                0
+              ],
+              "negative_prompt": "",
+              "prompt": "",
+              "resolution": 1024
+            }
+          },
+          {
+            "label": "9da90369a83d",
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          {
+            "label": "77bfa556e197",
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "c8157e90bc54",
+                0
+              ],
+              "vae": [
+                "dcd1198a9f4b",
+                0
+              ]
+            }
+          },
+          {
+            "label": "dcd1198a9f4b",
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "image/z_image",
       "path": "ready_templates/image/z_image.py",
       "sha256": "8e7c70d82c7ca465cff6cf7f0912b408a05ae51c1eadf8b979ca3394f3393191",
@@ -3589,6 +4138,133 @@
           },
           {
             "label": "53f037920d4e",
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "image/z_image_turbo",
+      "path": "ready_templates/image/z_image_turbo.py",
+      "sha256": "b3656d6e0f7d5e3c5c0f69a6dcbd1ca753913566c216be89ea4ed4d981ad2aa1",
+      "canonical_form": {
+        "nodes": [
+          {
+            "label": "95e20f2bdc29",
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen_3_4b.safetensors",
+              "type": "lumina2"
+            }
+          },
+          {
+            "label": "2e0c0304758a",
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "95e20f2bdc29",
+                0
+              ],
+              "text": ""
+            }
+          },
+          {
+            "label": "2791c53abb8c",
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "95e20f2bdc29",
+                0
+              ],
+              "text": "A compact red cube on a clean white tabletop, product-photo lighting."
+            }
+          },
+          {
+            "label": "5de34d911b66",
+            "class_type": "EmptySD3LatentImage",
+            "inputs": {
+              "batch_size": 1,
+              "height": 1024,
+              "width": 1024
+            }
+          },
+          {
+            "label": "3fb13a7eb399",
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1.0,
+              "denoise": 1.0,
+              "latent_image": [
+                "5de34d911b66",
+                0
+              ],
+              "model": [
+                "c3cf40458b7e",
+                0
+              ],
+              "negative": [
+                "2e0c0304758a",
+                0
+              ],
+              "positive": [
+                "2791c53abb8c",
+                0
+              ],
+              "sampler_name": "res_multistep",
+              "scheduler": "simple",
+              "seed": 0,
+              "steps": 8
+            }
+          },
+          {
+            "label": "c3cf40458b7e",
+            "class_type": "ModelSamplingAuraFlow",
+            "inputs": {
+              "model": [
+                "8ccd719ab79b",
+                0
+              ],
+              "shift": 3
+            }
+          },
+          {
+            "label": "491b352b7f4c",
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "z-image-turbo",
+              "images": [
+                "6824a15e5944",
+                0
+              ]
+            }
+          },
+          {
+            "label": "8ccd719ab79b",
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "z_image_turbo_bf16.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          {
+            "label": "6824a15e5944",
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "3fb13a7eb399",
+                0
+              ],
+              "vae": [
+                "fd6cf57d239c",
+                0
+              ]
+            }
+          },
+          {
+            "label": "fd6cf57d239c",
             "class_type": "VAELoader",
             "inputs": {
               "vae_name": "ae.safetensors"
