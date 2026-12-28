@@ -467,10 +467,10 @@ async def run(
             artifact_client=artifact_client, on_event=on_event,
         )
     finally:
-        _release_injected_attempt(server_client, sys.exc_info()[1])
+        await _release_injected_attempt(server_client, sys.exc_info()[1])
 
 
-def _release_injected_attempt(client: Any, primary_error: Any) -> None:
+async def _release_injected_attempt(client: Any, primary_error: Any) -> None:
     """Release an injected attempt; a client that owns no attempt is left be."""
     release = getattr(client, "release_attempt", None)
     if not callable(release):
@@ -478,7 +478,7 @@ def _release_injected_attempt(client: Any, primary_error: Any) -> None:
     try:
         released = release()
         if inspect.isawaitable(released):
-            released.close()
+            await released
     except Exception as exc:
         if primary_error is None:
             raise
