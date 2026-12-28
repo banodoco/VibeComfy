@@ -326,13 +326,16 @@ def build() -> VibeWorkflow:
     ltxvimgtovideoinplacekj = LTXVImgToVideoInplaceKJ(
         _id='210',
         num_images='2',
-        strength_1=0.7,
-        index_1=0.7,
-        widget_3=0,
-        widget_4=-1,
         latent=emptyltxvlatentvideo,
         vae=vaeloader_2,
-        **{'num_images.image_1': ltxvpreprocess_2, 'num_images.image_2': ltxvpreprocess},
+        **{
+            'num_images.strength_1': 0.7,
+            'num_images.strength_2': 0.7,
+            'num_images.index_1': 0,
+            'num_images.index_2': -1,
+            'num_images.image_1': ltxvpreprocess_2,
+            'num_images.image_2': ltxvpreprocess,
+        },
     )
 
     ltx2attentiontunerpatch = LTX2AttentionTunerPatch(
@@ -428,11 +431,13 @@ def build() -> VibeWorkflow:
     ltxvimgtovideoinplacekj_2 = LTXVImgToVideoInplaceKJ(
         _id='2105',
         num_images='1',
-        strength_1=1,
-        index_1=0,
         latent=ltxvlatentupsampler,
         vae=vaeloader_2,
-        **{'num_images.strength_1': 0.5, 'num_images.image_1': resizeimagesbylongeredge_2},
+        **{
+            'num_images.strength_1': 0.5,
+            'num_images.index_1': 0,
+            'num_images.image_1': resizeimagesbylongeredge_2,
+        },
     )
 
     positive_2, negative_2, latent = LTXVAddGuide(
