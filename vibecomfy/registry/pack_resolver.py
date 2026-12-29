@@ -618,8 +618,9 @@ def resolve_pack(
     allow_remote_lookup: bool = True,
     cache_root: Path | None = None,
     client: RegistryHTTPClient | None = None,
+    write_cache: bool = True,
 ) -> PackResolution:
-    """Resolve a ComfyUI class name or pack slug/name to a structured pack ref."""
+    """Resolve a class or pack. With write_cache=False, cache misses stay in memory."""
     query = class_name_or_slug.strip()
     normalized_aux_id = _normalize_optional(aux_id)
     if not query:
@@ -662,7 +663,8 @@ def resolve_pack(
     if not allow_remote_lookup:
         raise PackNotFoundError(f"remote lookup disabled for {query!r}")
 
-    registry = _ComfyRegistryClient(cache_root=cache_root or DEFAULT_CACHE_ROOT, client=client)
+    registry = _ComfyRegistryClient(cache_root=cache_root or DEFAULT_CACHE_ROOT, client=client,
+                                    write_cache=write_cache)
     if _looks_like_class_name(query):
         resolution = registry.resolve_class(query)
         if resolution is not None:
@@ -1130,8 +1132,10 @@ class _ComfyRegistryClient:
         client: RegistryHTTPClient | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         deadline: float | None = None,
+        write_cache: bool = True,
     ):
         self.cache_root = cache_root
+        self.write_cache = write_cache
         self.client = client or httpx.Client(timeout=timeout_seconds, follow_redirects=True)
         self.timeout_seconds = timeout_seconds
         self.deadline = deadline
@@ -1284,6 +1288,8 @@ class _ComfyRegistryClient:
         else:
             response.raise_for_status()
             payload = response.json()
+        if not self.write_cache:
+            return payload, False
         try:
             _atomic_write_json(cache_file, payload)
         except (OSError, ValueError) as exc:
