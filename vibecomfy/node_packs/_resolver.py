@@ -19,9 +19,11 @@ never a silent proposal. Real SHA-256 verification stays in ``sync_models``.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, Sequence
+from urllib.parse import urlsplit
 
 GIT_SHA_LENGTH = 40
 LFS_OID_LENGTH = 64
@@ -94,10 +96,10 @@ def _ref(source: Any) -> Any:
 
 
 def _repo_of(ref: Any) -> str | None:
-    for name in ("source", "url"):
-        value = getattr(ref, name, None)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
+    # PackRef.source identifies the provider. Legacy adapters put a URL there.
+    value = getattr(ref, "url", None) or getattr(ref, "source", None)
+    if isinstance(value, str) and value.strip().startswith("https://"):
+        return value.strip()
     return None
 
 
@@ -182,21 +184,28 @@ def resolve_candidates(
 def _default_resolve_pack(class_type: str) -> Any:
     from vibecomfy.registry.pack_resolver import resolve_pack
 
-    return resolve_pack(class_type)
+    return resolve_pack(class_type, write_cache=False)
 
 
-def _default_ls_remote(repo: str, ref: str) -> str | None:
-    """Confirm *ref* on *repo* without cloning; never allow a protocol prompt."""
+def _default_ls_remote(repo: str, commit: str) -> str | None:
+    """Check advertised object IDs. A commit is not a ref-name pattern."""
+    parsed = urlsplit(repo)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or parsed.query or parsed.fragment or "\\" in repo or any(c.isspace() for c in repo)):
+        return None
     process = subprocess.run(
-        ["git", "-c", "protocol.allow=never", "ls-remote", "--exit-code", repo, ref],
-        capture_output=True, text=True, check=False,
+        ["git", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+         "-c", "credential.helper=", "ls-remote", "--exit-code", "--", repo],
+        capture_output=True, text=True, check=False, timeout=30,
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "",
+             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
     )
     if process.returncode != 0:
         return None
     for line in process.stdout.splitlines():
         sha, _, name = line.partition("\t")
-        if name.strip() == ref and _is_hex(sha.strip(), GIT_SHA_LENGTH):
-            return sha.strip()
+        if sha.lower() == commit.lower() and (name == "HEAD" or name.startswith("refs/")):
+            return commit
     return None
 
 
