@@ -15,7 +15,11 @@ from vibecomfy.patches.resolution import resolution
 from vibecomfy.porting.parity import compile_equivalent
 from vibecomfy.registry import ready as ready_registry
 from vibecomfy.registry.ready import ready_template_ids, ready_template_source_info
-from tests._template_fixtures import template_fixture_ids, workflow_from_template_fixture
+from tests._template_fixtures import (
+    template_fixture_ids,
+    template_fixture_path,
+    workflow_from_template_fixture,
+)
 from vibecomfy.registry.ready_template import (
     _merge_requirements,
     apply_ready_template_policy,
@@ -1111,6 +1115,24 @@ def test_ready_template_build_has_category_qualified_metadata() -> None:
     assert workflow.id == "edit/qwen_image_edit"
     assert workflow.metadata["ready_template"] == "edit/qwen_image_edit"
     assert workflow.metadata["workflow_template"] == "qwen_image_edit"
+
+
+def test_ready_template_staged_python_keeps_declared_ready_identity(tmp_path: Path) -> None:
+    """A promoted copy keeps its canonical ready id instead of a bare stem (#6717).
+
+    The generation catalog stages a ready template outside ``ready_templates/``
+    before publishing the bundle, so the directory prefix is gone and identity
+    has to come from the declared ``provenance['ready_id']``.
+    """
+    from vibecomfy.cli_loader import load_workflow_any
+
+    staged = tmp_path / "z_image_turbo.py"
+    staged.write_bytes(template_fixture_path("image/z_image_turbo").read_bytes())
+
+    workflow = load_workflow_any(str(staged))
+
+    assert workflow.id == "image/z_image_turbo"
+    assert workflow.metadata["ready_template"] == "image/z_image_turbo"
 
 
 def test_ready_template_preserves_core_requirements_and_upstream_pack_provenance() -> None:
