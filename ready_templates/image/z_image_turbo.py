@@ -33,7 +33,7 @@ READY_METADATA = ReadyMetadata.build(
     unbound_inputs={},
     models=MODELS,
     approach='Official Z-Image Turbo weights and eight-step sampling',
-    provenance={'source_workflow': 'ready_templates/sources/official/image/z_image_turbo.json'},
+    provenance={'source_workflow': 'ready_templates/sources/official/image/z_image_turbo.json', 'ready_id': 'image/z_image_turbo'},
 )
 
 
