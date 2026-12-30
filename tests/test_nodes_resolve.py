@@ -2,7 +2,11 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from dataclasses import dataclass
+
+import httpx
+import pytest
 
 from vibecomfy.node_packs._resolver import (
     GIT_SHA_LENGTH,
@@ -16,6 +20,57 @@ LFS_OID = "b" * LFS_OID_LENGTH
 SHA1_BLOB = "c" * GIT_SHA_LENGTH
 HF_URL = "https://huggingface.co/example/models"
 PACK = "https://github.com/example/pack"
+
+
+def test_default_proposal_reads_cold_registry_without_writing(tmp_path, monkeypatch):
+    from vibecomfy.registry import pack_resolver
+
+    cache = tmp_path / "cold"
+    monkeypatch.setattr(pack_resolver, "DEFAULT_CACHE_ROOT", cache)
+
+    def forbid_write(*args, **kwargs):
+        pytest.fail("read-only resolution attempted to cache registry results")
+
+    def get(client, url, **kwargs):
+        assert url.endswith("/comfy-nodes/UnknownA/node")
+        return httpx.Response(200, request=httpx.Request("GET", url), json={
+            "id": "example-pack", "repository": PACK, "commit": COMMIT,
+        })
+
+    def advertise(args, **kwargs):
+        assert args[args.index("ls-remote"):] == ["ls-remote", "--exit-code", "--", PACK]
+        assert "protocol.allow=never" in args and "protocol.https.allow=always" in args
+        assert kwargs["env"]["GIT_TERMINAL_PROMPT"] == "0"
+        assert 0 < kwargs["timeout"] <= 30
+        return subprocess.CompletedProcess(args, 0, stdout=(
+            f"{'b' * 40}\tHEAD\n{COMMIT}\trefs/heads/main\n"))
+
+    monkeypatch.setattr(pack_resolver, "_atomic_write_json", forbid_write)
+    monkeypatch.setattr(httpx.Client, "get", get)
+    monkeypatch.setattr(subprocess, "run", advertise)
+    report = resolve_candidates(classes=["UnknownA"])
+    assert report.refused == ()
+    assert report.to_dict()["classes"] == [{"repo": PACK, "commit": COMMIT, "classes": ["UnknownA"]}]
+    assert not cache.exists()
+
+
+def test_default_proposal_rejects_an_unadvertised_id_even_if_it_names_a_ref(monkeypatch):
+    from vibecomfy.registry.pack_resolver import PackRef, PackResolution
+
+    ref = PackRef(slug="pack", source="git", url=PACK, commit=COMMIT)
+    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: subprocess.CompletedProcess(
+        args, 0, stdout=f"{'b' * 40}\trefs/heads/{COMMIT}\n"))
+    report = resolve_candidates(classes=["UnknownA"], resolve_pack=lambda name: PackResolution(name, "class", ref))
+    assert report.classes == ()
+    assert "does not confirm" in report.refused[0].reason
+
+
+@pytest.mark.parametrize("source", ["git", "file:///tmp/pack", "http://example.org/pack", "ssh://example.org/pack"])
+def test_default_proposal_does_not_run_git_for_non_https_sources(source, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("unexpected git invocation"))
+    report = resolve_candidates(classes=["UnknownA"], resolve_pack=lambda _: FakeRef(source, COMMIT))
+    assert report.classes == ()
+    assert len(report.refused) == 1
 
 
 @dataclass(frozen=True)
