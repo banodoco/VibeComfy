@@ -154,6 +154,15 @@ jobs:
           make PYTHON=.venv/bin/python PARITY_REPORT=out/parity/canonical-parity-report.json parity
           status=$?
           echo "canonical parity exit status: $status"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::canonical parity exited $status here; see the test-ubuntu-latest-parity-report artifact for the named per-item diff."
+          fi
+          {
+            echo "### Canonical parity per-item report"
+            echo ""
+            echo "The check exited \`$status\` in this evidence step; \`make ci\` above is the job's gate."
+            echo "Artifact: \`test-ubuntu-latest-parity-report\`."
+          } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
       - name: Upload canonical parity report
