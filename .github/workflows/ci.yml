@@ -135,13 +135,26 @@ jobs:
       - name: Run maintained fast repo gate
         # Makefile is the local/GitHub contract for repo hygiene, the bounded
         # fast Python tier, browser smoke, snapshot freshness, the Comfy
-        # oracle, and the IR boundary checker. PARITY_REPORT only adds the
-        # machine-readable per-item parity report; the gate's exit status is
-        # unchanged.
-        run: >-
-          make PYTHON=.venv/bin/python
-          PYTEST=".venv/bin/python -m pytest -rA"
-          PARITY_REPORT=out/parity/canonical-parity-report.json ci
+        # oracle, and the IR boundary checker.
+        run: make PYTHON=.venv/bin/python PYTEST=".venv/bin/python -m pytest -rA" ci
+
+      - name: Check canonical ready-template parity for the per-item report
+        # Evidence only, a second invocation of the same tool the
+        # canonical-parity workflow runs, so the report exists even on a base
+        # where `make ci` stops before its own parity goal.
+        #
+        # continue-on-error keeps the job's conclusion exactly what `make ci`
+        # above says: the step is not a gate, and parity is inside `make ci`'s
+        # own goal list, so a red parity result still fails the job through the
+        # gate step. The exit status is recorded, never swallowed or inverted.
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          make PYTHON=.venv/bin/python PARITY_REPORT=out/parity/canonical-parity-report.json parity
+          status=$?
+          echo "canonical parity exit status: $status"
+          exit $status
 
       - name: Upload canonical parity report
         # Reporting only. Runs even when the gate above failed.
