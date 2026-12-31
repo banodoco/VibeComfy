@@ -77,6 +77,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Check all current eligible templates. This is the default and kept for explicit CI readability.",
     )
     parser.add_argument("--json", action="store_true", help="Emit a JSON report.")
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help="Also write the JSON report to this path. Reporting only: never an exit-status input.",
+    )
     args = parser.parse_args(argv)
 
     if args.update:
@@ -92,6 +98,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ],
                 "skipped": payload["skipped"],
             }
+            _write_report(report, args.report)
             _print_report(report, json_output=args.json)
             return 1
         args.baseline.parent.mkdir(parents=True, exist_ok=True)
@@ -102,10 +109,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             "baseline": str(args.baseline),
             "template_count": payload["template_count"],
         }
+        _write_report(report, args.report)
         _print_report(report, json_output=args.json)
         return 0
 
     report = check_baseline(args.baseline, ready_root=args.ready_root)
+    _write_report(report, args.report)
     _print_report(report, json_output=args.json)
     return 0 if report["ok"] else 1
 
@@ -133,6 +142,7 @@ def check_baseline(baseline: Path = DEFAULT_BASELINE, *, ready_root: Path = READ
             "missing": [],
             "extra": [],
             "mismatched": [],
+            "items": [],
         }
 
     expected_payload = json.loads(baseline.read_text(encoding="utf-8"))
@@ -181,7 +191,48 @@ def check_baseline(baseline: Path = DEFAULT_BASELINE, *, ready_root: Path = READ
         "extra": extra,
         "mismatched": mismatched,
         "skipped": skipped,
+        "items": _item_records(expected, current, missing=missing, extra=extra, mismatched=mismatched),
     }
+
+
+def _item_records(
+    expected: dict[str, dict[str, Any]],
+    current: dict[str, ParityRecord],
+    *,
+    missing: list[str],
+    extra: list[str],
+    mismatched: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """Label every compared ID with the status the check already computed.
+
+    Reporting only: the statuses are read off ``missing``/``extra``/``mismatched``,
+    so this adds no comparison of its own and cannot change the exit status.
+    """
+    missing_ids = set(missing)
+    extra_ids = set(extra)
+    mismatched_ids = {str(item["id"]) for item in mismatched}
+    records: list[dict[str, str]] = []
+    for template_id in sorted(set(expected) | set(current)):
+        expected_row = expected.get(template_id)
+        actual_record = current.get(template_id)
+        if template_id in missing_ids:
+            status = "missing"
+        elif template_id in extra_ids:
+            status = "extra"
+        elif template_id in mismatched_ids:
+            status = "fail"
+        else:
+            status = "pass"
+        records.append(
+            {
+                "id": template_id,
+                "path": actual_record.path if actual_record is not None else "",
+                "expected_sha256": str(expected_row.get("sha256", "")) if expected_row is not None else "",
+                "actual_sha256": actual_record.sha256 if actual_record is not None else "",
+                "status": status,
+            }
+        )
+    return records
 
 
 def collect_records(ready_root: Path = READY_ROOT) -> list[ParityRecord]:
@@ -272,6 +323,14 @@ def _reset_leaked_workflow_context() -> None:
 def _canonical_sha256(form: dict[str, Any]) -> str:
     rendered = json.dumps(form, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
     return hashlib.sha256(rendered.encode("utf-8")).hexdigest()
+
+
+def _write_report(report: dict[str, Any], path: Path | None) -> None:
+    """Write the report to ``path`` when asked. Reporting only: never an exit-status input."""
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2, sort_keys=False) + "\n", encoding="utf-8")
 
 
 def _print_report(report: dict[str, Any], *, json_output: bool) -> None:

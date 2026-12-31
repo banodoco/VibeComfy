@@ -138,6 +138,43 @@ jobs:
         # oracle, and the IR boundary checker.
         run: make PYTHON=.venv/bin/python PYTEST=".venv/bin/python -m pytest -rA" ci
 
+      - name: Check canonical ready-template parity for the per-item report
+        # Evidence only, a second invocation of the same tool the
+        # canonical-parity workflow runs, so the report exists even on a base
+        # where `make ci` stops before its own parity goal.
+        #
+        # continue-on-error keeps the job's conclusion exactly what `make ci`
+        # above says: the step is not a gate, and parity is inside `make ci`'s
+        # own goal list, so a red parity result still fails the job through the
+        # gate step. The exit status is recorded, never swallowed or inverted.
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          make PYTHON=.venv/bin/python PARITY_REPORT=out/parity/canonical-parity-report.json parity
+          status=$?
+          echo "canonical parity exit status: $status"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::canonical parity exited $status here; see the test-ubuntu-latest-parity-report artifact for the named per-item diff."
+          fi
+          {
+            echo "### Canonical parity per-item report"
+            echo ""
+            echo "The check exited \`$status\` in this evidence step; \`make ci\` above is the job's gate."
+            echo "Artifact: \`test-ubuntu-latest-parity-report\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload canonical parity report
+        # Reporting only. Runs even when the gate above failed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-ubuntu-latest-parity-report
+          path: out/parity/canonical-parity-report.json
+          retention-days: 90
+          if-no-files-found: warn
+
       - name: Upload coverage artifact
         if: always()
         uses: actions/upload-artifact@v4
