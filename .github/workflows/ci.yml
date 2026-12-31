@@ -135,8 +135,23 @@ jobs:
       - name: Run maintained fast repo gate
         # Makefile is the local/GitHub contract for repo hygiene, the bounded
         # fast Python tier, browser smoke, snapshot freshness, the Comfy
-        # oracle, and the IR boundary checker.
-        run: make PYTHON=.venv/bin/python PYTEST=".venv/bin/python -m pytest -rA" ci
+        # oracle, and the IR boundary checker. PARITY_REPORT only adds the
+        # machine-readable per-item parity report; the gate's exit status is
+        # unchanged.
+        run: >-
+          make PYTHON=.venv/bin/python
+          PYTEST=".venv/bin/python -m pytest -rA"
+          PARITY_REPORT=out/parity/canonical-parity-report.json ci
+
+      - name: Upload canonical parity report
+        # Reporting only. Runs even when the gate above failed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-ubuntu-latest-parity-report
+          path: out/parity/canonical-parity-report.json
+          retention-days: 90
+          if-no-files-found: warn
 
       - name: Upload coverage artifact
         if: always()

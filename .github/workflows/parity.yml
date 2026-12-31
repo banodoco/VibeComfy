@@ -32,4 +32,20 @@ jobs:
         run: uv sync --frozen --extra dev
 
       - name: Check canonical ready-template parity
-        run: uv run --frozen make PYTHON=.venv/bin/python root-clean parity
+        # The check command's own exit status still decides this step, report or
+        # not: --report only writes the machine-readable per-item report file.
+        run: >-
+          uv run --frozen make PYTHON=.venv/bin/python
+          PARITY_REPORT=out/parity/canonical-parity-report.json
+          root-clean parity
+
+      - name: Upload canonical parity report
+        # Reporting only. Runs even when the parity gate above failed, so a red
+        # leg still names the exact per-item IDs it compared.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-parity-ubuntu-latest-report
+          path: out/parity/canonical-parity-report.json
+          retention-days: 90
+          if-no-files-found: warn

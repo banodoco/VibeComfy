@@ -32,4 +32,21 @@ jobs:
           make PYTHON=python install-dev
 
       - name: Run strict-ready Makefile gate
-        run: make PYTHON=python root-clean templates strict-ready
+        # pipefail keeps the gate's own exit status the step's exit status while
+        # tee captures the named per-item diagnostics its existing --json output
+        # already prints.
+        run: |
+          mkdir -p out/strict-ready
+          set -o pipefail
+          make PYTHON=python root-clean templates strict-ready 2>&1 \
+            | tee out/strict-ready/strict-ready-gate.log
+
+      - name: Upload strict-ready gate report
+        # Reporting only. Runs even when the gate above failed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strict-ready-ubuntu-latest-report
+          path: out/strict-ready/strict-ready-gate.log
+          retention-days: 90
+          if-no-files-found: warn
