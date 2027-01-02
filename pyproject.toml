@@ -37,6 +37,13 @@ comfy = [
   # The exact fork source and official schema qualification tuples are recorded
   # in registry/comfy_version_matrix.json and comfy_metadata.json respectively.
   "comfyui==0.43.0.2",
+  # ComfyUI's ``comfy/gguf.py`` imports ``sentencepiece.sentencepiece_model_pb2``,
+  # so this extra decides whether that file can be imported at all. sentencepiece
+  # 0.2.3 regenerated it with protoc 7.36.1, and the generated file refuses to load
+  # under the protobuf 5.x runtime this graph resolves to (google-generativeai ->
+  # google-ai-generativelanguage caps protobuf<6), which aborts test collection.
+  # 0.2.2 and earlier carry the pre-``ValidateProtobufRuntimeVersion`` file.
+  "sentencepiece<0.2.3",
 ]
 png = [
   # Optional image-ingest hook (M2 Step 11): read a ComfyUI workflow chunk

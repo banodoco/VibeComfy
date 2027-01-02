@@ -7105,6 +7105,7 @@ agent = [
 ]
 comfy = [
     { name = "comfyui" },
+    { name = "sentencepiece" },
 ]
 dev = [
     { name = "aiohttp" },
@@ -7156,6 +7157,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "runpod-lifecycle", marker = "extra == 'runpod-launch'", path = "vendor/wheels/runpod_lifecycle-0.3.1.dev0-py3-none-any.whl" },
     { name = "runpod-lifecycle", marker = "extra == 'runpod-local'", path = "vendor/wheels/runpod_lifecycle-0.3.1.dev0-py3-none-any.whl" },
+    { name = "sentencepiece", marker = "extra == 'comfy'", specifier = "<0.2.3" },
     { name = "websockets", specifier = ">=12" },
 ]
 provides-extras = ["dev", "comfy", "png", "agent", "runpod-local", "runpod-launch", "intent"]
