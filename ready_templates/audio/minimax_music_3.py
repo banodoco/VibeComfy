@@ -38,7 +38,6 @@ PUBLIC_INPUT_METADATA = {
 
 READY_METADATA = ReadyMetadata.build(
     capability='audio',
-    template_id='audio/minimax_music_3',
     inputs=PUBLIC_INPUT_METADATA,
     models=MODELS,
     operation='authored',
@@ -95,7 +94,7 @@ def build() -> VibeWorkflow:
             lyrics=DEFAULT_LYRICS,
             max_duration=DEFAULT_DURATION,
             top_k=50,
-            clip=cliploader.out('CLIP'),
+            clip=cliploader,
             seed=seednode.out('SEED'),
             _uid='n5',
         )
@@ -125,8 +124,8 @@ def build() -> VibeWorkflow:
             denoise=1.0,
             seed=seednode.out('SEED'),
             latent_image=emptyminimaxmusic3latentaudio.out('LATENT'),
-            model=unetloader.out('MODEL'),
-            negative=conditioningzeroout.out('CONDITIONING'),
+            model=unetloader,
+            negative=conditioningzeroout,
             positive=minimaxmusic3textencode.out('CONDITIONING'),
             _id='9',
             _uid='n8',
@@ -136,8 +135,8 @@ def build() -> VibeWorkflow:
             _native_ports={'native_input_names': ['tile_size', 'overlap', 'samples', 'vae'], 'native_output_names': ['AUDIO'], 'native_input_types': ['INT', 'INT', 'LATENT', 'VAE'], 'native_output_types': ['AUDIO'], 'native_input_optional': [False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             overlap=64,
             tile_size=1536,
-            samples=ksampler.out('LATENT'),
-            vae=vaeloader.out('VAE'),
+            samples=ksampler,
+            vae=vaeloader,
             _id='42',
             _uid='n9',
         )
@@ -147,7 +146,7 @@ def build() -> VibeWorkflow:
             _native_ports={'native_input_names': ['filename_prefix', 'quality', 'extra_pnginfo', 'prompt', 'audio'], 'native_output_names': None, 'native_input_types': ['STRING', 'COMBO', 'EXTRA_PNGINFO', 'PROMPT', 'AUDIO'], 'native_output_types': None, 'native_input_optional': [False, False, True, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             filename_prefix='audio/minimax_music_3',
             quality='V0',
-            audio=vaedecodeaudiotiled.out('AUDIO'),
+            audio=vaedecodeaudiotiled,
             _id='44',
             _uid='n10',
         )

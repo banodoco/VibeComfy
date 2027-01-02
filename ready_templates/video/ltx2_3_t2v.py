@@ -51,7 +51,6 @@ PUBLIC_INPUT_METADATA = {
 
 READY_METADATA = ReadyMetadata.build(
     capability='video',
-    template_id='video/ltx2_3_t2v',
     inputs=PUBLIC_INPUT_METADATA,
     models=MODELS,
     custom_node_packs={'ComfyUI-LTXVideo': {'commit': '229437c6b65796d6a7a63ae34be2bd5ba31fa543', 'url': 'https://github.com/Lightricks/ComfyUI-LTXVideo.git', 'class_schema_sha256': '82e0b1f31509a969cf441c45e2517d0cd93f31b5390cc16f4a0ffa244421f39e', 'classes_used': ['EmptyLTXVLatentVideo', 'LTXAVTextEncoderLoader', 'LTXVAudioVAEDecode', 'LTXVAudioVAELoader', 'LTXVConcatAVLatent', 'LTXVConditioning', 'LTXVEmptyLatentAudio', 'LTXVPreprocess', 'LTXVScheduler', 'LTXVSeparateAVLatent'], 'pip_packages': [], 'status': 'discovered'}},
@@ -166,7 +165,7 @@ def build() -> VibeWorkflow:
         cliptextencode = CLIPTextEncode(
             _native_ports={'native_input_names': ['text', 'clip'], 'native_output_names': ['CONDITIONING'], 'native_input_types': ['STRING', 'CLIP'], 'native_output_types': ['CONDITIONING'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             text=DEFAULT_PROMPT,
-            clip=ltxavtextencoderloader.out('CLIP'),
+            clip=ltxavtextencoderloader,
             _id='2483',
             _uid='n13',
         )
@@ -174,7 +173,7 @@ def build() -> VibeWorkflow:
         cliptextencode_2 = CLIPTextEncode(
             _native_ports={'native_input_names': ['text', 'clip'], 'native_output_names': ['CONDITIONING'], 'native_input_types': ['STRING', 'CLIP'], 'native_output_types': ['CONDITIONING'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             text=DEFAULT_PROMPT_2,
-            clip=ltxavtextencoderloader.out('CLIP'),
+            clip=ltxavtextencoderloader,
             _id='2612',
             _uid='n14',
         )
@@ -182,7 +181,7 @@ def build() -> VibeWorkflow:
         lowvramcheckpointloader = LowVRAMCheckpointLoader(
             _native_ports={'native_input_names': ['ckpt_name', 'dependencies'], 'native_output_names': ['MODEL', 'CLIP', 'VAE'], 'native_input_types': ['CHOICE', None], 'native_output_types': ['MODEL', 'CLIP', 'VAE'], 'native_input_optional': None, 'native_input_asset_kinds': None, 'native_output_slots': None},
             ckpt_name=CKPT_NAME,
-            dependencies=ltxavtextencoderloader.out('CLIP'),
+            dependencies=ltxavtextencoderloader,
             _id='3940',
             _uid='n3',
         )
@@ -191,8 +190,8 @@ def build() -> VibeWorkflow:
             _native_ports={'native_input_names': ['frames_number', 'frame_rate', 'batch_size', 'audio_vae'], 'native_output_names': ['LATENT'], 'native_input_types': ['INT', 'INT', 'INT', 'VAE'], 'native_output_types': ['LATENT'], 'native_input_optional': [False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             frames_number=authored_channel(9, widget=9, name='widget_0'),
             batch_size=1,
-            frame_rate=authored_channel(ltxfloattoint.out('INT'), widget=8, name='widget_1', retain_input_default=True),
-            audio_vae=ltxvaudiovaeloader.out('AUDIO_VAE'),
+            frame_rate=authored_channel(ltxfloattoint.out(0), widget=8, name='widget_1', retain_input_default=True),
+            audio_vae=ltxvaudiovaeloader,
             _id='3980',
             _uid='n15',
         )
@@ -207,7 +206,7 @@ def build() -> VibeWorkflow:
             rescale=0.9,
             skip_step=0,
             stg=1.0,
-            parameters=guiderparameters_2.out('GUIDER_PARAMETERS'),
+            parameters=guiderparameters_2,
             _id='4964',
             _uid='n17',
         )
@@ -215,16 +214,16 @@ def build() -> VibeWorkflow:
         ltxvconditioning = LTXVConditioning(
             _native_ports={'native_input_names': ['frame_rate', 'negative', 'positive'], 'native_output_names': ['POSITIVE', 'NEGATIVE'], 'native_input_types': ['FLOAT', 'CONDITIONING', 'CONDITIONING'], 'native_output_types': ['CONDITIONING', 'CONDITIONING'], 'native_input_optional': [False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             frame_rate=authored_channel(24.0, widget=8, name='widget_0'),
-            negative=cliptextencode_2.out('CONDITIONING'),
-            positive=cliptextencode.out('CONDITIONING'),
+            negative=cliptextencode_2,
+            positive=cliptextencode,
             _id='1241',
             _uid='n20',
         )
 
         ltxvconcatavlatent = LTXVConcatAVLatent(
             _native_ports={'native_input_names': ['audio_latent', 'video_latent'], 'native_output_names': ['LATENT'], 'native_input_types': ['LATENT', 'LATENT'], 'native_output_types': ['LATENT'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            audio_latent=ltxvemptylatentaudio.out('LATENT'),
-            video_latent=emptyltxvlatentvideo.out('LATENT'),
+            audio_latent=ltxvemptylatentaudio,
+            video_latent=emptyltxvlatentvideo,
             _id='4528',
             _uid='n25',
         )
@@ -250,9 +249,9 @@ def build() -> VibeWorkflow:
         multimodalguider = MultimodalGuider(
             _native_ports={'native_input_names': ['parameters', 'skip_blocks', 'model', 'negative', 'positive', 'widget_0'], 'native_output_names': ['GUIDER'], 'native_input_types': ['GUIDER_PARAMETERS', 'STRING', 'MODEL', 'CONDITIONING', 'CONDITIONING', None], 'native_output_types': ['GUIDER'], 'native_input_optional': None, 'native_input_asset_kinds': None, 'native_output_slots': None},
             skip_blocks='28',
-            model=loraloadermodelonly_2.out('MODEL'),
+            model=loraloadermodelonly_2,
             negative=ltxvconditioning.out('NEGATIVE'),
-            parameters=guiderparameters.out('GUIDER_PARAMETERS'),
+            parameters=guiderparameters,
             positive=ltxvconditioning.out('POSITIVE'),
             _id='4808',
             _uid='n23',
@@ -261,7 +260,7 @@ def build() -> VibeWorkflow:
         cfgguider = CFGGuider(
             _native_ports={'native_input_names': ['cfg', 'model', 'negative', 'positive'], 'native_output_names': ['GUIDER'], 'native_input_types': ['FLOAT', 'MODEL', 'CONDITIONING', 'CONDITIONING'], 'native_output_types': ['GUIDER'], 'native_input_optional': [False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             cfg=GUIDE_STRENGTH_5,
-            model=loraloadermodelonly.out('MODEL'),
+            model=loraloadermodelonly,
             negative=ltxvconditioning.out('NEGATIVE'),
             positive=ltxvconditioning.out('POSITIVE'),
             _id='4828',
@@ -275,29 +274,29 @@ def build() -> VibeWorkflow:
             base_shift=0.95,
             stretch=True,
             terminal=0.1,
-            latent=ltxvconcatavlatent.out('LATENT'),
+            latent=ltxvconcatavlatent,
             _id='4966',
             _uid='n27',
         )
 
         samplercustomadvanced_2 = SamplerCustomAdvanced(
             _native_ports={'native_input_names': ['noise', 'guider', 'sampler', 'sigmas', 'latent_image'], 'native_output_names': ['OUTPUT', 'DENOISED_OUTPUT'], 'native_input_types': ['NOISE', 'GUIDER', 'SAMPLER', 'SIGMAS', 'LATENT'], 'native_output_types': ['LATENT', 'LATENT'], 'native_input_optional': [False, False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            guider=multimodalguider.out('GUIDER'),
-            latent_image=ltxvconcatavlatent.out('LATENT'),
-            noise=randomnoise.out('NOISE'),
+            guider=multimodalguider,
+            latent_image=ltxvconcatavlatent,
+            noise=randomnoise,
             sampler=ksamplerselect.out(0),
-            sigmas=ltxvscheduler.out('SIGMAS'),
+            sigmas=ltxvscheduler,
             _id='4802',
             _uid='n28',
         )
 
         samplercustomadvanced = SamplerCustomAdvanced(
             _native_ports={'native_input_names': ['noise', 'guider', 'sampler', 'sigmas', 'latent_image'], 'native_output_names': ['OUTPUT', 'DENOISED_OUTPUT'], 'native_input_types': ['NOISE', 'GUIDER', 'SAMPLER', 'SIGMAS', 'LATENT'], 'native_output_types': ['LATENT', 'LATENT'], 'native_input_optional': [False, False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            guider=cfgguider.out('GUIDER'),
-            latent_image=ltxvconcatavlatent.out('LATENT'),
-            noise=randomnoise_2.out('NOISE'),
-            sampler=ksamplerselect_2.out('SAMPLER'),
-            sigmas=manualsigmas.out('SIGMAS'),
+            guider=cfgguider,
+            latent_image=ltxvconcatavlatent,
+            noise=randomnoise_2,
+            sampler=ksamplerselect_2,
+            sigmas=manualsigmas,
             _id='4829',
             _uid='n26',
         )
@@ -318,7 +317,7 @@ def build() -> VibeWorkflow:
 
         ltxvaudiovaedecode_2 = LTXVAudioVAEDecode(
             _native_ports={'native_input_names': ['audio_vae', 'samples'], 'native_output_names': ['AUDIO'], 'native_input_types': ['VAE', 'LATENT'], 'native_output_types': ['AUDIO'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            audio_vae=ltxvaudiovaeloader.out('AUDIO_VAE'),
+            audio_vae=ltxvaudiovaeloader,
             samples=ltxvseparateavlatent_2.out('AUDIO_LATENT'),
             _id='4818',
             _uid='n33',
@@ -326,7 +325,7 @@ def build() -> VibeWorkflow:
 
         ltxvaudiovaedecode = LTXVAudioVAEDecode(
             _native_ports={'native_input_names': ['audio_vae', 'samples'], 'native_output_names': ['AUDIO'], 'native_input_types': ['VAE', 'LATENT'], 'native_output_types': ['AUDIO'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            audio_vae=ltxvaudiovaeloader.out('AUDIO_VAE'),
+            audio_vae=ltxvaudiovaeloader,
             samples=ltxvseparateavlatent.out('AUDIO_LATENT'),
             _id='4848',
             _uid='n31',
@@ -359,7 +358,7 @@ def build() -> VibeWorkflow:
         createvideo_2 = CreateVideo(
             _native_ports={'native_input_names': ['fps', 'audio', 'images'], 'native_output_names': ['VIDEO'], 'native_input_types': ['FLOAT', 'AUDIO', 'IMAGE'], 'native_output_types': ['VIDEO'], 'native_input_optional': [False, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             fps=DEFAULT_FPS,
-            images=ltxvtiledvaedecode_2.out('IMAGE'),
+            images=ltxvtiledvaedecode_2,
             _id='4819',
             _uid='n36',
         )
@@ -367,7 +366,7 @@ def build() -> VibeWorkflow:
         createvideo = CreateVideo(
             _native_ports={'native_input_names': ['fps', 'audio', 'images'], 'native_output_names': ['VIDEO'], 'native_input_types': ['FLOAT', 'AUDIO', 'IMAGE'], 'native_output_types': ['VIDEO'], 'native_input_optional': [False, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             fps=DEFAULT_FPS,
-            images=ltxvtiledvaedecode.out('IMAGE'),
+            images=ltxvtiledvaedecode,
             _id='4849',
             _uid='n34',
         )
@@ -378,7 +377,7 @@ def build() -> VibeWorkflow:
             filename_prefix='output_F',
             format='auto',
             codec='auto',
-            video=createvideo_2.out('VIDEO'),
+            video=createvideo_2,
             _id='4823',
             _uid='n38',
         )
@@ -388,7 +387,7 @@ def build() -> VibeWorkflow:
             filename_prefix='output_D',
             format='auto',
             codec='auto',
-            video=createvideo.out('VIDEO'),
+            video=createvideo,
             _id='4852',
             _uid='n37',
         )

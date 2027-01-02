@@ -42,7 +42,6 @@ PUBLIC_INPUT_METADATA = {
 
 READY_METADATA = ReadyMetadata.build(
     capability='audio',
-    template_id='audio/hunyuan_video_foley',
     inputs=PUBLIC_INPUT_METADATA,
     models=MODELS,
     custom_node_packs={'ComfyUI-HunyuanVideo_Foley': {'commit': 'b94f7aca877ff2be5bc264b057abee3dac682c1b', 'url': 'https://github.com/BobRandomNumber/ComfyUI-HunyuanVideo_Foley.git', 'class_schema_sha256': 'b997f40ea6ff56898d81210bcec94811396be39dc6192608ff5318f020ea6c0c', 'classes_used': ['DACHunyuanVAEDecode', 'HunyuanFoleyModelLoader', 'HunyuanFoleySampler', 'LoadDACHunyuanVAE'], 'pip_packages': ['descript-audiotools', 'diffusers', 'omegaconf', 'timm', 'transformers>=4.49.0'], 'status': 'discovered'}},
@@ -100,7 +99,7 @@ def build() -> VibeWorkflow:
             prompt=DEFAULT_PROMPT,
             seed=DEFAULT_SEED,
             steps=50,
-            foley_model=hunyuanfoleymodelloader.out('FOLEY_MODEL'),
+            foley_model=hunyuanfoleymodelloader,
             fps=getvideocomponents.out(2),
             video_frames=getvideocomponents.out(0),
             _uid='n5',
@@ -110,15 +109,15 @@ def build() -> VibeWorkflow:
             _outputs=('AUDIO',),
             _native_ports={'native_input_names': ['unload_models_after_use', 'samples', 'vae'], 'native_output_names': None, 'native_input_types': ['BOOLEAN', 'LATENT', 'VAE'], 'native_output_types': None, 'native_input_optional': [True, False, False], 'native_input_asset_kinds': None, 'native_output_slots': [0]},
             unload_models_after_use=True,
-            samples=hunyuanfoleysampler.out('LATENT'),
-            vae=loaddachunyuanvae.out('VAE'),
+            samples=hunyuanfoleysampler,
+            vae=loaddachunyuanvae,
             _uid='n6',
         )
 
         saveaudio = SaveAudio(
             _native_ports={'native_input_names': ['filename_prefix', 'extra_pnginfo', 'prompt', 'audio'], 'native_output_names': None, 'native_input_types': ['STRING', 'EXTRA_PNGINFO', 'PROMPT', 'AUDIO'], 'native_output_types': None, 'native_input_optional': [False, True, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             filename_prefix='audio/hunyuan_video_foley',
-            audio=dachunyuanvaedecode.out('AUDIO'),
+            audio=dachunyuanvaedecode,
             _id='27',
             _uid='n7',
         )

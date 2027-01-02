@@ -38,7 +38,6 @@ PUBLIC_INPUT_METADATA = {
 
 READY_METADATA = ReadyMetadata.build(
     capability='audio',
-    template_id='audio/ace_step_1_5_t2a_song',
     inputs=PUBLIC_INPUT_METADATA,
     models=MODELS,
     requirements={'custom_nodes': ['EmptyAceStep1', 'TextEncodeAceStepAudio1']},
@@ -102,7 +101,7 @@ def build() -> VibeWorkflow:
         modelsamplingauraflow = ModelSamplingAuraFlow(
             _native_ports={'native_input_names': ['shift', 'model'], 'native_output_names': ['MODEL'], 'native_input_types': ['FLOAT', 'MODEL'], 'native_output_types': ['MODEL'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             shift=3,
-            model=unetloader.out('MODEL'),
+            model=unetloader,
             _id='78',
             _uid='78',
         )
@@ -110,7 +109,7 @@ def build() -> VibeWorkflow:
         emptyacestep1_5latentaudio = EmptyAceStep1_5LatentAudio(
             _native_ports={'native_input_names': ['seconds', 'batch_size'], 'native_output_names': ['LATENT'], 'native_input_types': ['FLOAT', 'INT'], 'native_output_types': ['LATENT'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             batch_size=1,
-            seconds=primitivefloat.out('FLOAT'),
+            seconds=primitivefloat,
             _id='122',
             _uid='122',
         )
@@ -129,16 +128,16 @@ def build() -> VibeWorkflow:
             top_p=0.9,
             top_k=0,
             min_p=0,
-            seed=primitiveint.out('INT'),
-            duration=primitivefloat.out('FLOAT'),
-            clip=dualcliploader.out('CLIP'),
+            seed=primitiveint,
+            duration=primitivefloat,
+            clip=dualcliploader,
             _id='124',
             _uid='124',
         )
 
         conditioningzeroout = ConditioningZeroOut(
             _native_ports={'native_input_names': ['conditioning'], 'native_output_names': ['CONDITIONING'], 'native_input_types': ['CONDITIONING'], 'native_output_types': ['CONDITIONING'], 'native_input_optional': [False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            conditioning=textencodeacestepaudio1_5.out('CONDITIONING'),
+            conditioning=textencodeacestepaudio1_5,
             _id='47',
             _uid='47',
         )
@@ -151,19 +150,19 @@ def build() -> VibeWorkflow:
             sampler_name='euler',
             scheduler='simple',
             denoise=1,
-            seed=primitiveint.out('INT'),
-            latent_image=emptyacestep1_5latentaudio.out('LATENT'),
-            model=modelsamplingauraflow.out('MODEL'),
-            negative=conditioningzeroout.out('CONDITIONING'),
-            positive=textencodeacestepaudio1_5.out('CONDITIONING'),
+            seed=primitiveint,
+            latent_image=emptyacestep1_5latentaudio,
+            model=modelsamplingauraflow,
+            negative=conditioningzeroout,
+            positive=textencodeacestepaudio1_5,
             _id='3',
             _uid='3',
         )
 
         vaedecodeaudio = VAEDecodeAudio(
             _native_ports={'native_input_names': ['samples', 'vae'], 'native_output_names': ['AUDIO'], 'native_input_types': ['LATENT', 'VAE'], 'native_output_types': ['AUDIO'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            samples=ksampler.out('LATENT'),
-            vae=vaeloader.out('VAE'),
+            samples=ksampler,
+            vae=vaeloader,
             _id='123',
             _uid='123',
         )
@@ -173,7 +172,7 @@ def build() -> VibeWorkflow:
             _native_ports={'native_input_names': ['filename_prefix', 'quality', 'extra_pnginfo', 'prompt', 'audio'], 'native_output_names': None, 'native_input_types': ['STRING', 'COMBO', 'EXTRA_PNGINFO', 'PROMPT', 'AUDIO'], 'native_output_types': None, 'native_input_optional': [False, False, True, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             filename_prefix='audio/ace_step_song',
             quality='V0',
-            audio=vaedecodeaudio.out('AUDIO'),
+            audio=vaedecodeaudio,
             _id='59',
             _uid='59',
         )
