@@ -41,7 +41,6 @@ PUBLIC_INPUT_METADATA = {
 
 READY_METADATA = ReadyMetadata.build(
     capability='image',
-    template_id='image/qwen_image_2_1_turbo',
     inputs=PUBLIC_INPUT_METADATA,
     models=MODELS,
     operation='authored',
@@ -117,7 +116,7 @@ def build() -> VibeWorkflow:
             negative_prompt=DEFAULT_NEGATIVE_PROMPT,
             prompt=DEFAULT_PROMPT,
             resolution=1024,
-            clip=cliploader.out('CLIP'),
+            clip=cliploader,
             _uid='n5',
         )
 
@@ -126,7 +125,7 @@ def build() -> VibeWorkflow:
             _native_ports={'native_input_names': ['model', 'device', 'dtype'], 'native_output_names': ['MODEL'], 'native_input_types': ['MODEL', 'CHOICE', 'CHOICE'], 'native_output_types': ['MODEL'], 'native_input_optional': [False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             device='auto',
             dtype='default',
-            model=unetloader.out('MODEL'),
+            model=unetloader,
             _uid='n6',
         )
 
@@ -143,11 +142,11 @@ def build() -> VibeWorkflow:
 
         samplercustomadvanced = SamplerCustomAdvanced(
             _native_ports={'native_input_names': ['noise', 'guider', 'sampler', 'sigmas', 'latent_image'], 'native_output_names': ['OUTPUT', 'DENOISED_OUTPUT'], 'native_input_types': ['NOISE', 'GUIDER', 'SAMPLER', 'SIGMAS', 'LATENT'], 'native_output_types': ['LATENT', 'LATENT'], 'native_input_optional': [False, False, False, False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
-            guider=cfgguider.out('GUIDER'),
-            latent_image=emptylatentimage.out('LATENT'),
-            noise=randomnoise.out('NOISE'),
-            sampler=ksamplerselect.out('SAMPLER'),
-            sigmas=manualsigmas.out('SIGMAS'),
+            guider=cfgguider,
+            latent_image=emptylatentimage,
+            noise=randomnoise,
+            sampler=ksamplerselect,
+            sigmas=manualsigmas,
             _id='11',
             _uid='n11',
         )
@@ -156,7 +155,7 @@ def build() -> VibeWorkflow:
         vaedecode = VAEDecode(
             _native_ports={'native_input_names': ['samples', 'vae'], 'native_output_names': ['IMAGE'], 'native_input_types': ['LATENT', 'VAE'], 'native_output_types': ['IMAGE'], 'native_input_optional': [False, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             samples=samplercustomadvanced.out('OUTPUT'),
-            vae=vaeloader.out('VAE'),
+            vae=vaeloader,
             _id='12',
             _uid='n12',
         )
@@ -165,7 +164,7 @@ def build() -> VibeWorkflow:
         saveimage = SaveImage(
             _native_ports={'native_input_names': ['filename_prefix', 'extra_pnginfo', 'prompt', 'images'], 'native_output_names': None, 'native_input_types': ['STRING', 'EXTRA_PNGINFO', 'PROMPT', 'IMAGE'], 'native_output_types': None, 'native_input_optional': [False, True, True, False], 'native_input_asset_kinds': None, 'native_output_slots': None},
             filename_prefix='Qwen_image_2.1',
-            images=vaedecode.out('IMAGE'),
+            images=vaedecode,
             _id='13',
             _uid='n13',
         )

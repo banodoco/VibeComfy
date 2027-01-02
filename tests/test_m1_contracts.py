@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import inspect
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -31,14 +32,17 @@ from vibecomfy.comfy_nodes.agent.mutation_materialization_v1 import (
 )
 from vibecomfy.porting.edit.ops import EditOpParseError, normalize_delta_v1
 
-CORPUS = json.loads((Path(__file__).parent / "fixtures/agent_edit/m1_projection_golden_v1.json").read_text())
+CORPUS = json.loads((Path(__file__).parent / "fixtures/agent_edit/m1_projection_golden_v1.json").read_text(encoding="utf-8"))
 UUID = "123e4567-e89b-12d3-a456-426614174000"
 REVISION_ID = "a" * 64
 PARENT_REVISION = ""
 
 
 def _bundle_metadata() -> dict[str, object]:
-    return {"revision_id": REVISION_ID, "parent_revision": PARENT_REVISION, "workflow_identity": UUID, "python_path": "/tmp/candidate.py", "semantic_digest": "b" * 64, "sidecar_state": "present", "ui_digest": "c" * 64, "sidecar_path": "/tmp/candidate.vibe.json"}
+    # A staged python_path is validated as absolute, so build it from this
+    # platform's temp root: "/tmp/candidate.py" is not absolute on Windows.
+    candidate = Path(tempfile.gettempdir()) / "candidate.py"
+    return {"revision_id": REVISION_ID, "parent_revision": PARENT_REVISION, "workflow_identity": UUID, "python_path": str(candidate), "semantic_digest": "b" * 64, "sidecar_state": "present", "ui_digest": "c" * 64, "sidecar_path": str(candidate.with_suffix(".vibe.json"))}
 
 
 def _baseline_ref_restoration() -> dict[str, object]:
@@ -379,16 +383,16 @@ def test_delta_v1_and_prepared_authority_are_strict_and_immutable() -> None:
 
 def test_m1_static_authority_guardrails() -> None:
     root = Path(__file__).parents[1]
-    source = (root / "vibecomfy/comfy_nodes/agent/projection_registry_v1.py").read_text()
-    session_source = (root / "vibecomfy/comfy_nodes/agent/session.py").read_text()
-    turn_state_source = (root / "vibecomfy/comfy_nodes/agent/_turn_state_machine.py").read_text()
+    source = (root / "vibecomfy/comfy_nodes/agent/projection_registry_v1.py").read_text(encoding="utf-8")
+    session_source = (root / "vibecomfy/comfy_nodes/agent/session.py").read_text(encoding="utf-8")
+    turn_state_source = (root / "vibecomfy/comfy_nodes/agent/_turn_state_machine.py").read_text(encoding="utf-8")
     identity_source = inspect.getsource(node_identity_v1)
     assert 'get("id")' not in identity_source
     from vibecomfy.comfy_nodes.agent.projection_registry_v1 import group_identity_v1
     assert 'get("title")' not in inspect.getsource(group_identity_v1)
     assert "workflow_v1 is forbidden" in source
     assert "legacy_bridge is not None" in source
-    candidate_source = (root / "vibecomfy/comfy_nodes/agent/candidate_transaction.py").read_text()
+    candidate_source = (root / "vibecomfy/comfy_nodes/agent/candidate_transaction.py").read_text(encoding="utf-8")
     assert "uuid.uuid5" not in candidate_source
     assert "return _registry_canonical_json_bytes(value, ensure_ascii=False)" in candidate_source
     assert 'agent_edit_protocol = "v2_delta"' not in session_source
@@ -419,7 +423,7 @@ def test_m1_static_authority_guardrails() -> None:
         if path.suffix in {".py", ".js"} and "web_dist" not in path.parts
     ]
     for path in production_sources:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         if any(f'"{name}"' in text for name in ("structural_v1", "layout_v1", "workflow_v1")):
             assert path in allowed_projection_literal_owners, f"projection literal escaped its owner/adapter: {path}"
 
@@ -432,7 +436,7 @@ def test_m1_static_authority_guardrails() -> None:
     for path in agent_root.glob("*.py"):
         if path == agent_root / "projection_registry_v1.py":
             continue
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         assert not duplicate_implementations.intersection(
             marker for marker in duplicate_implementations if marker in text
         ), f"duplicate projection semantics outside registry: {path}"
@@ -689,7 +693,7 @@ def test_c0_ownership_guards():
     assert ContractError is LeafContractError, "ContractError identity must be the leaf"
     # New C0 contract modules must not define their own hash/normalizer.
     for module_name in ("layout_operation_v1.py", "mutation_materialization_v1.py"):
-        text = (agent_root / module_name).read_text()
+        text = (agent_root / module_name).read_text(encoding="utf-8")
         assert "hashlib.sha256" not in text, f"{module_name} must not call hashlib directly"
         assert "def canonicalize_contract_numeric" not in text, f"{module_name} must not define a normalizer"
         assert "candidateGraph" not in text and "candidate_graph" not in text, f"{module_name} must not reference candidateGraph"
@@ -697,7 +701,7 @@ def test_c0_ownership_guards():
     # and the sole authority validator is projection_registry_v1.py.
     # New C0 modules have no candidateGraph path.
     for module_name in ("layout_operation_v1.py", "mutation_materialization_v1.py", "_canonical_contract_primitives.py"):
-        text = (agent_root / module_name).read_text()
+        text = (agent_root / module_name).read_text(encoding="utf-8")
         assert "candidate_graph" not in text.lower(), f"{module_name} references candidate_graph"
 
 

@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import importlib.util
 import json
+import shlex
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -315,7 +316,7 @@ def test_raw_json_is_bound_import_evidence_and_cannot_be_rebundled_as_authority(
     assert bundle.provenance["operation"] == "imported"
     with pytest.raises(WorkflowBundleError, match="raw UI/API JSON is import evidence only") as error:
         bundle.compile()
-    assert f"vibecomfy import {source}" in str(error.value)
+    assert f"vibecomfy import {shlex.quote(str(source))}" in str(error.value)
     with pytest.raises(WorkflowBundleError, match="import evidence only"):
         bundle.materialize_ui()
     from vibecomfy.workflow_bundle import materialize_ui_json
